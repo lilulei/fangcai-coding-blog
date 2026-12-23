@@ -1,3 +1,284 @@
+# 项目结构总结 & 本地启动教程
+
+> 本文基于仓库当前代码（`revision = 1.2.20250408`）整理，用于快速理解工程结构与跑通本地环境。若与代码不一致，以代码为准。
+
+## 一、项目速览
+
+一个**前后端分离的个人技术博客 / 知识付费站点**，包含前台展示、后台管理、微信生态接入、VIP 阅读限制与题库刷题等能力。
+
+| 维度 | 内容 |
+| --- | --- |
+| 后端 | Spring Boot 3.3.2 + JDK 21 + MyBatis-Plus 3.5.7 + MySQL + Knife4j + Caffeine + Hutool + MapStruct |
+| 前端 | Vue 3.4 + Vite 5 + Element Plus + Pinia + vue-router + md-editor-v3 |
+| 后端端口 | `7000`，统一上下文路径 `/api`（接口文档：`/api/doc.html`） |
+| 前端端口 | `8173`（Vite dev server），通过代理把 `/api` 转发到后端 |
+| 模块形态 | Maven 多模块（聚合 POM + 可复用 starter + 业务应用） |
+| 数据库 | 库名示例 `dev_tohero_blog`，字符集 `utf8mb4` |
+| 在线体验 | https://fangcaicoding.cn/course/11/3 |
+
+## 二、架构总览
+
+```
+浏览器 (Vue3 SPA, :8173)
+        │  /api/**（axios baseURL = VITE_API_PATH）
+        ▼
+Vite dev proxy / Nginx 反向代理
+        │
+        ▼
+fangcai-blog-app (Spring Boot, :7000, context-path=/api)
+        │  依赖
+        ├── fangcai-common-spring   →  全局异常、Jackson、请求体缓存、TraceId、logback
+        │        └── fangcai-auth-starter  →  JWT + Cookie 登录态、@FcCheckAuth 鉴权拦截
+        ├── fangcai-log-starter     →  @FcLog + AOP 操作日志（落库 log_record）
+        └── fangcai-common-model    →  FcResult / 分页 / 异常体系 / 校验分组 / Knife4j 依赖
+        │
+        ▼
+MySQL（MyBatis-Plus + mapper XML，本地 Caffeine 缓存）
+```
+
+分层约定：`controller → core/service（接口 + impl）→ core/mapper → MySQL`，`core/model` 下按 `entity / req / res / dto` 区分，`mapstruct` 负责 Entity ↔ DTO 转换。
+
+## 三、目录结构
+
+```
+fangcai-coding-blog
+├─ pom.xml                          聚合父 POM（用 ${revision} 统一版本，当前 1.2.20250408）
+├─ fangcai-blog-app/                后端业务主应用（可执行 jar，主类 cn.fangcai.blog.AppApplication）
+│  ├─ pom.xml                      依赖 MySQL、MyBatis-Plus、Caffeine、ip2region、图片处理、微信 XML
+│  └─ src/main
+│     ├─ java/cn/fangcai/blog
+│     │  ├─ AppApplication.java      启动类（@ComponentScan "cn.fangcai.*"）
+│     │  ├─ config/                 BlogAppProperties（默认角色 ID、微信 Token）、MybatisPlusConfig
+│     │  ├─ consts/                 状态、阅读限制、错误码、用户常量等枚举
+│     │  ├─ controller/
+│     │  │  ├─ admin/               后台管理接口：文章、教程、题库、网站、配置、日志
+│     │  │  ├─ rbac/                权限管理：菜单、角色、用户
+│     │  │  └─ *PublicController    前台公开接口 + LoginController + WechatController
+│     │  ├─ core/
+│     │  │  ├─ mapper/              19 个 Mapper 接口
+│     │  │  ├─ model/               entity（含 base 基类）/ req / res / dto
+│     │  │  └─ service/             业务接口与 impl（文章、教程、题库、用户、VIP、微信、缓存等）
+│     │  ├─ mapstruct/              Converter：Article / Course / Paper / User / Website / Log / Config
+│     │  ├─ listener/               AppStartListener：启动时自动初始化超管账号
+│     │  ├─ generator/              MyBatis-Plus 代码生成器
+│     │  └─ uitls/                  缓存 Key、IP 归属地、图片压缩水印、字符串工具
+│     └─ resources/
+│        ├─ application.yml         端口 7000、context-path /api、profile=dev、blog-app-config
+│        ├─ application-dev.yml     数据源（占位符注入）、SQL/日志级别、Knife4j、wx.token
+│        ├─ application-prod.yml    生产数据源（仅数据源差异）
+│        ├─ mapper/*.xml            18 个 Mapper XML
+│        └─ assets/ip2region.xdb    IP 归属地离线库
+├─ fangcai-spring-parent/           自研基础组件（复用型 starter）
+│  ├─ fangcai-auth-starter/         JWT/Cookie 登录、@FcNotCheckLogin、@FcCheckAuth、拦截器、SM4 加解密
+│  ├─ fangcai-log-starter/          @FcLog 注解 + AOP 切面 + 日志服务扩展点
+│  ├─ fangcai-common-model/         FcResult、FcPageRes、PageReq、异常与错误码、校验分组
+│  └─ fangcai-common-spring/        全局异常处理器、Jackson 配置、RequestCachingFilter、TraceId、logback.xml
+├─ fangcai-blog-ui/                 前端工程（package name: blog-web）
+│  ├─ vite.config.js                dev server 8173、host 0.0.0.0、/api 代理、@ 别名
+│  ├─ .env                          VITE_API_PATH="/api"
+│  ├─ .env.development              VITE_API_URL（默认注释，走 Vite 代理）
+│  └─ src/
+│     ├─ api/                       axiosInst（拦截器/统一错误处理）+ 按业务拆分的 api 文件
+│     ├─ components/                公共 Vue 组件、css、指令（图片懒加载）、js（百度统计、md 配置、移动端）
+│     ├─ layout/                    BasePage（前台）、AdminBasePage（后台侧边菜单）
+│     ├─ router/                    createWebHistory 路由表（前台 + /admin/*）
+│     ├─ stores/                    UserContextStore（Pinia + localStorage 持久化，权限码集合）
+│     └─ views/                     前台：Home、Article、Course、CourseList、PaperList、PaperDetail、FcWebsite、EditArticle
+│                                  后台：admin/AdminArticle、AdminCourse、AdminWebsite、AdminLogs、AdminPaperQuestion、AdminUser
+├─ upgrade/                         SQL 与升级记录
+│  ├─ init-sql.sql                  初版建表 DDL（历史快照）
+│  ├─ init-latest.sql               最新建表 DDL（无数据，21 张表）
+│  ├─ init-data.sql                 基础数据：菜单/权限、角色、角色-菜单、友链分类
+│  └─ migration.md                  按版本记录的结构变更与补丁 SQL
+└─ LICENSE
+```
+
+## 四、功能与模块对应
+
+| 业务域 | 前台页面 | 后台页面 | 后端入口 |
+| --- | --- | --- | --- |
+| 文章 | `Article.vue`、`Home.vue`、`EditArticle.vue` | `AdminArticle.vue` | `ArticlePublicController`、`admin/ArticleController` |
+| 教程/专栏 | `CourseList.vue`、`Course.vue` | `AdminCourse.vue` | `/article/public/course/*`、`admin/CourseController` |
+| 网站导航 | `FcWebsite.vue` | `AdminWebsite.vue` | `WebsitePublicController`、`admin/WebsiteController` |
+| 题库刷题 | `PaperList.vue`、`PaperDetail.vue` | `AdminPaperQuestion.vue` | `PaperPublicController`、`admin/PaperController` |
+| 登录/用户 | 登录弹窗、微信扫码 | `AdminUser.vue` | `LoginController`、`rbac/UserController` |
+| 权限（RBAC） | 按 `authCodeSet` 动态显示按钮 | 菜单/角色管理接口 | `rbac/MenuController`、`rbac/RoleController` |
+| 日志 | — | `AdminLogs.vue` | `admin/LogRecordController` |
+| 微信 | 扫码登录、公众号关键词回复 | 微信配置接口 | `WechatController`、`admin/ConfigController` |
+| VIP | VIP 挂件、兑换、阅读限制 | 用户 VIP 管理 | `user/exchangeVip/{token}`、`VipToken*` |
+
+## 五、启动前必须知道的关键约定
+
+1. **数据库连接不写死在 yml 里**，`application-dev.yml` / `application-prod.yml` 用的是占位符，必须在启动参数或环境变量中提供：
+
+   | 占位符 | 含义 | 示例 |
+   | --- | --- | --- |
+   | `fangcai.db.url` | MySQL 地址（dev 含端口） | `localhost:3306` |
+   | `fangcai.db.name` | 数据库名 | `fangcai_blog` |
+   | `fangcai.db.user` | 用户名 | `root` |
+   | `fangcai.db.pwd` | 密码 | `123456` |
+   | `wx.token` | 微信 Token，`BlogAppProperties` 有 `@NotBlank` 校验，**缺失会启动失败** | dev 默认 `test` |
+
+2. **首次启动会自动创建超管账号**：`AppStartListener` 检测 `login_name = ToHeroAdmin`，不存在则注册并**随机生成 16 位密码打印在启动日志里**（`ERROR` 级别，注意去日志里捞），但**不会自动授权**，需要手工执行授权 SQL（见下）。
+
+3. **角色 ID 约定**：`role.id = 1` 是「超级管理员」，`role.id = 2` 是「默认角色」（`blog-app-config.default-role-id: 2`，注册用户自动绑定）。
+
+4. **`init-latest.sql` 与代码有 3 处字段差异**，直接导入会报 `Unknown column`。必须补这三条（来自 `upgrade/migration.md`）：
+
+   ```sql
+   alter table article add `limit_type` tinyint(1) unsigned NOT NULL DEFAULT '0' COMMENT '阅读限制类型 0-不限制 1-需登录 2-需vip' after `read_limit_ratio`;
+   alter table user add `avatar_str` varchar(32) DEFAULT '' COMMENT '头像文字，优先级低于头像图片' after `avatar`;
+   alter table user add `vip_end_time` datetime DEFAULT NULL COMMENT 'vip 到期时间' after `is_enabled`;
+   ```
+
+5. **项目不含文件上传/OSS 服务**：文章头图、二维码等均为外部 URL 直链，`ImageUtil` 只是本地图片压缩加水印的工具类（带 `main` 方法，非接口）。
+
+6. **前端开发代理默认指向别人的内网 IP**：`vite.config.js` 中 `/api` 的 target 是 `http://172.31.1.77:7000`，本地启动必须改成自己的后端地址。
+
+## 六、本地启动教程
+
+### 1. 环境准备
+
+| 组件 | 版本要求 | 校验命令 |
+| --- | --- | --- |
+| JDK | 21（必须，`maven.compiler.source=21`） | `java -version` |
+| Maven | 3.8+ | `mvn -v` |
+| MySQL | 5.7.44 / 8.0（连接器为 8.0.30） | `mysql -uroot -p -e "select version()"` |
+| Node.js | 20 LTS | `node -v` / `npm -v` |
+| Git | 任意较新版本 | `git --version` |
+
+### 2. 初始化数据库
+
+```sql
+-- 1) 建库（库名可自定，需与 fangcai.db.name 一致）
+CREATE DATABASE `fangcai_blog` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+```
+
+按顺序执行脚本（建议用 Navicat / DataGrip / `mysql` 命令行，注意文件为 UTF-8）：
+
+```bash
+mysql -uroot -p fangcai_blog < upgrade/init-latest.sql   # 建表（21 张）
+mysql -uroot -p fangcai_blog < upgrade/init-data.sql     # 菜单/权限/角色/友链分类
+```
+
+然后执行第五节的 **3 条补丁 DDL**，否则登录后查询用户、文章会报字段不存在。
+
+> `upgrade/init-sql.sql` 是初版快照，`init-latest.sql` 已包含它，**不要重复执行**；`init-latest.sql` 里还留了一张 `test` 表，是历史遗留，可自行删除。
+
+### 3. 启动后端
+
+**方式 A：IDEA**
+1. 用 IDEA 打开根目录 `pom.xml`，等待 Maven 导入完成（JDK 设为 21）。
+2. 在 `AppApplication` 的运行配置里，`VM options` 填入：
+
+```
+-Dfangcai.db.url=localhost:3306 -Dfangcai.db.name=fangcai_blog -Dfangcai.db.user=root -Dfangcai.db.pwd=123456 -Dwx.token=test
+```
+
+3. 运行 `cn.fangcai.blog.AppApplication`。
+
+**方式 B：命令行**
+
+```bash
+# 根目录构建（多模块，必须先装父 POM 与 starter）
+mvn -DskipTests clean install
+
+# 运行（在根目录执行，jar 路径随版本号变化）
+java -Dfangcai.db.url=localhost:3306 \
+     -Dfangcai.db.name=fangcai_blog \
+     -Dfangcai.db.user=root \
+     -Dfangcai.db.pwd=123456 \
+     -Dwx.token=test \
+     -jar fangcai-blog-app/target/fangcai-blog-app-1.2.20250408.jar
+```
+
+启动成功日志会打印访问地址，并给出超管账号信息：
+
+```
+Application 'fangcai-blog-app' is running! Access URLs:
+Local:  http://localhost:7000
+接口文档地址: http://<ip>:7000/api/doc.html
+----------------------------------------------------------
+初始化账号成功
+账号:  ToHeroAdmin
+密码:  <16 位随机串，复制保存>
+```
+
+> 忘记密码或想重置：先从 `user` 表删除 `ToHeroAdmin` 记录，再重启应用会重新生成。
+> 想用固定密码：改成先在前端注册普通账号，再手动把 `user_role` 指向 `role_id = 1`。
+
+**给超管授权（必须手工执行一次）**
+
+```sql
+INSERT INTO user_role (user_id, role_id, operator)
+VALUES ((SELECT id FROM `user` WHERE login_name = 'ToHeroAdmin'),
+        (SELECT id FROM `role` WHERE name = '超级管理员'),
+        1);
+```
+
+### 4. 启动前端
+
+```bash
+cd fangcai-blog-ui
+
+# 1) 先改 vite.config.js 的代理目标
+#    target: 'http://localhost:7000'
+
+npm install
+npm run dev
+```
+
+访问 `http://localhost:8173`。
+
+- 前台：首页文章列表、`/courses` 教程、`/website` 导航、`/papers` 刷题
+- 后台：`/admin/article`、`/admin/course`、`/admin/website`、`/admin/logs`、`/admin/paperQue`、`/admin/user`
+- 接口文档：`http://localhost:7000/api/doc.html`
+
+### 5. 启动验证清单
+
+| 检查项 | 预期 |
+| --- | --- |
+| `http://localhost:7000/api/doc.html` | Knife4j 文档可打开，接口分组齐全 |
+| `GET http://localhost:7000/api/login/getUser` | 返回 `{"code":200,...}`，未登录时 data 为 null |
+| 前端首页 | 文章/教程列表正常渲染，无 502/401 报错 |
+| 账号密码登录 | 登录后右上角显示昵称，后台按钮按权限出现 |
+| `/admin/article` | 有超管角色时可进入并增删改查 |
+| 前台刷题 | `/papers` 能取到试卷与题目 |
+
+### 6. 生产部署要点
+
+```bash
+# 后端
+mvn -DskipTests clean package
+# 前端
+cd fangcai-blog-ui && npm run build   # 产物 dist/
+```
+
+- 后端以 `--spring.profiles.active=prod` 启动，并注入 `fangcai.db.name/user/pwd` 与 `wx.token`（prod 配置没有默认 `wx.token`）。
+- Nginx 托管 `dist/`，并把 `/api` 反代到 `http://127.0.0.1:7000/api`（后端自带 `/api` 前缀，注意不要重复拼接）。
+- 前端用的是 `createWebHistory`，Nginx 需要 `try_files $uri $uri/ /index.html;`，否则刷新子路由 404。
+- 生产建议显式配置 `fangcai.auth.cookie.domain` 与 `fangcai.auth.cookie.secure=true`（走 HTTPS），否则跨域下登录态 Cookie 可能不生效。
+
+## 七、常见问题
+
+| 现象 | 原因与处理 |
+| --- | --- |
+| 启动报 `Could not resolve placeholder 'fangcai.db.url'` | 没传数据库 JVM 参数，按第六节补齐 4 个 `-Dfangcai.db.*` |
+| 启动报 `微信Token不能为空` | 缺少 `-Dwx.token=xxx`（`BlogAppProperties` 强校验） |
+| `Unknown column 'limit_type'` / `avatar_str` / `vip_end_time` | 没执行第五节的 3 条补丁 DDL |
+| 前端接口全部 502 | `vite.config.js` 代理还指向 `172.31.1.77`，改成 `localhost:7000` |
+| 登录成功但刷新后掉登录态 | Cookie 域/secure 配置与访问域名不匹配，或前端与后端不同源导致 Cookie 被丢弃 |
+| 后台菜单进不去 / 403 | 当前账号没有对应 `authCode`，检查 `user_role`、`role_menu` 是否给到超管角色 |
+| 生产环境刷新页面 404 | Nginx 缺 `try_files ... /index.html` 回退 |
+| Linux 上构建前端报找不到 `backToTop.vue` | `main.js` 里 import 写的是小写文件名，Windows 不区分大小写可跑，Linux 需改成 `BackToTop.vue` |
+| 数据库时区不对/时间差 8 小时 | 连接串已固定 `serverTimezone=GMT+8`，检查 MySQL 服务端时区与 `create_time` 默认值 |
+
+---
+
+以下为项目原始 README 内容（作者介绍、技术栈、更新日志、交流方式等）。
+
+---
+
 本文转载自-方才coding的博客，原文链接：[https://fangcaicoding.cn/course/11/3](https://fangcaicoding.cn/course/11/3)
 
 >Hello 我是方才，8人后端研发leader、7年后端经验、4年团队管理&架构经验。
