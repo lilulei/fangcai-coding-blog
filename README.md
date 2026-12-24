@@ -87,7 +87,7 @@ fangcai-coding-blog
 │                                  后台：admin/AdminArticle、AdminCourse、AdminWebsite、AdminLogs、AdminPaperQuestion、AdminUser
 ├─ upgrade/                         SQL 与升级记录
 │  ├─ init-sql.sql                  初版建表 DDL（历史快照）
-│  ├─ init-latest.sql               最新建表 DDL（无数据，21 张表）
+│  ├─ init-latest.sql               最新建表 DDL（无数据，20 张表，与实体一致）
 │  ├─ init-data.sql                 基础数据：菜单/权限、角色、角色-菜单、友链分类
 │  └─ migration.md                  按版本记录的结构变更与补丁 SQL
 └─ LICENSE
@@ -119,17 +119,19 @@ fangcai-coding-blog
    | `fangcai.db.pwd` | 密码 | `123456` |
    | `wx.token` | 微信 Token，`BlogAppProperties` 有 `@NotBlank` 校验，**缺失会启动失败** | dev 默认 `test` |
 
-2. **首次启动会自动创建超管账号**：`AppStartListener` 检测 `login_name = ToHeroAdmin`，不存在则注册并**随机生成 16 位密码打印在启动日志里**（`ERROR` 级别，注意去日志里捞），但**不会自动授权**，需要手工执行授权 SQL（见下）。
+2. **首次启动会自动创建超管账号**：`AppStartListener` 检测 `login_name = ToHeroAdmin`，不存在则注册并**随机生成 16 位密码打印在启动日志里**（`ERROR` 级别，注意去日志里捞），但**不会自动授权**，需要手工执行一次授权 SQL：
+
+   ```sql
+   INSERT INTO user_role (user_id, role_id, operator)
+   VALUES ((SELECT id FROM user WHERE login_name = 'ToHeroAdmin'),
+           (SELECT id FROM role WHERE name = '超级管理员'), 1);
+   ```
 
 3. **角色 ID 约定**：`role.id = 1` 是「超级管理员」，`role.id = 2` 是「默认角色」（`blog-app-config.default-role-id: 2`，注册用户自动绑定）。
 
-4. **`init-latest.sql` 与代码有 3 处字段差异**，直接导入会报 `Unknown column`。必须补这三条（来自 `upgrade/migration.md`）：
+4. **`init-latest.sql` 已与当前代码实体对齐**（2026-12 修正），包含 `article.limit_type`、`user.avatar_str`、`user.vip_end_time` 等历史增量字段，**新库直接导入即可，无需再打补丁 DDL**。
 
-   ```sql
-   alter table article add `limit_type` tinyint(1) unsigned NOT NULL DEFAULT '0' COMMENT '阅读限制类型 0-不限制 1-需登录 2-需vip' after `read_limit_ratio`;
-   alter table user add `avatar_str` varchar(32) DEFAULT '' COMMENT '头像文字，优先级低于头像图片' after `avatar`;
-   alter table user add `vip_end_time` datetime DEFAULT NULL COMMENT 'vip 到期时间' after `is_enabled`;
-   ```
+   > 只有「早期建好、之后没跟过升级」的旧库才需要按 `upgrade/migration.md` 补字段，判断方式是查询报 `Unknown column 'limit_type' / 'avatar_str' / 'vip_end_time'`。
 
 5. **项目不含文件上传/OSS 服务**：文章头图、二维码等均为外部 URL 直链，`ImageUtil` 只是本地图片压缩加水印的工具类（带 `main` 方法，非接口）。
 
@@ -157,13 +159,11 @@ CREATE DATABASE `fangcai_blog` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_gen
 按顺序执行脚本（建议用 Navicat / DataGrip / `mysql` 命令行，注意文件为 UTF-8）：
 
 ```bash
-mysql -uroot -p fangcai_blog < upgrade/init-latest.sql   # 建表（21 张）
+mysql -uroot -p fangcai_blog < upgrade/init-latest.sql   # 建表（20 张）
 mysql -uroot -p fangcai_blog < upgrade/init-data.sql     # 菜单/权限/角色/友链分类
 ```
 
-然后执行第五节的 **3 条补丁 DDL**，否则登录后查询用户、文章会报字段不存在。
-
-> `upgrade/init-sql.sql` 是初版快照，`init-latest.sql` 已包含它，**不要重复执行**；`init-latest.sql` 里还留了一张 `test` 表，是历史遗留，可自行删除。
+> `upgrade/init-sql.sql` 是初版快照，`init-latest.sql` 已包含它，**不要重复执行**。两个脚本都自带 `SET NAMES utf8mb4`，用命令行导入不会出现中文乱码。
 
 ### 3. 启动后端
 
@@ -265,7 +265,7 @@ cd fangcai-blog-ui && npm run build   # 产物 dist/
 | --- | --- |
 | 启动报 `Could not resolve placeholder 'fangcai.db.url'` | 没传数据库 JVM 参数，按第六节补齐 4 个 `-Dfangcai.db.*` |
 | 启动报 `微信Token不能为空` | 缺少 `-Dwx.token=xxx`（`BlogAppProperties` 强校验） |
-| `Unknown column 'limit_type'` / `avatar_str` / `vip_end_time` | 没执行第五节的 3 条补丁 DDL |
+| `Unknown column 'limit_type'` / `avatar_str` / `vip_end_time` | 用的是旧库或旧的 `init-latest.sql`，按 `upgrade/migration.md` 补字段，或直接重建库 |
 | 前端接口全部 502 | `vite.config.js` 代理还指向 `172.31.1.77`，改成 `localhost:7000` |
 | 登录成功但刷新后掉登录态 | Cookie 域/secure 配置与访问域名不匹配，或前端与后端不同源导致 Cookie 被丢弃 |
 | 后台菜单进不去 / 403 | 当前账号没有对应 `authCode`，检查 `user_role`、`role_menu` 是否给到超管角色 |

@@ -1,3 +1,15 @@
+-- =============================================================
+-- fangcai-blog 数据库初始化脚本（全量 DDL，20 张表）
+-- 适用：MySQL 5.7 / 8.0，库名需与 fangcai.db.name 一致
+-- 用法：mysql -uroot -p fangcai_blog < upgrade/init-latest.sql
+--      再执行 upgrade/init-data.sql 初始化菜单/权限/角色数据
+-- 说明：本脚本与当前代码实体（entity 包）保持一致，无需再执行额外补丁 DDL
+-- =============================================================
+
+SET NAMES utf8mb4;
+SET FOREIGN_KEY_CHECKS = 0;
+
+
 -- dev_tohero_blog.article definition
 
 CREATE TABLE `article` (
@@ -8,6 +20,7 @@ CREATE TABLE `article` (
                            `summary` varchar(300) NOT NULL DEFAULT '' COMMENT '文章摘要',
                            `template_id` int(10) unsigned DEFAULT NULL COMMENT '开头 模板id',
                            `read_limit_ratio` tinyint(1) unsigned DEFAULT NULL COMMENT '可直接阅读的限制比例 百分制，按行数计算',
+                           `limit_type` tinyint(1) unsigned NOT NULL DEFAULT '0' COMMENT '阅读限制类型 0-不限制 1-需登录 2-需vip',
                            `status` tinyint(4) NOT NULL DEFAULT '0' COMMENT '状态：0-未发布，1-已发布',
                            `order_num` int(11) unsigned NOT NULL DEFAULT '999' COMMENT '顺序号,升序排序',
                            `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -180,15 +193,6 @@ CREATE TABLE `role_menu` (
 ) ENGINE=InnoDB AUTO_INCREMENT=65 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='角色-菜单关系表';
 
 
--- dev_tohero_blog.test definition
-
-CREATE TABLE `test` (
-                        `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-                        `name` varchar(2) DEFAULT '' COMMENT '分类名',
-                        `name2` varchar(5) DEFAULT '' COMMENT '分类名2',
-                        PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COMMENT='资源站点分类';
-
 -- dev_tohero_blog.`user` definition
 
 CREATE TABLE `user` (
@@ -198,8 +202,10 @@ CREATE TABLE `user` (
                         `email` varchar(64) COLLATE utf8mb4_bin DEFAULT NULL COMMENT '邮箱',
                         `nick_name` varchar(64) COLLATE utf8mb4_bin NOT NULL COMMENT '昵称',
                         `avatar` varchar(255) COLLATE utf8mb4_bin DEFAULT NULL COMMENT '头像 附件ID',
+                        `avatar_str` varchar(32) COLLATE utf8mb4_bin DEFAULT '' COMMENT '头像文字，优先级低于头像图片',
                         `password` varchar(128) COLLATE utf8mb4_bin NOT NULL COMMENT '密码',
                         `is_enabled` tinyint(1) NOT NULL DEFAULT '1' COMMENT '是否启用 1-启用 0-停用',
+                        `vip_end_time` datetime DEFAULT NULL COMMENT 'vip 到期时间',
                         `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
                         `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
                         `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '删除状态，0未删除，1删除',
@@ -207,6 +213,7 @@ CREATE TABLE `user` (
                         UNIQUE KEY `uk_login_name` (`login_name`),
                         UNIQUE KEY `uk_wxOpenId` (`wx_open_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='用户表';
+
 
 -- dev_tohero_blog.user_role definition
 
@@ -323,7 +330,6 @@ CREATE TABLE `question` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='题目表';
 
 
-
 -- VIP兑换Token表
 CREATE TABLE `vip_token` (
                              `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
@@ -341,11 +347,12 @@ CREATE TABLE `vip_token` (
                              UNIQUE KEY `uk_token_value` (`token_value`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='VIP兑换Token表';
 
+
 -- VIP变更记录表
 CREATE TABLE `vip_exchange_record` (
                                        `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
                                        `user_id` int(11) unsigned NOT NULL COMMENT '用户ID',
-                                       `token_id` int(11) unsigned default NULL COMMENT 'Token ID',
+                                       `token_id` int(11) unsigned DEFAULT NULL COMMENT 'Token ID',
                                        `old_vip_end_time` datetime DEFAULT NULL COMMENT '原VIP结束时间',
                                        `vip_end_time` datetime NOT NULL COMMENT '新VIP结束时间',
                                        `remark` varchar(255) DEFAULT NULL COMMENT '备注',
@@ -354,3 +361,6 @@ CREATE TABLE `vip_exchange_record` (
                                        PRIMARY KEY (`id`),
                                        KEY `idx_user_id` (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='VIP变更记录表';
+
+
+SET FOREIGN_KEY_CHECKS = 1;
