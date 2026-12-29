@@ -671,3 +671,144 @@ CREATE TABLE IF NOT EXISTS `media_file` (
     PRIMARY KEY (`id`),
     UNIQUE KEY `uk_stored_name` (`stored_name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='媒体文件';
+
+-- -------------------------------------------------------------
+-- 论文与 AI 模块
+-- -------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `thesis_project` (
+    `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `user_id` int(11) unsigned NOT NULL COMMENT '所属用户ID',
+    `name` varchar(100) NOT NULL COMMENT '项目名称',
+    `role_name` varchar(64) NOT NULL DEFAULT '' COMMENT '担任角色',
+    `period` varchar(64) NOT NULL DEFAULT '' COMMENT '项目周期',
+    `summary` varchar(3000) NOT NULL DEFAULT '' COMMENT '项目背景与职责',
+    `edit_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '最近编辑时间',
+    `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '删除状态，0未删除，1删除',
+    PRIMARY KEY (`id`),
+    KEY `idx_user` (`user_id`, `edit_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='论文项目背景';
+
+CREATE TABLE IF NOT EXISTS `thesis` (
+    `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `user_id` int(11) unsigned NOT NULL COMMENT '所属用户ID',
+    `project_id` int(11) unsigned DEFAULT NULL COMMENT '关联项目ID',
+    `title` varchar(128) NOT NULL COMMENT '论文题目',
+    `summary` varchar(1000) NOT NULL DEFAULT '' COMMENT '摘要',
+    `content` mediumtext NOT NULL COMMENT '正文，纯文本',
+    `word_count` int(11) NOT NULL DEFAULT '0' COMMENT '正文字数',
+    `status` tinyint(4) NOT NULL DEFAULT '0' COMMENT '状态：0-草稿 1-待批阅 2-已批阅',
+    `revision` int(11) NOT NULL DEFAULT '0' COMMENT '提交次数，用于识别过期的阅卷建议',
+    `edit_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '最近编辑时间',
+    `submit_time` datetime DEFAULT NULL COMMENT '提交时间',
+    `score` int(11) DEFAULT NULL COMMENT '批阅得分（0-100）',
+    `review_comment` varchar(3000) NOT NULL DEFAULT '' COMMENT '批阅意见',
+    `reviewer_id` int(11) unsigned DEFAULT NULL COMMENT '批阅人ID',
+    `review_time` datetime DEFAULT NULL COMMENT '批阅时间',
+    `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '删除状态，0未删除，1删除',
+    PRIMARY KEY (`id`),
+    KEY `idx_user` (`user_id`, `edit_time`),
+    KEY `idx_status` (`status`, `submit_time`),
+    KEY `idx_project` (`project_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='论文';
+
+CREATE TABLE IF NOT EXISTS `ai_model` (
+    `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `name` varchar(64) NOT NULL COMMENT '展示名称',
+    `model_code` varchar(128) NOT NULL COMMENT '服务商的模型标识',
+    `description` varchar(200) NOT NULL DEFAULT '' COMMENT '说明',
+    `temperature` decimal(3,2) NOT NULL DEFAULT '0.70' COMMENT '采样温度 0-2',
+    `max_tokens` int(11) NOT NULL DEFAULT '1024' COMMENT '单次回复最大 token 数',
+    `status` tinyint(4) NOT NULL DEFAULT '0' COMMENT '状态：0-未发布，1-已发布',
+    `order_num` int(11) NOT NULL DEFAULT '999' COMMENT '顺序号,升序排序',
+    `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '删除状态，0未删除，1删除',
+    PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI 模型配置（不含密钥）';
+
+CREATE TABLE IF NOT EXISTS `ai_prompt` (
+    `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `name` varchar(64) NOT NULL COMMENT '模板名称',
+    `scene` varchar(16) NOT NULL COMMENT '使用场景：chat-对话 grading-阅卷',
+    `description` varchar(200) NOT NULL DEFAULT '' COMMENT '说明',
+    `content` varchar(4000) NOT NULL COMMENT '系统提示词',
+    `status` tinyint(4) NOT NULL DEFAULT '0' COMMENT '状态：0-未发布，1-已发布',
+    `order_num` int(11) NOT NULL DEFAULT '999' COMMENT '顺序号,升序排序',
+    `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '删除状态，0未删除，1删除',
+    PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI Prompt 模板';
+
+CREATE TABLE IF NOT EXISTS `ai_skill` (
+    `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `name` varchar(64) NOT NULL COMMENT '技能名称',
+    `description` varchar(200) NOT NULL DEFAULT '' COMMENT '说明',
+    `prompt_id` int(11) unsigned NOT NULL COMMENT 'Prompt 模板ID',
+    `model_id` int(11) unsigned DEFAULT NULL COMMENT '指定模型ID，为空时由用户选择',
+    `placeholder` varchar(200) NOT NULL DEFAULT '' COMMENT '输入提示',
+    `status` tinyint(4) NOT NULL DEFAULT '0' COMMENT '状态：0-未发布，1-已发布',
+    `order_num` int(11) NOT NULL DEFAULT '999' COMMENT '顺序号,升序排序',
+    `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '删除状态，0未删除，1删除',
+    PRIMARY KEY (`id`),
+    KEY `idx_prompt` (`prompt_id`),
+    KEY `idx_model` (`model_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI 技能';
+
+CREATE TABLE IF NOT EXISTS `ai_chat` (
+    `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `user_id` int(11) unsigned NOT NULL COMMENT '所属用户ID',
+    `title` varchar(64) NOT NULL COMMENT '对话标题',
+    `skill_id` int(11) unsigned DEFAULT NULL COMMENT '技能ID',
+    `model_id` int(11) unsigned DEFAULT NULL COMMENT '模型ID',
+    `last_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '最近对话时间',
+    `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '删除状态，0未删除，1删除',
+    PRIMARY KEY (`id`),
+    KEY `idx_user` (`user_id`, `last_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI 对话';
+
+CREATE TABLE IF NOT EXISTS `ai_chat_message` (
+    `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `chat_id` int(11) unsigned NOT NULL COMMENT '对话ID',
+    `user_id` int(11) unsigned NOT NULL COMMENT '所属用户ID',
+    `role` varchar(16) NOT NULL COMMENT '角色：user / assistant',
+    `content` mediumtext NOT NULL COMMENT '消息内容，纯文本',
+    `send_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '发送时间',
+    `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '删除状态，0未删除，1删除',
+    PRIMARY KEY (`id`),
+    KEY `idx_chat` (`chat_id`),
+    KEY `idx_user_time` (`user_id`, `send_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI 对话消息';
+
+CREATE TABLE IF NOT EXISTS `ai_grading` (
+    `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `thesis_id` int(11) unsigned NOT NULL COMMENT '论文ID',
+    `revision` int(11) NOT NULL DEFAULT '0' COMMENT '对应的论文提交次数',
+    `model_name` varchar(64) NOT NULL DEFAULT '' COMMENT '使用的模型',
+    `prompt_name` varchar(64) NOT NULL DEFAULT '' COMMENT '使用的 Prompt',
+    `suggested_score` int(11) NOT NULL DEFAULT '0' COMMENT 'AI 建议得分',
+    `suggested_comment` varchar(3000) NOT NULL DEFAULT '' COMMENT 'AI 建议评语',
+    `status` tinyint(4) NOT NULL DEFAULT '0' COMMENT '状态：0-待审核 1-已通过 2-已驳回 3-已失效',
+    `final_score` int(11) DEFAULT NULL COMMENT '审核后得分',
+    `final_comment` varchar(3000) NOT NULL DEFAULT '' COMMENT '审核后评语',
+    `audit_note` varchar(500) NOT NULL DEFAULT '' COMMENT '审核备注',
+    `creator_id` int(11) unsigned DEFAULT NULL COMMENT '发起人ID',
+    `auditor_id` int(11) unsigned DEFAULT NULL COMMENT '审核人ID',
+    `generate_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '生成时间',
+    `audit_time` datetime DEFAULT NULL COMMENT '审核时间',
+    `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_thesis` (`thesis_id`, `status`),
+    KEY `idx_status` (`status`, `generate_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI 阅卷建议与审核';

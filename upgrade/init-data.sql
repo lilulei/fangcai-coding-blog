@@ -213,3 +213,57 @@ SELECT 1, m.id, 1 FROM menu m
 WHERE m.is_uk_deleted = 0
   AND (m.menu_key LIKE 'comment:%' OR m.menu_key LIKE 'siteConfig:%' OR m.menu_key LIKE 'media:%' OR m.menu_key LIKE 'knowledgeCate:%')
   AND NOT EXISTS (SELECT 1 FROM role_menu rm WHERE rm.role_id = 1 AND rm.menu_id = m.id AND rm.is_deleted = 0);
+
+-- -------------------------------------------------------------
+-- 论文与 AI 模块权限（可重复执行），授予超级管理员
+-- -------------------------------------------------------------
+INSERT INTO menu (name, menu_type, order_num, route_key, menu_key, auth_code_list, is_enabled, operator, is_uk_deleted)
+SELECT t.name, t.menu_type, t.order_num, t.route_key, t.menu_key, JSON_ARRAY(t.menu_key), 1, 1, 0
+FROM (
+    SELECT '论文批阅' AS name, 2 AS menu_type, 70 AS order_num, '/admin/thesis' AS route_key, 'thesis:page' AS menu_key
+    UNION ALL
+    SELECT '提交批阅结果' AS name, 3 AS menu_type, 71 AS order_num, '/admin/thesis/review' AS route_key, 'thesis:review' AS menu_key
+    UNION ALL
+    SELECT 'AI 模型管理' AS name, 2 AS menu_type, 72 AS order_num, '/admin/ai-model' AS route_key, 'aiModel:page' AS menu_key
+    UNION ALL
+    SELECT '新增AI 模型' AS name, 3 AS menu_type, 73 AS order_num, '/admin/ai-model' AS route_key, 'aiModel:add' AS menu_key
+    UNION ALL
+    SELECT '编辑AI 模型' AS name, 3 AS menu_type, 74 AS order_num, '/admin/ai-model' AS route_key, 'aiModel:edit' AS menu_key
+    UNION ALL
+    SELECT '删除AI 模型' AS name, 3 AS menu_type, 75 AS order_num, '/admin/ai-model/{id}' AS route_key, 'aiModel:del' AS menu_key
+    UNION ALL
+    SELECT '发布AI 模型' AS name, 3 AS menu_type, 76 AS order_num, '/admin/ai-model/status/{id}/{status}' AS route_key, 'aiModel:status' AS menu_key
+    UNION ALL
+    SELECT 'AI Prompt管理' AS name, 2 AS menu_type, 77 AS order_num, '/admin/ai-prompt' AS route_key, 'aiPrompt:page' AS menu_key
+    UNION ALL
+    SELECT '新增AI Prompt' AS name, 3 AS menu_type, 78 AS order_num, '/admin/ai-prompt' AS route_key, 'aiPrompt:add' AS menu_key
+    UNION ALL
+    SELECT '编辑AI Prompt' AS name, 3 AS menu_type, 79 AS order_num, '/admin/ai-prompt' AS route_key, 'aiPrompt:edit' AS menu_key
+    UNION ALL
+    SELECT '删除AI Prompt' AS name, 3 AS menu_type, 80 AS order_num, '/admin/ai-prompt/{id}' AS route_key, 'aiPrompt:del' AS menu_key
+    UNION ALL
+    SELECT '发布AI Prompt' AS name, 3 AS menu_type, 81 AS order_num, '/admin/ai-prompt/status/{id}/{status}' AS route_key, 'aiPrompt:status' AS menu_key
+    UNION ALL
+    SELECT 'AI 技能管理' AS name, 2 AS menu_type, 82 AS order_num, '/admin/ai-skill' AS route_key, 'aiSkill:page' AS menu_key
+    UNION ALL
+    SELECT '新增AI 技能' AS name, 3 AS menu_type, 83 AS order_num, '/admin/ai-skill' AS route_key, 'aiSkill:add' AS menu_key
+    UNION ALL
+    SELECT '编辑AI 技能' AS name, 3 AS menu_type, 84 AS order_num, '/admin/ai-skill' AS route_key, 'aiSkill:edit' AS menu_key
+    UNION ALL
+    SELECT '删除AI 技能' AS name, 3 AS menu_type, 85 AS order_num, '/admin/ai-skill/{id}' AS route_key, 'aiSkill:del' AS menu_key
+    UNION ALL
+    SELECT '发布AI 技能' AS name, 3 AS menu_type, 86 AS order_num, '/admin/ai-skill/status/{id}/{status}' AS route_key, 'aiSkill:status' AS menu_key
+    UNION ALL
+    SELECT 'AI 阅卷审核' AS name, 2 AS menu_type, 87 AS order_num, '/admin/ai-grading' AS route_key, 'aiGrading:page' AS menu_key
+    UNION ALL
+    SELECT '生成阅卷建议' AS name, 3 AS menu_type, 88 AS order_num, '/admin/ai-grading/generate' AS route_key, 'aiGrading:generate' AS menu_key
+    UNION ALL
+    SELECT '审核阅卷建议' AS name, 3 AS menu_type, 89 AS order_num, '/admin/ai-grading/approve' AS route_key, 'aiGrading:audit' AS menu_key
+) t
+WHERE NOT EXISTS (SELECT 1 FROM menu m WHERE m.menu_key = t.menu_key COLLATE utf8mb4_bin AND m.is_uk_deleted = 0);
+
+INSERT INTO role_menu (role_id, menu_id, operator)
+SELECT 1, m.id, 1 FROM menu m
+WHERE m.is_uk_deleted = 0
+  AND (m.menu_key LIKE 'thesis:%' OR m.menu_key LIKE 'aiModel:%' OR m.menu_key LIKE 'aiPrompt:%' OR m.menu_key LIKE 'aiSkill:%' OR m.menu_key LIKE 'aiGrading:%')
+  AND NOT EXISTS (SELECT 1 FROM role_menu rm WHERE rm.role_id = 1 AND rm.menu_id = m.id AND rm.is_deleted = 0);

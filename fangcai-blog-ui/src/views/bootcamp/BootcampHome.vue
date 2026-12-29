@@ -22,6 +22,7 @@
             </el-dropdown>
             <el-button @click="router.push({path: '/anki-review', query: {bootcampId: camp.id}})">Anki 复习</el-button>
             <el-button @click="openPunch">打卡记录</el-button>
+            <el-button @click="router.push({path: '/poster', query: {type: 'bootcamp', id: camp.id}})">生成海报</el-button>
             <el-button v-if="data.tutorial.articles.length" @click="router.push(`/bootcamp/${camp.id}/tutorial`)">
               训练营教程
             </el-button>

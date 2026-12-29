@@ -20,6 +20,7 @@
           <div class="bc-actions">
             <el-button type="primary" @click="openEdit">编辑资料</el-button>
             <el-button @click="vipVisible = true">兑换 VIP</el-button>
+            <el-button @click="$router.push({path: '/poster', query: {type: 'card'}})">生成名片</el-button>
           </div>
         </div>
         <div class="stats">

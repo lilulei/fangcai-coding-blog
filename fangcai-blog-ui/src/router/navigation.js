@@ -15,6 +15,9 @@ export const userEntries = [
     {path: '/messages', title: '站内信', icon: 'Bell'},
     {path: '/normal-points', title: '我的积分', icon: 'Medal'},
     {path: '/mind-map', title: '思维导图', icon: 'Share'},
+    {path: '/thesis', title: '我的论文', icon: 'EditPen'},
+    {path: '/ai-chat', title: 'AI 助手', icon: 'MagicStick'},
+    {path: '/poster', title: '海报生成', icon: 'Picture'},
 ]
 
 export const homeEntries = [

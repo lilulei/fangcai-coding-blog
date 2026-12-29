@@ -36,7 +36,7 @@
           </div>
         </div>
         <div class="entries">
-          <router-link v-for="e in entries" :key="e.path" :to="withCate(e.path, activeCategory)" class="entry">
+          <router-link v-for="e in entries" :key="e.path" :to="e.plain ? e.path : withCate(e.path, activeCategory)" class="entry">
             <el-icon :size="24"><component :is="e.icon"/></el-icon>
             <span class="entry-text">
               <b>{{ e.title }}</b>
@@ -134,6 +134,7 @@ const entries = computed(() => [
     desc: stats.value ? `${stats.value.pendingErrors} 道待复习` : '登录后查看错题'},
   {path: '/paper/records', title: '刷题记录', icon: 'Tickets',
     desc: stats.value ? `已练 ${stats.value.recordCount} 次 · 正确率 ${accuracy(stats.value)}` : '登录后回看记录'},
+  {path: '/thesis', title: '论文练习', icon: 'EditPen', desc: '整理项目、写论文并提交批阅', plain: true},
 ]);
 
 // 获取所有试卷数据

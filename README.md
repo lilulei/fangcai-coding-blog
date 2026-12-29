@@ -83,11 +83,11 @@ fangcai-coding-blog
 │     ├─ layout/                    BasePage（前台）、AdminBasePage（后台侧边菜单，由路由生成）
 │     ├─ router/                    路由守卫、导航配置，modules/ 下按模块注册前台与后台路由
 │     ├─ stores/                    UserContextStore（Pinia + localStorage 持久化，权限码集合）
-│     └─ views/                     前台：Home、Article、Course、CourseList、PaperList、PaperDetail、FcWebsite、EditArticle、bootcamp/*、practice/*、community/*
-│                                  后台：admin/AdminArticle、AdminCourse、AdminWebsite、AdminLogs、AdminPaperQuestion、AdminUser、AdminBootcamp、AdminLearnCard、AdminComment、AdminKnowledgeCategory、AdminMedia、AdminSiteConfig
+│     └─ views/                     前台：Home、Article、Course、CourseList、PaperList、PaperDetail、FcWebsite、EditArticle、bootcamp/*、practice/*、community/*、studio/*
+│                                  后台：admin/AdminArticle、AdminCourse、AdminWebsite、AdminLogs、AdminPaperQuestion、AdminUser、AdminBootcamp、AdminLearnCard、AdminComment、AdminKnowledgeCategory、AdminMedia、AdminSiteConfig、AdminThesis、AdminAi*
 ├─ upgrade/                         SQL 与升级记录
 │  ├─ init-sql.sql                  初版建表 DDL（历史快照）
-│  ├─ init-latest.sql               最新建表 DDL（无数据，39 张表，与实体一致）
+│  ├─ init-latest.sql               最新建表 DDL（无数据，47 张表，与实体一致）
 │  ├─ init-data.sql                 基础数据：菜单/权限、角色、角色-菜单、友链分类
 │  ├─ upgrade-bootcamp.sql          已有数据库的训练营增量升级（可重复执行）
 │  ├─ seed-bootcamp-dev.sql         训练营本地测试数据（可选，勿用于生产）
@@ -95,6 +95,8 @@ fangcai-coding-blog
 │  ├─ seed-practice-dev.sql         刷题本地测试数据（可选，勿用于生产）
 │  ├─ upgrade-community.sql         已有数据库的站点公共能力增量升级（可重复执行）
 │  ├─ seed-community-dev.sql        站点公共能力本地测试数据（可选，勿用于生产）
+│  ├─ upgrade-ai-thesis.sql         已有数据库的论文与 AI 增量升级（可重复执行）
+│  ├─ seed-ai-thesis-dev.sql        论文与 AI 本地测试数据（可选，勿用于生产）
 │  └─ migration.md                  按版本记录的结构变更与补丁 SQL
 └─ LICENSE
 ```
@@ -109,6 +111,7 @@ fangcai-coding-blog
 | 题库刷题 | `PaperList.vue`、`PaperDetail.vue`、`practice/*`（每日一练、错题、刷题记录） | `AdminPaperQuestion.vue` | `PaperPublicController`、`PracticeController`、`admin/PaperController` |
 | 训练营 | `bootcamp/*`（列表、首页、教程、卡片详情、Anki 复习） | `AdminBootcamp.vue`、`AdminLearnCard.vue` | `BootcampPublicController`、`BootcampStudyController`、`admin/BootcampAdminController`、`admin/LearnCardAdminController` |
 | 站点公共能力 | `community/*`（评论、收藏、站内信、积分、个人中心、思维导图） | `AdminComment.vue`、`AdminKnowledgeCategory.vue`、`AdminMedia.vue`、`AdminSiteConfig.vue` | `CommunityPublicController`、`CommunityController`、`admin/CommunityAdminController` |
+| 论文、AI、海报 | `studio/*`（论文、项目背景、批阅记录、AI 对话、海报生成） | `AdminThesis.vue`、`AdminAiModel.vue`、`AdminAiPrompt.vue`、`AdminAiSkill.vue`、`AdminAiGrading.vue` | `ThesisController`、`AiController`、`admin/StudioAdminController` |
 | 登录/用户 | 登录弹窗、微信扫码 | `AdminUser.vue` | `LoginController`、`rbac/UserController` |
 | 权限（RBAC） | 按 `authCodeSet` 动态显示按钮 | 菜单/角色管理接口 | `rbac/MenuController`、`rbac/RoleController` |
 | 日志 | — | `AdminLogs.vue` | `admin/LogRecordController` |
@@ -177,14 +180,15 @@ CREATE DATABASE `fangcai_blog` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_gen
 按顺序执行脚本（建议用 Navicat / DataGrip / `mysql` 命令行，注意文件为 UTF-8）：
 
 ```bash
-mysql -uroot -p fangcai_blog < upgrade/init-latest.sql   # 建表（39 张）
+mysql -uroot -p fangcai_blog < upgrade/init-latest.sql   # 建表（47 张）
 mysql -uroot -p fangcai_blog < upgrade/init-data.sql     # 菜单/权限/角色/友链分类
 mysql -uroot -p fangcai_blog < upgrade/seed-bootcamp-dev.sql   # 可选：训练营本地测试数据
 mysql -uroot -p fangcai_blog < upgrade/seed-practice-dev.sql   # 可选：刷题本地测试数据
 mysql -uroot -p fangcai_blog < upgrade/seed-community-dev.sql  # 可选：站点公共能力本地测试数据
+mysql -uroot -p fangcai_blog < upgrade/seed-ai-thesis-dev.sql  # 可选：论文与 AI 本地测试数据
 ```
 
-已有数据库升级训练营模块时执行 `upgrade/upgrade-bootcamp.sql`，升级刷题模块时执行 `upgrade/upgrade-practice.sql`，升级站点公共能力时执行 `upgrade/upgrade-community.sql`。测试数据中的学习、复习、打卡、刷题、积分和站内信样例属于本地测试用户 `tester`，需开启本地微信登录测试后查看。
+已有数据库升级训练营模块时执行 `upgrade/upgrade-bootcamp.sql`，升级刷题模块时执行 `upgrade/upgrade-practice.sql`，升级站点公共能力时执行 `upgrade/upgrade-community.sql`，升级论文与 AI 时执行 `upgrade/upgrade-ai-thesis.sql`。测试数据中的学习、复习、打卡、刷题、积分和站内信样例属于本地测试用户 `tester`，需开启本地微信登录测试后查看。
 
 > `upgrade/init-sql.sql` 是初版快照，`init-latest.sql` 已包含它，**不要重复执行**。两个脚本都自带 `SET NAMES utf8mb4`，用命令行导入不会出现中文乱码。
 
@@ -238,6 +242,24 @@ VALUES ((SELECT id FROM `user` WHERE login_name = 'ToHeroAdmin'),
         (SELECT id FROM `role` WHERE name = '超级管理员'),
         1);
 ```
+
+**配置 AI 模型服务（可选）**
+
+未配置时，AI 对话和阅卷审核页面会显示“AI 服务尚未配置”，其余功能不受影响。密钥和接口地址只通过后端进程的环境变量提供，不要写进仓库或配置文件。
+
+| 环境变量 | 说明 |
+| --- | --- |
+| `FANGCAI_AI_API_KEY` | 模型服务的 API Key |
+| `FANGCAI_AI_BASE_URL` | 兼容 OpenAI Chat Completions 的接口根地址，如 `https://api.example.com/v1`，后端会请求其下的 `/chat/completions`。必须是 https，仅本机地址允许 http |
+| `FANGCAI_AI_DAILY_LIMIT` | 可选，每位用户每天的对话次数上限，默认 50 |
+
+```bash
+read -rs FANGCAI_AI_API_KEY && export FANGCAI_AI_API_KEY   # 输入不回显，也不进入命令历史
+export FANGCAI_AI_BASE_URL=https://api.example.com/v1
+java ... -jar fangcai-blog-app/target/fangcai-blog-app-1.2.20250408.jar
+```
+
+在 IDEA 中启动时，把这些变量填到运行配置的 `Environment variables`。重启后到后台「AI 管理 → 模型配置」确认状态，新增并发布至少一个模型，模型标识填写服务商提供的 `model` 参数。接口地址不开放给后台修改，以免密钥被发往其他服务器；浏览器只能拿到“是否已配置”。
 
 ### 4. 启动前端
 

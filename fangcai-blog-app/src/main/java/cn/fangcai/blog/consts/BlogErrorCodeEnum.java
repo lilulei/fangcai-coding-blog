@@ -84,6 +84,16 @@ public enum BlogErrorCodeEnum implements IError {
     ALREADY_CHECKED_IN(HttpStatus.BAD_REQUEST.value(), "805", "今天已经签到过了"),
     MIND_MAP_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "806", "思维导图不存在"),
     MEDIA_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "807", "媒体文件不存在"),
+    /**
+     * 9xx 系列：论文与 AI
+     */
+    THESIS_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "900", "论文不存在"),
+    THESIS_PROJECT_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "901", "项目不存在"),
+    THESIS_STATE_CHANGED(HttpStatus.BAD_REQUEST.value(), "902", "论文状态已变化，请刷新后重试"),
+    AI_NOT_CONFIGURED(HttpStatus.BAD_REQUEST.value(), "903", "AI 服务尚未配置，暂时无法使用"),
+    AI_CHAT_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "904", "对话不存在"),
+    AI_CALL_FAILED(HttpStatus.BAD_REQUEST.value(), "905", "AI 服务暂时不可用，请稍后重试"),
+    AI_BUSY(HttpStatus.BAD_REQUEST.value(), "906", "上一条请求还在处理中，请稍候"),
 
   ;
 

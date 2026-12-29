@@ -1,5 +1,12 @@
 # 升级记录
 
+## 论文与 AI 模块
+
+1. 新增 8 张表：`thesis_project`、`thesis`、`ai_model`、`ai_prompt`、`ai_skill`、`ai_chat`、`ai_chat_message`、`ai_grading`。
+2. 新增 20 个后台权限码并授予角色 1：`thesis:page/review`、`aiModel`、`aiPrompt`、`aiSkill` 各自的 `page/add/edit/del/status`、`aiGrading:page/generate/audit`。通过 AI 阅卷建议同时需要 `thesis:review`。
+3. 已有数据库在完成站点公共能力升级后执行 `upgrade/upgrade-ai-thesis.sql`（可重复执行）。
+4. 模型密钥和接口地址不入库，通过环境变量 `FANGCAI_AI_API_KEY`、`FANGCAI_AI_BASE_URL` 配置。
+
 ## 站点公共能力模块
 
 1. 新增 9 张表：`site_comment`、`user_favorite`、`user_message`、`points_record`、`user_profile`、`knowledge_category`、`mind_map`、`site_config`、`media_file`。`points_record` 以 `(user_id, rule_code, biz_key)` 唯一约束防止重复发放积分。
