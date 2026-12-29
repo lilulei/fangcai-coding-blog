@@ -55,6 +55,14 @@ public enum BlogErrorCodeEnum implements IError {
     DEV_WX_LOGIN_FORBIDDEN(HttpStatus.FORBIDDEN.value(), "502", "本地微信登录测试仅限本机开发环境使用！"),
     DEV_WX_LOGIN_ALIAS_INVALID(HttpStatus.BAD_REQUEST.value(), "503", "测试用户标识只能包含字母、数字、下划线和短横线，最长 32 位！"),
 
+    /**
+     * 6xx 系列：训练营相关
+     */
+    BOOTCAMP_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "600", "训练营不存在或未发布"),
+    LEARN_CARD_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "601", "知识卡片不存在或未发布"),
+    ANKI_CARD_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "602", "Anki 卡片不存在或未发布"),
+    ANKI_CARD_NOT_DUE(HttpStatus.BAD_REQUEST.value(), "603", "这张卡片今天已经复习过了"),
+
   ;
 
 

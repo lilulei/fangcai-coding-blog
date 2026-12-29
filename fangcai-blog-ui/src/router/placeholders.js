@@ -10,6 +10,5 @@ const placeholder = (path, title, navKey) => ({
 })
 
 export default [
-    placeholder('/bootcamps', '训练营', '/bootcamps'),
     placeholder('/daily-practice', '每日刷题', '/papers'),
 ]

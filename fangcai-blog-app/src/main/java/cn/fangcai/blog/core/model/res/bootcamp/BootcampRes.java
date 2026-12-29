@@ -1,0 +1,76 @@
+package cn.fangcai.blog.core.model.res.bootcamp;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * 训练营模块的响应对象。
+ */
+public final class BootcampRes {
+
+    private BootcampRes() {
+    }
+
+    public record Option(Integer id, String title) {
+    }
+
+    /**
+     * @param examDaysLeft 距考试天数，未设置考试日期时为 null，已过期为负数
+     * @param joined       当前用户是否已加入
+     * @param learnedCount 当前用户已学完的卡片数
+     */
+    public record Bootcamp(Integer id, String title, String summary, String examName, LocalDate examDate,
+                           Long examDaysLeft, Integer dailyCardCount, int cardCount, int memberCount,
+                           boolean joined, int learnedCount, LocalDateTime lastActiveTime) {
+    }
+
+    public record Card(Integer id, Integer bootcampId, Integer articleId, String title, String summary,
+                       boolean learned) {
+    }
+
+    public record CardDetail(Integer id, Integer bootcampId, String bootcampTitle, Integer articleId,
+                             String articleTitle, String title, String summary, String content,
+                             boolean learned, LocalDateTime learnedTime, Option prev, Option next) {
+    }
+
+    public record Tutorial(Integer bootcampId, String bootcampTitle, String courseTitle, List<Option> articles) {
+    }
+
+    public record LearnStats(int total, int learned, int unlearned, int learnedToday, int percent) {
+    }
+
+    public record AnkiStats(int total, int newCount, int dueCount, int learningCount, int masteredCount,
+                            int reviewedToday) {
+    }
+
+    public record PunchItem(LocalDate punchDate, String note) {
+    }
+
+    public record PunchStats(int totalDays, int currentStreak, int longestStreak, boolean punchedToday,
+                             List<PunchItem> records) {
+    }
+
+    /**
+     * @param nextIntervals 四种评分（忘记、困难、记得、简单）对应的下次间隔天数
+     */
+    public record AnkiItem(Integer id, Integer learnCardId, String front, String back, boolean newCard,
+                           List<Integer> nextIntervals) {
+    }
+
+    public record AnkiQueue(Integer bootcampId, String bootcampTitle, AnkiStats stats, List<AnkiItem> cards) {
+    }
+
+    public record AnkiResult(Integer ankiCardId, int intervalDays, LocalDate dueDate, AnkiItem requeued) {
+    }
+
+    public record AdminBootcamp(Integer id, String title, String summary, Integer courseId, String courseTitle,
+                                String examName, LocalDate examDate, Integer dailyCardCount, Integer status,
+                                Integer orderNum, int cardCount, int memberCount, LocalDateTime updateTime) {
+    }
+
+    public record AdminCard(Integer id, Integer bootcampId, String bootcampTitle, Integer articleId, String title,
+                            String summary, String content, Integer status, Integer orderNum,
+                            String ankiFront, String ankiBack, LocalDateTime updateTime) {
+    }
+}

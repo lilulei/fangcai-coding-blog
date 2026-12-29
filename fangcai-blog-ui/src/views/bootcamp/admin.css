@@ -1,0 +1,37 @@
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.toolbar .el-button + .el-button {
+    margin-left: 0;
+}
+
+.w140 {
+    width: 140px;
+}
+
+.w220 {
+    width: 220px;
+}
+
+.gap {
+    margin-bottom: 12px;
+}
+
+.pager {
+    margin-top: 16px;
+    justify-content: flex-end;
+}
+
+.hint {
+    color: #909399;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.inline {
+    margin-left: 10px;
+}
