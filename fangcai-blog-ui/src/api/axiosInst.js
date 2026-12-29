@@ -1,6 +1,7 @@
 import axios from 'axios';
 import {ElMessage} from 'element-plus';
-import router from "../router/index.js";
+import router, {loginRedirectLocation} from "../router/index.js";
+import {needsLogin} from "../router/registry.js";
 import {userContextStore} from '@/stores/UserContextStore.js';
 
 const url = import.meta.env.VITE_API_URL;
@@ -9,6 +10,7 @@ const api = import.meta.env.VITE_API_PATH;
 const axiosInst = axios.create({
     baseURL: url === undefined ? api : url + api, //.env中的VITE_APP_API参数
     timeout: 10000, // 请求超时时间（毫秒）
+    withCredentials: true, // 携带登录 Cookie
     headers: {
         'Content-Type': 'application/json', // 设置默认的Content-Type
     },
@@ -91,7 +93,16 @@ axiosInst.interceptors.response.use(
                     // 访问共享的 userStore 实例
                     const userStore = userContextStore();
                     userStore.$reset()
-                    userStore.switchLoginDialog();
+                    if (error.config?.silent) {
+                        break;
+                    }
+                    const current = router.currentRoute.value;
+                    if (needsLogin(current)) {
+                        // 受保护页面上会话失效，离开该页面并在登录后跳回
+                        router.replace(loginRedirectLocation(current.fullPath));
+                    } else {
+                        userStore.openLoginDialog();
+                    }
                     break;
                 case  403:
                     message = '你还没有当前操作的权限哟！系统将在2秒后跳转至首页！'
@@ -115,7 +126,9 @@ axiosInst.interceptors.response.use(
             message = window.navigator.onLine ? '请求失败，请稍后重试' : '网络已断开';
         }
         // 显示错误提示信息
-        ElMessage.error(message);
+        if (!error.config?.silent) {
+            ElMessage.error(message);
+        }
         return Promise.reject(new Error(message));
     }
 );

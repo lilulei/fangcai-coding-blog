@@ -1,96 +1,20 @@
 import {createRouter, createWebHistory} from "vue-router"
+import {ElMessage} from "element-plus";
+import {userContextStore} from "@/stores/UserContextStore.js";
+import {adminRoutes, canAccess, firstAdminPath, frontRoutes, needsLogin, placeholderRoutes} from "./registry.js";
 
 
 const routes = [
-
-    /**
-     * 前台路由
-     */
+    ...frontRoutes,
+    ...placeholderRoutes,
+    ...adminRoutes,
     {
-        path: '/',
-        name: 'home',
-        component: () => import('@/views/Home.vue')
+        // 后台入口，由守卫跳到第一个有权限的菜单
+        path: '/admin',
+        name: 'admin',
+        component: () => import('@/views/404.vue'),
+        meta: {requiresAuth: true, isAdmin: true}
     },
-    {
-        path: '/courses',
-        name: 'courses',
-        component: () => import('@/views/CourseList.vue')
-    },
-    {
-        path: '/website',
-        name: 'website',
-        component: () => import('@/views/FcWebsite.vue')
-    },
-    {
-        path: '/papers',
-        name: 'papers',
-        component: () => import('@/views/PaperList.vue')
-    },
-
-    {
-        path: '/paperDetail/:id/:questionId?',
-        name: 'paperDetail',
-        component: () => import('@/views/PaperDetail.vue')
-    },
-
-    {
-        path: '/course/:id/:articleId?',
-        name: 'course',
-        component: () => import('@/views/Course.vue')
-    },
-    {
-        path: '/article/:id',
-        name: 'article',
-        component: () => import('@/views/Article.vue')
-    },
-    {
-        path: '/editArticle',
-        name: 'editArticle',
-        component: () => import('@/views/EditArticle.vue')
-    },
-
-    /**
-     * 后台路由
-     */
-    {
-        path: '/admin/article',
-        name: 'adminArticle',
-        component: () => import('@/views/admin/AdminArticle.vue')
-    },
-    {
-        path: '/admin/course',
-        name: 'adminCourse',
-        component: () => import('@/views/admin/AdminCourse.vue')
-    },
-
-    {
-        path: '/admin/website',
-        name: 'adminWebSite',
-        component: () => import('@/views/admin/AdminWebsite.vue')
-    },
-    {
-        path: '/admin/logs',
-        name: 'adminLogs',
-        component: () => import('@/views/admin/AdminLogs.vue')
-    },
-
-    {
-        path: '/admin/paperQue',
-        name: 'adminQPaperQuestion',
-        component: () => import('@/views/admin/AdminPaperQuestion.vue')
-    },
-
-    {
-        path: '/admin/user',
-        name: 'adminUser',
-        component: () => import('@/views/admin/AdminUser.vue'),
-        meta: {
-            title: '用户管理',
-            requiresAuth: true,
-            authCode: 'user:manage'
-        }
-    },
-
     {
         path: '/404',
         name: '404',
@@ -109,4 +33,34 @@ const indexRouter = createRouter({
     history: createWebHistory(),
     routes
 })
+
+/** 未登录访问受保护页面：回到首页并弹出登录框，登录后跳回原地址 */
+export const loginRedirectLocation = (fullPath) => {
+    userContextStore().openLoginDialog(fullPath)
+    return {path: '/', replace: true}
+}
+
+indexRouter.beforeEach(async (to) => {
+    if (!needsLogin(to)) {
+        return true
+    }
+    const userStore = userContextStore()
+    // 等待后端确认登录态，不直接信任本地缓存
+    await userStore.ensureContext()
+
+    if (!userStore.isLogin()) {
+        return loginRedirectLocation(to.fullPath)
+    }
+    if (to.name === 'admin') {
+        const target = firstAdminPath(userStore)
+        if (target) {
+            return {path: target, replace: true}
+        }
+    } else if (canAccess(to, userStore)) {
+        return true
+    }
+    ElMessage.warning('你还没有访问该页面的权限，已返回首页')
+    return {path: '/', replace: true}
+})
+
 export default indexRouter

@@ -4,63 +4,35 @@
     <!-- 左侧菜单树 -->
     <aside class="admin-sidebar">
       <el-col :span="24">
-        <div class="header-left">
+        <div class="header-left" title="返回首页" @click="router.push('/')">
           <img src="/logo.jpg" alt="网站Logo" class="header-logo"/>
           <h1 class="header-title">方才coding</h1>
         </div>
+        <!-- 菜单由 router/modules 中的 adminRoutes 生成 -->
         <el-menu
             :default-active="activeIndex"
             @select="handleSelect"
             class="menu-class"
         >
-          <el-menu-item index="/admin/article">
-            <el-icon>
-              <Document/>
-            </el-icon>
-            <span>文章管理</span>
-          </el-menu-item>
-          <el-menu-item index="/admin/course">
-            <el-icon>
-              <icon-menu/>
-            </el-icon>
-            <span>教程管理</span>
-          </el-menu-item>
-          <el-menu-item index="/admin/website">
-            <el-icon>
-              <Connection/>
-            </el-icon>
-            <span>友链管理</span>
-          </el-menu-item>
-          <el-menu-item index="/admin/logs">
-            <el-icon>
-              <Document/>
-            </el-icon>
-            <span>用户日志</span>
-          </el-menu-item>
-          <el-menu-item index="/admin/paperQue">
-            <el-icon>
-              <Files/>
-            </el-icon>
-            <span>题库管理</span>
-          </el-menu-item>
-
-
-          <el-menu-item index="/admin/setting">
-            <el-icon>
-              <Setting/>
-            </el-icon>
-            <span>网站设置</span>
-          </el-menu-item>
-          <el-sub-menu index="/admin/user">
-            <template #title>
+          <template v-for="menu in menus" :key="menu.path">
+            <el-sub-menu v-if="menu.children" :index="menu.path">
+              <template #title>
+                <el-icon>
+                  <component :is="menu.icon"/>
+                </el-icon>
+                <span>{{ menu.title }}</span>
+              </template>
+              <el-menu-item v-for="child in menu.children" :key="child.path" :index="child.path">
+                <span>{{ child.title }}</span>
+              </el-menu-item>
+            </el-sub-menu>
+            <el-menu-item v-else :index="menu.path">
               <el-icon>
-                <User/>
+                <component :is="menu.icon"/>
               </el-icon>
-              <span>用户管理</span>
-            </template>
-            <el-menu-item index="/admin/user"><span>用户列表</span></el-menu-item>
-            <el-menu-item index="/admin/auth"><span>授权管理</span></el-menu-item>
-          </el-sub-menu>
+              <span>{{ menu.title }}</span>
+            </el-menu-item>
+          </template>
         </el-menu>
       </el-col>
     </aside>
@@ -83,27 +55,21 @@
 </template>
 
 <script setup>
-import {computed, ref} from 'vue';
+import {computed} from 'vue';
 import {useRoute, useRouter} from 'vue-router';
-import {Connection, Document, Files, Menu as IconMenu, Setting, User,} from '@element-plus/icons-vue'
+import {buildAdminMenus} from '@/router/registry.js';
+import {userContextStore} from '@/stores/UserContextStore.js';
 
 const router = useRouter();
 const route = useRoute();
+const userStore = userContextStore();
 
-const activeIndex = ref(route.path);
-const currentPage = computed(() => {
-  const path = route.path;
-  return path === '/admin/article' ? '文章管理' :
-      path === '/admin/course' ? '教程管理' :
-          path === '/admin/website' ? '友链管理' :
-              path === '/admin/setting' ? '网站设置' :
-                  path === '/admin/user' ? '用户列表' :
-                      path === '/admin/auth' ? '用户权限' : '其他页面';
-})
+const menus = computed(() => buildAdminMenus(userStore));
+const activeIndex = computed(() => route.meta.activeMenu || route.path);
+const currentPage = computed(() => route.meta.title || '其他页面');
 
 // 菜单选择处理
 const handleSelect = (key) => {
-  activeIndex.value = key;
   router.push(key);
 };
 </script>
@@ -146,7 +112,9 @@ const handleSelect = (key) => {
 /* 左侧菜单 */
 .admin-sidebar {
   width: 240px;
+  flex-shrink: 0;
   padding-top: 20px;
+  overflow-y: auto;
 }
 
 .menu-class {

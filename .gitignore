@@ -32,3 +32,4 @@ build/
 ### VS Code ###
 .vscode/
 /fangcai-blog-ui/dist/
+/fangcai-blog-app/logs/
