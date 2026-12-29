@@ -1,5 +1,7 @@
 package cn.fangcai.blog.core.model.res.paper;
 
+import java.util.List;
+
 import cn.fangcai.blog.core.model.dto.QuestionDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
@@ -27,4 +29,10 @@ public class QuestionRes extends QuestionDto {
     @Schema(description = "解析")
     private String analysis;
 
+
+    @Schema(description = "选择题选项，依次对应 A、B、C…")
+    private List<String> options;
+
+    @Schema(description = "选择题正确答案，仅后台接口返回")
+    private String choiceAnswer;
 }

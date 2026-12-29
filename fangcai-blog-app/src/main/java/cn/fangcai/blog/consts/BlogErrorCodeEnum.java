@@ -63,6 +63,17 @@ public enum BlogErrorCodeEnum implements IError {
     ANKI_CARD_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "602", "Anki 卡片不存在或未发布"),
     ANKI_CARD_NOT_DUE(HttpStatus.BAD_REQUEST.value(), "603", "这张卡片今天已经复习过了"),
 
+    /**
+     * 7xx 系列：刷题相关
+     */
+    PRACTICE_PAPER_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "700", "试卷不存在或未发布"),
+    PRACTICE_RECORD_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "701", "刷题记录不存在"),
+    PRACTICE_QUESTION_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "702", "题目不存在或已下线"),
+    PRACTICE_FINISHED(HttpStatus.BAD_REQUEST.value(), "703", "本轮练习已结束"),
+    PRACTICE_ALREADY_ANSWERED(HttpStatus.BAD_REQUEST.value(), "704", "这道题在本轮已经作答过了"),
+    PRACTICE_CATE_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "705", "科目不存在"),
+    PRACTICE_NO_ERRORS(HttpStatus.BAD_REQUEST.value(), "706", "没有可以重练的错题"),
+
   ;
 
 

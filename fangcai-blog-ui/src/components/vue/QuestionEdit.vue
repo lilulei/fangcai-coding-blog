@@ -19,7 +19,7 @@ import {ref} from 'vue';
 import {useRouter} from 'vue-router';
 import {ElMessage} from "element-plus";
 import paperAdminApi from "@/api/paperAdminApi.js";
-import paperApi from "@/api/paperApi.js";
+import {practiceAdminApi} from "@/api/practiceApi.js";
 import {MdEditor} from "md-editor-v3";
 import 'md-editor-v3/lib/style.css';
 
@@ -75,7 +75,7 @@ const saveQuestionMdEdit = async () => {
 
 
 const editQuestionIntro = async (id) => {
-  const res = await paperApi.getQuestion(id);
+  const res = await practiceAdminApi.question(id);
   questionMdEditor.value.id = res.id;
   questionMdEditor.value.contentMd = res.intro ? res.intro : ' ';
   questionMdEditor.value.editType = 'intro';
@@ -83,14 +83,14 @@ const editQuestionIntro = async (id) => {
 };
 
 const editAnswer = async (id) => {
-  const res = await paperApi.getQuestionAnswer(id);
+  const res = await practiceAdminApi.question(id);
   questionMdEditor.value.id = res.id;
   questionMdEditor.value.contentMd = res.answer ? res.answer : ' ';
   questionMdEditor.value.editType = 'answer';
   showMdEditDialog.value = true;
 };
 const editAnalysis = async (id) => {
-  const res = await paperApi.getQuestionAnalysis(id);
+  const res = await practiceAdminApi.question(id);
   questionMdEditor.value.id = res.id;
   questionMdEditor.value.contentMd = res.analysis ? res.analysis : ' ';
   questionMdEditor.value.editType = 'analysis';

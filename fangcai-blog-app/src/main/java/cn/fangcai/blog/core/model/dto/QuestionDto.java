@@ -34,4 +34,7 @@ public class QuestionDto {
     private LocalDateTime createTime;
 
     private LocalDateTime updateTime;
+
+    @Schema(description = "题型：0-问答 1-单选 2-多选")
+    private Integer questionType;
 }

@@ -1,0 +1,596 @@
+package cn.fangcai.blog.core.service.impl;
+
+import cn.fangcai.blog.consts.BlogErrorCodeEnum;
+import cn.fangcai.blog.consts.StatusEnum;
+import cn.fangcai.blog.core.mapper.*;
+import cn.fangcai.blog.core.model.entity.*;
+import cn.fangcai.blog.core.model.req.paper.PracticeReq;
+import cn.fangcai.blog.core.model.res.paper.PracticeRes;
+import cn.fangcai.blog.uitls.ChoiceGrader;
+import cn.fangcai.common.model.dto.FcPageRes;
+import cn.fangcai.common.model.exception.FcBusinessException;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import static cn.fangcai.blog.core.service.impl.BootcampSupport.*;
+
+/**
+ * 刷题服务。userId 只能来自登录态，所有记录的读写都带上 userId 条件；对错只由服务端判定。
+ */
+@Service
+@RequiredArgsConstructor
+public class PracticeService {
+
+    static final int MODE_PAPER = 1;
+    static final int MODE_DAILY = 2;
+    static final int MODE_RETRY = 3;
+    static final int IN_PROGRESS = 0;
+    static final int FINISHED = 1;
+    static final int DAILY_SIZE = 5;
+    static final int RETRY_SIZE = 20;
+
+    /** 错题对应的选择题仍存在，且至少属于一套已发布的试卷 */
+    private static final String AVAILABLE_ERROR = "SELECT 1 FROM question q "
+            + "JOIN paper_question pq ON pq.question_id = q.id JOIN paper p ON p.id = pq.paper_id "
+            + "WHERE q.id = error_question.question_id AND q.is_deleted = 0 AND q.question_type IN (1, 2) "
+            + "AND p.is_deleted = 0 AND p.status = 1";
+
+    private final PracticeRecordMapper recordMapper;
+    private final PracticeAnswerMapper answerMapper;
+    private final ErrorQuestionMapper errorMapper;
+    private final PaperMapper paperMapper;
+    private final PaperCateMapper cateMapper;
+    private final PaperQuestionMapper paperQuestionMapper;
+    private final QuestionMapper questionMapper;
+
+    // ---------- 试卷练习 ----------
+
+    /** 当前用户在该试卷上进行中的一轮练习，没有则返回 null */
+    public PracticeRes.Detail currentPaperRecord(Integer paperId, Integer userId) {
+        requireUser(userId);
+        requirePaper(paperId);
+        PracticeRecord r = findByKey(userId, paperKey(paperId), false);
+        return r == null ? null : toDetail(r);
+    }
+
+    // ---------- 每日一练 ----------
+
+    /** 取得当天的每日一练，首次进入时生成。cateId 为空表示全部科目。 */
+    public PracticeRes.Daily daily(Integer cateId, Integer userId) {
+        requireUser(userId);
+        PaperCate cate = cateId == null ? null : requireCate(cateId);
+        LocalDate today = today();
+        String key = "daily:" + today + ":" + (cateId == null ? 0 : cateId);
+        PracticeRecord r = findByKey(userId, key, false);
+        if (r == null) {
+            List<Integer> candidates = choicePool(cateId);
+            if (!candidates.isEmpty()) {
+                Set<Integer> seen = answerMapper.selectList(Wrappers.<PracticeAnswer>query()
+                                .select("DISTINCT question_id").eq("user_id", userId).in("question_id", candidates))
+                        .stream().map(PracticeAnswer::getQuestionId).collect(Collectors.toSet());
+                List<Integer> picked = pickDaily(candidates, seen, Objects.hash(userId, key), DAILY_SIZE);
+                String title = today + " 每日一练" + (cate == null ? "" : " · " + cate.getName());
+                r = newRecord(userId, MODE_DAILY, null, cateId, title, picked, key);
+                try {
+                    recordMapper.insert(r);
+                } catch (DuplicateKeyException e) {
+                    r = findByKey(userId, key, false);
+                }
+            }
+        }
+        return new PracticeRes.Daily(today, cateId, dailyStreak(finishedDailyDates(userId), today),
+                r == null ? null : toDetail(r));
+    }
+
+    /** 优先抽取没做过的题，不够时再从做过的题里补 */
+    static List<Integer> pickDaily(List<Integer> candidates, Set<Integer> seen, long seed, int size) {
+        List<Integer> shuffled = new ArrayList<>(new TreeSet<>(candidates));
+        Collections.shuffle(shuffled, new Random(seed));
+        shuffled.sort(Comparator.comparing(seen::contains));
+        return shuffled.stream().limit(size).toList();
+    }
+
+    static int dailyStreak(Set<LocalDate> dates, LocalDate today) {
+        LocalDate d = dates.contains(today) ? today : today.minusDays(1);
+        int streak = 0;
+        while (dates.contains(d)) {
+            streak++;
+            d = d.minusDays(1);
+        }
+        return streak;
+    }
+
+    private Set<LocalDate> finishedDailyDates(Integer userId) {
+        return recordMapper.selectList(Wrappers.<PracticeRecord>lambdaQuery()
+                        .select(PracticeRecord::getStartTime)
+                        .eq(PracticeRecord::getUserId, userId)
+                        .eq(PracticeRecord::getMode, MODE_DAILY)
+                        .eq(PracticeRecord::getStatus, FINISHED))
+                .stream().map(r -> r.getStartTime().toLocalDate()).collect(Collectors.toSet());
+    }
+
+    // ---------- 作答 ----------
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public PracticeRes.Answered answer(PracticeReq.Answer req, Integer userId) {
+        requireUser(userId);
+        PracticeRecord r = lockRecordForAnswer(req, userId);
+        if (r.getStatus() == FINISHED
+                || (r.getMode() == MODE_DAILY && r.getStartTime().toLocalDate().isBefore(today()))) {
+            throw new FcBusinessException(BlogErrorCodeEnum.PRACTICE_FINISHED);
+        }
+        Integer qid = req.getQuestionId();
+        List<Integer> ids = new ArrayList<>(parseIds(r.getQuestionIds()));
+        if (r.getMode() == MODE_PAPER) {
+            // 试卷练习以试卷当前的题目为准
+            requirePaper(r.getPaperId());
+            List<Integer> current = paperQuestionIds(r.getPaperId());
+            if (!current.contains(qid)) {
+                throw new FcBusinessException(BlogErrorCodeEnum.PRACTICE_QUESTION_NOT_FOUND);
+            }
+            LinkedHashSet<Integer> merged = new LinkedHashSet<>(current);
+            merged.addAll(ids);
+            ids = new ArrayList<>(merged);
+        } else if (!ids.contains(qid)) {
+            throw new FcBusinessException(BlogErrorCodeEnum.PRACTICE_QUESTION_NOT_FOUND);
+        }
+        Map<Integer, Paper> sources = sourcePapers(ids, r);
+        Map<Integer, Question> questions = loadQuestions(sources.keySet());
+        Question q = questions.get(qid);
+        if (q == null || !answerable(q, r.getMode())) {
+            throw new FcBusinessException(BlogErrorCodeEnum.PRACTICE_QUESTION_NOT_FOUND);
+        }
+        Set<Integer> answered = answerMapper.selectList(Wrappers.<PracticeAnswer>lambdaQuery()
+                        .select(PracticeAnswer::getQuestionId)
+                        .eq(PracticeAnswer::getRecordId, r.getId())
+                        .eq(PracticeAnswer::getUserId, userId))
+                .stream().map(PracticeAnswer::getQuestionId).collect(Collectors.toSet());
+        if (answered.contains(qid)) {
+            throw new FcBusinessException(BlogErrorCodeEnum.PRACTICE_ALREADY_ANSWERED);
+        }
+
+        LocalDateTime now = now();
+        PracticeAnswer a = new PracticeAnswer();
+        a.setRecordId(r.getId());
+        a.setUserId(userId);
+        a.setQuestionId(qid);
+        a.setQuestionName(q.getName());
+        a.setAnswerTime(now);
+        if (ChoiceGrader.isChoice(q.getQuestionType())) {
+            String key = ChoiceGrader.validKey(q.getQuestionType(), q.getChoiceOptions(), q.getChoiceAnswer());
+            String given = ChoiceGrader.normalize(q.getQuestionType(),
+                    ChoiceGrader.parseOptions(q.getChoiceOptions()).size(), req.getAnswer(), false);
+            a.setQuestionType(q.getQuestionType());
+            a.setOptionsSnapshot(q.getChoiceOptions());
+            a.setUserAnswer(given);
+            a.setCorrectAnswer(key);
+            a.setResult(ChoiceGrader.grade(given, key));
+        } else {
+            a.setQuestionType(ChoiceGrader.ESSAY);
+            a.setUserAnswer(req.getAnswer().trim());
+            a.setResult(ChoiceGrader.UNGRADED);
+        }
+        try {
+            answerMapper.insert(a);
+        } catch (DuplicateKeyException e) {
+            throw new FcBusinessException(BlogErrorCodeEnum.PRACTICE_ALREADY_ANSWERED);
+        }
+
+        if (a.getResult() == ChoiceGrader.WRONG) {
+            Paper source = sources.get(qid);
+            errorMapper.recordWrong(userId, qid, source.getId(), source.getPaperCateId(), a.getUserAnswer(), now);
+        } else if (a.getResult() == ChoiceGrader.CORRECT && r.getMode() == MODE_RETRY) {
+            errorMapper.update(null, Wrappers.<ErrorQuestion>lambdaUpdate()
+                    .eq(ErrorQuestion::getUserId, userId).eq(ErrorQuestion::getQuestionId, qid)
+                    .set(ErrorQuestion::getMastered, 1));
+        }
+
+        answered.add(qid);
+        // 保留已作答和仍可作答的题目
+        ids.removeIf(id -> !answered.contains(id)
+                && (questions.get(id) == null || !answerable(questions.get(id), r.getMode())));
+        r.setQuestionIds(joinIds(ids));
+        r.setTotalCount(ids.size());
+        r.setAnsweredCount(answered.size());
+        r.setCorrectCount(r.getCorrectCount() + (a.getResult() == ChoiceGrader.CORRECT ? 1 : 0));
+        r.setWrongCount(r.getWrongCount() + (a.getResult() == ChoiceGrader.WRONG ? 1 : 0));
+        r.setLastActiveTime(now);
+        if (answered.containsAll(ids)) {
+            markFinished(r, now);
+        }
+        saveProgress(r);
+        return new PracticeRes.Answered(toRecord(r, cateNames()), toAnswer(a, q));
+    }
+
+    private PracticeRecord lockRecordForAnswer(PracticeReq.Answer req, Integer userId) {
+        if (req.getRecordId() != null) {
+            return requireRecord(req.getRecordId(), userId, true);
+        }
+        if (req.getPaperId() == null) {
+            throw badRequest("缺少刷题记录或试卷");
+        }
+        Paper paper = requirePaper(req.getPaperId());
+        String key = paperKey(paper.getId());
+        PracticeRecord r = findByKey(userId, key, false);
+        if (r != null) {
+            return requireRecord(r.getId(), userId, true);
+        }
+        r = newRecord(userId, MODE_PAPER, paper.getId(), paper.getPaperCateId(), paper.getName(),
+                paperQuestionIds(paper.getId()), key);
+        try {
+            recordMapper.insert(r);
+            return r;
+        } catch (DuplicateKeyException e) {
+            r = findByKey(userId, key, true);
+            if (r == null) {
+                throw new FcBusinessException(BlogErrorCodeEnum.PRACTICE_FINISHED);
+            }
+            return r;
+        }
+    }
+
+    @Transactional
+    public PracticeRes.Record finish(Integer recordId, Integer userId) {
+        PracticeRecord r = requireRecord(recordId, requireUser(userId), true);
+        if (r.getStatus() != FINISHED) {
+            if (r.getMode() == MODE_DAILY) {
+                throw badRequest("每日一练在全部作答后自动完成");
+            }
+            markFinished(r, now());
+            saveProgress(r);
+        }
+        return toRecord(r, cateNames());
+    }
+
+    private static void markFinished(PracticeRecord r, LocalDateTime now) {
+        r.setStatus(FINISHED);
+        r.setFinishTime(now);
+        if (r.getMode() != MODE_DAILY) {
+            // 每日一练保留防重复键，当天不会再生成
+            r.setActiveKey(null);
+        }
+    }
+
+    private void saveProgress(PracticeRecord r) {
+        recordMapper.update(null, Wrappers.<PracticeRecord>lambdaUpdate()
+                .eq(PracticeRecord::getId, r.getId()).eq(PracticeRecord::getUserId, r.getUserId())
+                .set(PracticeRecord::getQuestionIds, r.getQuestionIds())
+                .set(PracticeRecord::getActiveKey, r.getActiveKey())
+                .set(PracticeRecord::getTotalCount, r.getTotalCount())
+                .set(PracticeRecord::getAnsweredCount, r.getAnsweredCount())
+                .set(PracticeRecord::getCorrectCount, r.getCorrectCount())
+                .set(PracticeRecord::getWrongCount, r.getWrongCount())
+                .set(PracticeRecord::getStatus, r.getStatus())
+                .set(PracticeRecord::getLastActiveTime, r.getLastActiveTime())
+                .set(PracticeRecord::getFinishTime, r.getFinishTime()));
+    }
+
+    // ---------- 刷题记录 ----------
+
+    public FcPageRes<PracticeRes.Record> pageRecords(Integer userId, Integer mode, Integer cateId,
+                                                     Integer paperId, Integer page, Integer pageSize) {
+        requireUser(userId);
+        Page<PracticeRecord> p = recordMapper.selectPage(page(page, pageSize), Wrappers.<PracticeRecord>lambdaQuery()
+                .eq(PracticeRecord::getUserId, userId)
+                .gt(PracticeRecord::getAnsweredCount, 0)
+                .eq(mode != null, PracticeRecord::getMode, mode)
+                .eq(cateId != null, PracticeRecord::getPaperCateId, cateId)
+                .eq(paperId != null, PracticeRecord::getPaperId, paperId)
+                .orderByDesc(PracticeRecord::getLastActiveTime, PracticeRecord::getId));
+        Map<Integer, String> names = cateNames();
+        return new FcPageRes<>((int) p.getCurrent(), (int) p.getSize(), p.getTotal(),
+                p.getRecords().stream().map(r -> toRecord(r, names)).toList());
+    }
+
+    public PracticeRes.Detail recordDetail(Integer recordId, Integer userId) {
+        return toDetail(requireRecord(recordId, requireUser(userId), false));
+    }
+
+    public PracticeRes.Stats stats(Integer userId, Integer cateId) {
+        requireUser(userId);
+        List<Map<String, Object>> rows = recordMapper.selectMaps(new QueryWrapper<PracticeRecord>()
+                .select("COUNT(*) AS cnt", "COALESCE(SUM(answered_count), 0) AS answered",
+                        "COALESCE(SUM(correct_count), 0) AS correct_cnt", "COALESCE(SUM(wrong_count), 0) AS wrong_cnt")
+                .eq("user_id", userId).gt("answered_count", 0)
+                .eq(cateId != null, "paper_cate_id", cateId));
+        Map<String, Object> row = rows.isEmpty() || rows.get(0) == null ? Map.of() : rows.get(0);
+        return new PracticeRes.Stats(num(row, "cnt"), num(row, "answered"), num(row, "correct_cnt"), num(row, "wrong_cnt"),
+                errorMapper.selectCount(errorQuery(userId, cateId, false)).intValue(),
+                errorMapper.selectCount(errorQuery(userId, cateId, true)).intValue());
+    }
+
+    // ---------- 错题 ----------
+
+    public FcPageRes<PracticeRes.ErrorItem> pageErrors(Integer userId, Integer cateId, boolean mastered,
+                                                       Integer page, Integer pageSize) {
+        requireUser(userId);
+        Page<ErrorQuestion> p = errorMapper.selectPage(page(page, pageSize), errorQuery(userId, cateId, mastered)
+                .orderByDesc(ErrorQuestion::getLastWrongTime, ErrorQuestion::getId));
+        List<Integer> qids = p.getRecords().stream().map(ErrorQuestion::getQuestionId).toList();
+        Map<Integer, Question> questions = loadQuestions(qids);
+        Map<Integer, Paper> sources = sourcePapers(qids, null);
+        Map<Integer, String> names = cateNames();
+        List<PracticeRes.ErrorItem> items = new ArrayList<>();
+        for (ErrorQuestion e : p.getRecords()) {
+            Question q = questions.get(e.getQuestionId());
+            Paper paper = sources.get(e.getQuestionId());
+            if (q == null || paper == null) {
+                continue;
+            }
+            items.add(new PracticeRes.ErrorItem(q.getId(), q.getName(), q.getIntro(), q.getQuestionType(),
+                    ChoiceGrader.parseOptions(q.getChoiceOptions()), q.getChoiceAnswer(), q.getAnalysis(),
+                    e.getLastAnswer(), e.getWrongCount(), e.getLastWrongTime(), e.getMastered() == 1,
+                    e.getPaperCateId(), names.get(e.getPaperCateId()), paper.getId(), paper.getName()));
+        }
+        return new FcPageRes<>((int) p.getCurrent(), (int) p.getSize(), p.getTotal(), items);
+    }
+
+    public void setMastered(Integer questionId, Integer userId, boolean mastered) {
+        requireUser(userId);
+        LambdaQueryWrapper<ErrorQuestion> own = Wrappers.<ErrorQuestion>lambdaQuery()
+                .eq(ErrorQuestion::getUserId, userId).eq(ErrorQuestion::getQuestionId, questionId);
+        if (errorMapper.selectCount(own) == 0) {
+            throw new FcBusinessException(BlogErrorCodeEnum.PRACTICE_QUESTION_NOT_FOUND);
+        }
+        errorMapper.update(null, Wrappers.<ErrorQuestion>lambdaUpdate()
+                .eq(ErrorQuestion::getUserId, userId).eq(ErrorQuestion::getQuestionId, questionId)
+                .set(ErrorQuestion::getMastered, mastered ? 1 : 0));
+    }
+
+    @Transactional
+    public PracticeRes.Detail retryErrors(PracticeReq.Retry req, Integer userId) {
+        requireUser(userId);
+        PaperCate cate = req.getCateId() == null ? null : requireCate(req.getCateId());
+        List<ErrorQuestion> errors = errorMapper.selectList(errorQuery(userId, req.getCateId(), false)
+                .eq(req.getQuestionId() != null, ErrorQuestion::getQuestionId, req.getQuestionId())
+                .orderByDesc(ErrorQuestion::getLastWrongTime, ErrorQuestion::getId));
+        Map<Integer, Question> questions = loadQuestions(errors.stream().map(ErrorQuestion::getQuestionId).toList());
+        List<ErrorQuestion> picked = errors.stream()
+                .filter(e -> questions.containsKey(e.getQuestionId())
+                        && answerable(questions.get(e.getQuestionId()), MODE_RETRY))
+                .limit(RETRY_SIZE).toList();
+        if (picked.isEmpty()) {
+            throw new FcBusinessException(BlogErrorCodeEnum.PRACTICE_NO_ERRORS);
+        }
+        // 清理之前打开后没有作答的重练
+        recordMapper.delete(Wrappers.<PracticeRecord>lambdaQuery()
+                .eq(PracticeRecord::getUserId, userId).eq(PracticeRecord::getMode, MODE_RETRY)
+                .eq(PracticeRecord::getAnsweredCount, 0));
+        Integer cateId = req.getQuestionId() != null ? picked.get(0).getPaperCateId() : req.getCateId();
+        String title = "错题重练" + (cate == null ? "" : " · " + cate.getName());
+        PracticeRecord r = newRecord(userId, MODE_RETRY, null, cateId, title,
+                picked.stream().map(ErrorQuestion::getQuestionId).toList(), null);
+        recordMapper.insert(r);
+        return toDetail(r);
+    }
+
+    private static LambdaQueryWrapper<ErrorQuestion> errorQuery(Integer userId, Integer cateId, boolean mastered) {
+        return Wrappers.<ErrorQuestion>lambdaQuery()
+                .eq(ErrorQuestion::getUserId, userId)
+                .eq(ErrorQuestion::getMastered, mastered ? 1 : 0)
+                .eq(cateId != null, ErrorQuestion::getPaperCateId, cateId)
+                .exists(AVAILABLE_ERROR);
+    }
+
+    // ---------- 题库查询 ----------
+
+    private Paper requirePaper(Integer id) {
+        Paper paper = id == null ? null : paperMapper.selectById(id);
+        if (paper == null || !StatusEnum.PUBLISHED.getCode().equals(paper.getStatus())) {
+            throw new FcBusinessException(BlogErrorCodeEnum.PRACTICE_PAPER_NOT_FOUND);
+        }
+        return paper;
+    }
+
+    private PaperCate requireCate(Integer id) {
+        PaperCate cate = cateMapper.selectById(id);
+        if (cate == null) {
+            throw new FcBusinessException(BlogErrorCodeEnum.PRACTICE_CATE_NOT_FOUND);
+        }
+        return cate;
+    }
+
+    private Map<Integer, String> cateNames() {
+        Map<Integer, String> names = new HashMap<>();
+        cateMapper.selectList(null).forEach(c -> names.put(c.getId(), c.getName()));
+        return names;
+    }
+
+    private List<Integer> paperQuestionIds(Integer paperId) {
+        return paperQuestionMapper.selectList(Wrappers.<PaperQuestion>lambdaQuery()
+                        .eq(PaperQuestion::getPaperId, paperId)
+                        .orderByAsc(PaperQuestion::getOrderNum, PaperQuestion::getId))
+                .stream().map(PaperQuestion::getQuestionId).distinct().toList();
+    }
+
+    private Map<Integer, Paper> publishedPapers(Integer cateId) {
+        Map<Integer, Paper> map = new LinkedHashMap<>();
+        paperMapper.selectList(Wrappers.<Paper>lambdaQuery()
+                        .eq(Paper::getStatus, StatusEnum.PUBLISHED.getCode())
+                        .eq(cateId != null, Paper::getPaperCateId, cateId)
+                        .orderByAsc(Paper::getOrderNum, Paper::getId))
+                .forEach(p -> map.put(p.getId(), p));
+        return map;
+    }
+
+    private List<Integer> choicePool(Integer cateId) {
+        Map<Integer, Paper> papers = publishedPapers(cateId);
+        if (papers.isEmpty()) {
+            return List.of();
+        }
+        Set<Integer> ids = paperQuestionMapper.selectList(Wrappers.<PaperQuestion>lambdaQuery()
+                        .select(PaperQuestion::getQuestionId).in(PaperQuestion::getPaperId, papers.keySet()))
+                .stream().map(PaperQuestion::getQuestionId).collect(Collectors.toSet());
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return questionMapper.selectList(Wrappers.<Question>lambdaQuery()
+                        .select(Question::getId, Question::getQuestionType, Question::getChoiceOptions, Question::getChoiceAnswer)
+                        .in(Question::getId, ids)
+                        .in(Question::getQuestionType, ChoiceGrader.SINGLE, ChoiceGrader.MULTIPLE))
+                .stream().filter(q -> answerable(q, MODE_DAILY)).map(Question::getId).toList();
+    }
+
+    /** 题目所在的已发布试卷。试卷练习只看本试卷；其他练习优先取同一科目的试卷。 */
+    private Map<Integer, Paper> sourcePapers(Collection<Integer> qids, PracticeRecord r) {
+        Map<Integer, Paper> result = new HashMap<>();
+        if (qids.isEmpty()) {
+            return result;
+        }
+        boolean paperMode = r != null && r.getMode() == MODE_PAPER;
+        Map<Integer, Paper> papers = publishedPapers(null);
+        if (paperMode) {
+            papers.keySet().retainAll(Set.of(r.getPaperId()));
+        }
+        if (papers.isEmpty()) {
+            return result;
+        }
+        Integer preferCate = r == null ? null : r.getPaperCateId();
+        paperQuestionMapper.selectList(Wrappers.<PaperQuestion>lambdaQuery()
+                        .in(PaperQuestion::getQuestionId, qids).in(PaperQuestion::getPaperId, papers.keySet())
+                        .orderByAsc(PaperQuestion::getPaperId))
+                .forEach(pq -> result.merge(pq.getQuestionId(), papers.get(pq.getPaperId()),
+                        (a, b) -> !Objects.equals(a.getPaperCateId(), preferCate)
+                                && Objects.equals(b.getPaperCateId(), preferCate) ? b : a));
+        return result;
+    }
+
+    private Map<Integer, Question> loadQuestions(Collection<Integer> ids) {
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return questionMapper.selectList(Wrappers.<Question>lambdaQuery().in(Question::getId, ids))
+                .stream().collect(Collectors.toMap(Question::getId, Function.identity()));
+    }
+
+    private static boolean answerable(Question q, int mode) {
+        if (ChoiceGrader.isChoice(q.getQuestionType())) {
+            return ChoiceGrader.validKey(q.getQuestionType(), q.getChoiceOptions(), q.getChoiceAnswer()) != null;
+        }
+        return mode == MODE_PAPER;
+    }
+
+    // ---------- 记录读写与转换 ----------
+
+    private PracticeRecord requireRecord(Integer id, Integer userId, boolean lock) {
+        PracticeRecord r = recordMapper.selectOne(Wrappers.<PracticeRecord>lambdaQuery()
+                .eq(PracticeRecord::getId, id).eq(PracticeRecord::getUserId, userId)
+                .last(lock, "FOR UPDATE"));
+        if (r == null) {
+            // 他人的记录与不存在的记录返回同样的错误
+            throw new FcBusinessException(BlogErrorCodeEnum.PRACTICE_RECORD_NOT_FOUND);
+        }
+        return r;
+    }
+
+    private PracticeRecord findByKey(Integer userId, String key, boolean lock) {
+        return recordMapper.selectOne(Wrappers.<PracticeRecord>lambdaQuery()
+                .eq(PracticeRecord::getUserId, userId).eq(PracticeRecord::getActiveKey, key)
+                .last(lock, "FOR UPDATE"));
+    }
+
+    private static PracticeRecord newRecord(Integer userId, int mode, Integer paperId, Integer cateId,
+                                            String title, List<Integer> ids, String key) {
+        LocalDateTime now = now();
+        PracticeRecord r = new PracticeRecord();
+        r.setUserId(userId);
+        r.setMode(mode);
+        r.setPaperId(paperId);
+        r.setPaperCateId(cateId);
+        r.setTitle(title.length() > 160 ? title.substring(0, 160) : title);
+        r.setQuestionIds(joinIds(ids));
+        r.setActiveKey(key);
+        r.setTotalCount(ids.size());
+        r.setAnsweredCount(0);
+        r.setCorrectCount(0);
+        r.setWrongCount(0);
+        r.setStatus(IN_PROGRESS);
+        r.setStartTime(now);
+        r.setLastActiveTime(now);
+        return r;
+    }
+
+    private PracticeRes.Detail toDetail(PracticeRecord r) {
+        Map<Integer, PracticeAnswer> answers = answerMapper.selectList(Wrappers.<PracticeAnswer>lambdaQuery()
+                        .eq(PracticeAnswer::getRecordId, r.getId()).eq(PracticeAnswer::getUserId, r.getUserId()))
+                .stream().collect(Collectors.toMap(PracticeAnswer::getQuestionId, Function.identity()));
+        List<Integer> ids = parseIds(r.getQuestionIds());
+        Map<Integer, Question> live = loadQuestions(sourcePapers(ids, r).keySet());
+        List<PracticeRes.Item> items = new ArrayList<>();
+        for (Integer id : ids) {
+            Question q = live.get(id);
+            PracticeAnswer a = answers.get(id);
+            boolean available = q != null && answerable(q, r.getMode());
+            if (a != null) {
+                items.add(new PracticeRes.Item(id, a.getQuestionName(), q == null ? null : q.getIntro(),
+                        a.getQuestionType(), ChoiceGrader.parseOptions(a.getOptionsSnapshot()), available, toAnswer(a, q)));
+            } else if (available) {
+                items.add(new PracticeRes.Item(id, q.getName(), q.getIntro(), typeOf(q),
+                        ChoiceGrader.isChoice(q.getQuestionType()) ? ChoiceGrader.parseOptions(q.getChoiceOptions()) : List.of(),
+                        true, null));
+            }
+        }
+        return new PracticeRes.Detail(toRecord(r, cateNames()), items);
+    }
+
+    private static PracticeRes.Answer toAnswer(PracticeAnswer a, Question live) {
+        boolean choice = ChoiceGrader.isChoice(a.getQuestionType());
+        // 题型被改过时不再展示新题的解析和参考答案
+        Question same = live != null && ChoiceGrader.isChoice(live.getQuestionType()) == choice ? live : null;
+        String correct = choice ? a.getCorrectAnswer() : (same == null ? null : same.getAnswer());
+        return new PracticeRes.Answer(a.getQuestionId(), a.getUserAnswer(), correct,
+                same == null ? null : same.getAnalysis(), a.getResult(), a.getAnswerTime());
+    }
+
+    private static PracticeRes.Record toRecord(PracticeRecord r, Map<Integer, String> names) {
+        return new PracticeRes.Record(r.getId(), r.getMode(), r.getPaperId(), r.getPaperCateId(),
+                names.get(r.getPaperCateId()), r.getTitle(), r.getTotalCount(), r.getAnsweredCount(),
+                r.getCorrectCount(), r.getWrongCount(), r.getStatus(), r.getStartTime(), r.getLastActiveTime(),
+                r.getFinishTime());
+    }
+
+    private static int typeOf(Question q) {
+        return q.getQuestionType() == null ? ChoiceGrader.ESSAY : q.getQuestionType();
+    }
+
+    private static String paperKey(Integer paperId) {
+        return "paper:" + paperId;
+    }
+
+    private static List<Integer> parseIds(String s) {
+        return s == null || s.isBlank() ? List.of() : Arrays.stream(s.split(",")).map(Integer::valueOf).toList();
+    }
+
+    private static String joinIds(List<Integer> ids) {
+        return ids.stream().map(String::valueOf).collect(Collectors.joining(","));
+    }
+
+    private static int num(Map<String, Object> row, String key) {
+        return row.get(key) instanceof Number n ? n.intValue() : 0;
+    }
+
+    private static <T> Page<T> page(Integer page, Integer size) {
+        return new Page<>(page == null ? 1 : Math.min(1000, Math.max(1, page)),
+                size == null ? 10 : Math.min(50, Math.max(1, size)));
+    }
+
+    private static Integer requireUser(Integer userId) {
+        if (userId == null) {
+            throw new IllegalStateException("userId is required");
+        }
+        return userId;
+    }
+}
