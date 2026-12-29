@@ -9,6 +9,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
@@ -32,6 +33,7 @@ public class BootcampService {
     private static final int PUNCH_RECORD_LIMIT = 100;
 
     private final BootcampSupport db;
+    private final PointsService points;
 
     // ---------- 公开查询 ----------
 
@@ -158,13 +160,16 @@ public class BootcampService {
         db.bootcampUserMapper.touch(requireUser(userId), bootcampId, now());
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void markLearned(Integer cardId, Integer userId, boolean learned) {
         requireUser(userId);
         LearnCard card = db.requirePublishedCard(cardId);
         LocalDateTime now = now();
         db.bootcampUserMapper.touch(userId, card.getBootcampId(), now);
         db.learnRecordMapper.upsert(userId, card.getBootcampId(), cardId, learned ? 1 : 0, learned ? now : null);
+        if (learned) {
+            points.award(userId, PointsService.Rule.LEARN_CARD, String.valueOf(cardId), "学完「" + card.getTitle() + "」");
+        }
     }
 
     public BootcampRes.LearnStats learnStats(Integer bootcampId, Integer userId) {
@@ -182,13 +187,14 @@ public class BootcampService {
 
     // ---------- 打卡 ----------
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public BootcampRes.PunchStats punch(Integer bootcampId, Integer userId, String note) {
         requireUser(userId);
-        db.requirePublished(bootcampId);
+        Bootcamp bootcamp = db.requirePublished(bootcampId);
         LocalDateTime now = now();
         db.bootcampUserMapper.touch(userId, bootcampId, now);
         db.punchRecordMapper.upsert(userId, bootcampId, now.toLocalDate(), trim(note));
+        points.awardDaily(userId, PointsService.Rule.PUNCH, "在「" + bootcamp.getTitle() + "」打卡");
         return punchStats(bootcampId, userId);
     }
 

@@ -9,6 +9,14 @@ export const navItems = [
     {path: '/website', title: '资源'},
 ]
 
+/** 登录用户的个人入口，显示在头像弹窗和个人中心 */
+export const userEntries = [
+    {path: '/user-profile', title: '个人中心', icon: 'User'},
+    {path: '/messages', title: '站内信', icon: 'Bell'},
+    {path: '/normal-points', title: '我的积分', icon: 'Medal'},
+    {path: '/mind-map', title: '思维导图', icon: 'Share'},
+]
+
 export const homeEntries = [
     {path: '/bootcamps', title: '训练营', desc: '按计划学习知识卡片', icon: 'Flag'},
     {path: '/courses', title: '教程专栏', desc: '成体系的系列教程', icon: 'Reading'},

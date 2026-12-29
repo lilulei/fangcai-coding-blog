@@ -30,6 +30,7 @@
         <router-link v-if="card.next" :to="`/learn-card/${card.next.id}`" class="bc-link">{{ card.next.title }} →</router-link>
         <span v-else class="bc-muted">已是最后一张</span>
       </nav>
+      <InteractionPanel :type="2" :target-id="card.id"/>
     </div>
   </BootcampShell>
 </template>
@@ -41,6 +42,7 @@ import {ElMessage} from 'element-plus'
 import bootcampApi from '@/api/bootcampApi.js'
 import BootcampShell from './BootcampShell.vue'
 import MarkdownView from './MarkdownView.vue'
+import InteractionPanel from '@/views/community/InteractionPanel.vue'
 import {isValidId, useLoader, useReload} from './useBootcamp.js'
 
 const route = useRoute()

@@ -83,16 +83,18 @@ fangcai-coding-blog
 │     ├─ layout/                    BasePage（前台）、AdminBasePage（后台侧边菜单，由路由生成）
 │     ├─ router/                    路由守卫、导航配置，modules/ 下按模块注册前台与后台路由
 │     ├─ stores/                    UserContextStore（Pinia + localStorage 持久化，权限码集合）
-│     └─ views/                     前台：Home、Article、Course、CourseList、PaperList、PaperDetail、FcWebsite、EditArticle、bootcamp/*、practice/*
-│                                  后台：admin/AdminArticle、AdminCourse、AdminWebsite、AdminLogs、AdminPaperQuestion、AdminUser、AdminBootcamp、AdminLearnCard
+│     └─ views/                     前台：Home、Article、Course、CourseList、PaperList、PaperDetail、FcWebsite、EditArticle、bootcamp/*、practice/*、community/*
+│                                  后台：admin/AdminArticle、AdminCourse、AdminWebsite、AdminLogs、AdminPaperQuestion、AdminUser、AdminBootcamp、AdminLearnCard、AdminComment、AdminKnowledgeCategory、AdminMedia、AdminSiteConfig
 ├─ upgrade/                         SQL 与升级记录
 │  ├─ init-sql.sql                  初版建表 DDL（历史快照）
-│  ├─ init-latest.sql               最新建表 DDL（无数据，30 张表，与实体一致）
+│  ├─ init-latest.sql               最新建表 DDL（无数据，39 张表，与实体一致）
 │  ├─ init-data.sql                 基础数据：菜单/权限、角色、角色-菜单、友链分类
 │  ├─ upgrade-bootcamp.sql          已有数据库的训练营增量升级（可重复执行）
 │  ├─ seed-bootcamp-dev.sql         训练营本地测试数据（可选，勿用于生产）
 │  ├─ upgrade-practice.sql          已有数据库的刷题增量升级（可重复执行）
 │  ├─ seed-practice-dev.sql         刷题本地测试数据（可选，勿用于生产）
+│  ├─ upgrade-community.sql         已有数据库的站点公共能力增量升级（可重复执行）
+│  ├─ seed-community-dev.sql        站点公共能力本地测试数据（可选，勿用于生产）
 │  └─ migration.md                  按版本记录的结构变更与补丁 SQL
 └─ LICENSE
 ```
@@ -106,6 +108,7 @@ fangcai-coding-blog
 | 网站导航 | `FcWebsite.vue` | `AdminWebsite.vue` | `WebsitePublicController`、`admin/WebsiteController` |
 | 题库刷题 | `PaperList.vue`、`PaperDetail.vue`、`practice/*`（每日一练、错题、刷题记录） | `AdminPaperQuestion.vue` | `PaperPublicController`、`PracticeController`、`admin/PaperController` |
 | 训练营 | `bootcamp/*`（列表、首页、教程、卡片详情、Anki 复习） | `AdminBootcamp.vue`、`AdminLearnCard.vue` | `BootcampPublicController`、`BootcampStudyController`、`admin/BootcampAdminController`、`admin/LearnCardAdminController` |
+| 站点公共能力 | `community/*`（评论、收藏、站内信、积分、个人中心、思维导图） | `AdminComment.vue`、`AdminKnowledgeCategory.vue`、`AdminMedia.vue`、`AdminSiteConfig.vue` | `CommunityPublicController`、`CommunityController`、`admin/CommunityAdminController` |
 | 登录/用户 | 登录弹窗、微信扫码 | `AdminUser.vue` | `LoginController`、`rbac/UserController` |
 | 权限（RBAC） | 按 `authCodeSet` 动态显示按钮 | 菜单/角色管理接口 | `rbac/MenuController`、`rbac/RoleController` |
 | 日志 | — | `AdminLogs.vue` | `admin/LogRecordController` |
@@ -150,6 +153,8 @@ fangcai-coding-blog
 
 10. **刷题模块**：题目支持问答、单选和多选，已有题目保持为问答题。选择题由服务端判分，多选题需全部选对；问答题可保存作答并对照参考答案，不判分。作答、每日一练、错题和刷题记录需要登录，且只读写当前用户的数据。每日一练每个科目每天 5 道选择题。答错的选择题进入错题记录，重练答对或手动标记后归为已掌握。题型、选项和科目考试日期在后台「题库管理」中设置。
 
+11. **站点公共能力**：文章、知识卡片和题目可评论、收藏。评论按纯文本保存和显示，服务端拒绝脚本类标记；受限文章的评论仅对有全文阅读权限的用户开放。站内信、积分、个人中心和思维导图需要登录，且只读写当前用户的数据，入口在右上角铃铛和头像弹窗。积分只由服务端按规则发放（签到、训练营打卡、学完卡片、完成每日一练、发表评论），同一事项不重复发放，分值可在后台「通用配置」调整。知识分类用于归类思维导图。媒体文件仅限后台上传，支持 PNG、JPG、GIF、WebP、PDF，单个不超过 5MB，默认存放在 `./media-files`，可用 `-Dblog-app-config.media-dir=/data/media` 指定，部署时请使用持久化目录。
+
 ## 六、本地启动教程
 
 ### 1. 环境准备
@@ -172,13 +177,14 @@ CREATE DATABASE `fangcai_blog` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_gen
 按顺序执行脚本（建议用 Navicat / DataGrip / `mysql` 命令行，注意文件为 UTF-8）：
 
 ```bash
-mysql -uroot -p fangcai_blog < upgrade/init-latest.sql   # 建表（30 张）
+mysql -uroot -p fangcai_blog < upgrade/init-latest.sql   # 建表（39 张）
 mysql -uroot -p fangcai_blog < upgrade/init-data.sql     # 菜单/权限/角色/友链分类
 mysql -uroot -p fangcai_blog < upgrade/seed-bootcamp-dev.sql   # 可选：训练营本地测试数据
 mysql -uroot -p fangcai_blog < upgrade/seed-practice-dev.sql   # 可选：刷题本地测试数据
+mysql -uroot -p fangcai_blog < upgrade/seed-community-dev.sql  # 可选：站点公共能力本地测试数据
 ```
 
-已有数据库升级训练营模块时执行 `upgrade/upgrade-bootcamp.sql`，升级刷题模块时执行 `upgrade/upgrade-practice.sql`。测试数据中的学习、复习、打卡和刷题样例属于本地测试用户 `tester`，需开启本地微信登录测试后查看。
+已有数据库升级训练营模块时执行 `upgrade/upgrade-bootcamp.sql`，升级刷题模块时执行 `upgrade/upgrade-practice.sql`，升级站点公共能力时执行 `upgrade/upgrade-community.sql`。测试数据中的学习、复习、打卡、刷题、积分和站内信样例属于本地测试用户 `tester`，需开启本地微信登录测试后查看。
 
 > `upgrade/init-sql.sql` 是初版快照，`init-latest.sql` 已包含它，**不要重复执行**。两个脚本都自带 `SET NAMES utf8mb4`，用命令行导入不会出现中文乱码。
 
@@ -244,8 +250,8 @@ npm run dev
 
 访问 `http://127.0.0.1:8173`。
 
-- 前台：首页文章列表、`/courses` 教程、`/papers` 刷题、`/daily-practice` 每日一练、`/error-questions` 错题、`/paper/records` 刷题记录、`/bootcamps` 训练营、`/website` 资源
-- 后台：`/admin`（跳到第一个有权限的菜单）、`/admin/article`、`/admin/course`、`/admin/website`、`/admin/logs`、`/admin/paperQue`、`/admin/user`、`/admin/bootcamp`、`/admin/learn-card`
+- 前台：首页文章列表、`/courses` 教程、`/papers` 刷题、`/daily-practice` 每日一练、`/error-questions` 错题、`/paper/records` 刷题记录、`/bootcamps` 训练营、`/website` 资源、`/user-profile` 个人中心、`/messages` 站内信、`/normal-points` 积分、`/points-records` 积分记录、`/mind-map` 思维导图
+- 后台：`/admin`（跳到第一个有权限的菜单）、`/admin/article`、`/admin/course`、`/admin/website`、`/admin/logs`、`/admin/paperQue`、`/admin/user`、`/admin/bootcamp`、`/admin/learn-card`、`/admin/comment`、`/admin/knowledge-category`、`/admin/media`、`/admin/site-config`
 - 接口文档：`http://127.0.0.1:7000/api/doc.html`
 
 ### 5. 启动验证清单

@@ -52,6 +52,12 @@
         </div>
         <el-button class="right-item " v-if="!userStore.isLogin()" type="primary" @click="handleAvatarClick">登录
         </el-button>
+        <router-link v-if="userStore.isLogin()" to="/messages" class="right-item message-entry"
+                     title="站内信" aria-label="站内信">
+          <el-badge :value="unreadCount" :hidden="!unreadCount" :max="99">
+            <el-icon :size="22"><Bell/></el-icon>
+          </el-badge>
+        </router-link>
         <div class="avatar-container right-item" v-if="userStore.isLogin()" @click="handleAvatarClick">
           <div class="avatar-nickname-container">
             <div class="avatar-nickname-container">
@@ -222,6 +228,13 @@
       </div>
     </div>
 
+    <nav class="user-entries" aria-label="个人入口">
+      <button v-for="item in userEntries" :key="item.path" type="button" @click="goUserEntry(item.path)">
+        <el-icon :size="20"><component :is="item.icon"/></el-icon>
+        <span>{{ item.title }}</span>
+      </button>
+    </nav>
+
     <!-- 昵称部分 -->
     <el-form label-width="100px">
       <!-- 用户ID显示（只读） -->
@@ -276,7 +289,8 @@ import {userContextStore} from "@/stores/UserContextStore.js";
 import userApi from "@/api/userApi.js";
 import articleApi from "@/api/articleApi.js";
 import {useMobile} from "@/components/js/UseMobile.js";
-import {navItems} from "@/router/navigation.js";
+import {navItems, userEntries} from "@/router/navigation.js";
+import {refreshUnread, unreadCount} from "@/stores/unreadStore.js";
 import {firstAdminPath, needsLogin} from "@/router/registry.js";
 
 // 本地微信登录测试面板只在开发环境加载，生产构建中不包含
@@ -446,6 +460,13 @@ const logout = async () => {
   }
 };
 
+watch(() => userStore.userContext.id, (id) => refreshUnread(id > 0), {immediate: true});
+
+const goUserEntry = (path) => {
+  showEditUserDialog.value = false;
+  router.push(path);
+};
+
 const goAdmin = () => {
   showEditUserDialog.value = false;
   router.push(adminPath.value);
@@ -530,6 +551,49 @@ const handleKeydown = (event) => {
 
 
 <style scoped>
+.message-entry {
+  display: inline-flex;
+  align-items: center;
+  color: #606266;
+}
+
+.message-entry:hover {
+  color: #ff8721;
+}
+
+.user-entries {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.user-entries button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 4px;
+  border: 1px solid #ebeef5;
+  border-radius: 8px;
+  background: #fafafa;
+  color: #303133;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.user-entries button:hover {
+  border-color: #ff8721;
+  color: #ff8721;
+}
+
+@media (max-width: 768px) {
+  /* 手机端空间有限，站内信从头像弹窗进入 */
+  .message-entry {
+    display: none;
+  }
+}
+
 .header-left,
 .header-title,
 .main-nav {

@@ -1,8 +1,14 @@
 server:
+  tomcat:
+    max-swallow-size: 20MB
   servlet:
     context-path: /api
   port: 7000
 spring:
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
   profiles:
     active: dev
   application:
@@ -15,3 +21,5 @@ blog-app-config:
   # 本地微信登录测试流程开关，默认关闭。
   # 仅在只激活 dev profile、且启动时传入 -Dblog-app-config.dev-wx-login-enabled=true 时生效，只接受本机请求。
   dev-wx-login-enabled: false
+  # 后台上传的媒体文件存储目录，可用 -Dblog-app-config.media-dir=/data/media 指定
+  media-dir: ./media-files

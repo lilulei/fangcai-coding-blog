@@ -81,6 +81,9 @@
         </el-drawer>
       </el-card>
 
+      <!-- 初始占位数据没有 status，文章加载成功后再显示评论与收藏 -->
+      <InteractionPanel v-if="article.id && article.status !== undefined" :type="1" :target-id="article.id"/>
+
 
     </template>
 
@@ -137,6 +140,7 @@ import useClipboard from 'vue-clipboard3'
 import {ElMessage, ElMessageBox} from "element-plus"; // 添加 ElMessageBox
 import articleApi from "@/api/articleApi.js";
 import {useMobile} from "@/components/js/UseMobile.js";
+import InteractionPanel from '@/views/community/InteractionPanel.vue'
 
 const userStore = userContextStore()
 const id = 'article-preview-only';
