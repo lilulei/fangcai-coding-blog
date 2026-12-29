@@ -1,0 +1,190 @@
+16:38:58,862 |-INFO in ch.qos.logback.classic.LoggerContext[default] - This is logback-classic version 1.5.6
+16:38:58,866 |-INFO in ch.qos.logback.classic.util.ContextInitializer@313ac989 - Here is a list of configurators discovered as a service, by rank: 
+16:38:58,867 |-INFO in ch.qos.logback.classic.util.ContextInitializer@313ac989 -   org.springframework.boot.logging.logback.RootLogLevelConfigurator
+16:38:58,867 |-INFO in ch.qos.logback.classic.util.ContextInitializer@313ac989 - They will be invoked in order until ExecutionStatus.DO_NOT_INVOKE_NEXT_IF_ANY is returned.
+16:38:58,867 |-INFO in ch.qos.logback.classic.util.ContextInitializer@313ac989 - Constructed configurator of type class org.springframework.boot.logging.logback.RootLogLevelConfigurator
+16:38:58,872 |-INFO in ch.qos.logback.classic.util.ContextInitializer@313ac989 - org.springframework.boot.logging.logback.RootLogLevelConfigurator.configure() call lasted 0 milliseconds. ExecutionStatus=INVOKE_NEXT_IF_ANY
+16:38:58,872 |-INFO in ch.qos.logback.classic.util.ContextInitializer@313ac989 - Trying to configure with ch.qos.logback.classic.joran.SerializedModelConfigurator
+16:38:58,874 |-INFO in ch.qos.logback.classic.util.ContextInitializer@313ac989 - Constructed configurator of type class ch.qos.logback.classic.joran.SerializedModelConfigurator
+16:38:58,878 |-INFO in ch.qos.logback.classic.LoggerContext[default] - Could NOT find resource [logback-test.scmo]
+16:38:58,878 |-INFO in ch.qos.logback.classic.LoggerContext[default] - Could NOT find resource [logback.scmo]
+16:38:58,878 |-INFO in ch.qos.logback.classic.util.ContextInitializer@313ac989 - ch.qos.logback.classic.joran.SerializedModelConfigurator.configure() call lasted 4 milliseconds. ExecutionStatus=INVOKE_NEXT_IF_ANY
+16:38:58,878 |-INFO in ch.qos.logback.classic.util.ContextInitializer@313ac989 - Trying to configure with ch.qos.logback.classic.util.DefaultJoranConfigurator
+16:38:58,879 |-INFO in ch.qos.logback.classic.util.ContextInitializer@313ac989 - Constructed configurator of type class ch.qos.logback.classic.util.DefaultJoranConfigurator
+16:38:58,880 |-INFO in ch.qos.logback.classic.LoggerContext[default] - Could NOT find resource [logback-test.xml]
+16:38:58,881 |-INFO in ch.qos.logback.classic.LoggerContext[default] - Found resource [logback.xml] at [jar:nested:/D:/WYProjecct/fangcai-coding-blog/fangcai-blog-app/target/fangcai-blog-app-1.2.20250408.jar/!BOOT-INF/lib/fangcai-common-spring-1.2.20250408.jar!/logback.xml]
+16:38:58,889 |-INFO in ch.qos.logback.core.joran.spi.ConfigurationWatchList@4562e04d - URL [jar:nested:/D:/WYProjecct/fangcai-coding-blog/fangcai-blog-app/target/fangcai-blog-app-1.2.20250408.jar/!BOOT-INF/lib/fangcai-common-spring-1.2.20250408.jar!/logback.xml] is not of type file
+16:38:59,026 |-INFO in ch.qos.logback.classic.model.processor.ConfigurationModelHandlerFull - Registering a new ReconfigureOnChangeTask ReconfigureOnChangeTask(born:1798533539024)
+16:38:59,026 |-INFO in ch.qos.logback.classic.model.processor.ConfigurationModelHandlerFull - Will scan for changes in [jar:nested:/D:/WYProjecct/fangcai-coding-blog/fangcai-blog-app/target/fangcai-blog-app-1.2.20250408.jar/!BOOT-INF/lib/fangcai-common-spring-1.2.20250408.jar!/logback.xml] 
+16:38:59,026 |-INFO in ch.qos.logback.classic.model.processor.ConfigurationModelHandlerFull - Setting ReconfigureOnChangeTask scanning period to 1 minutes
+16:38:59,041 |-WARN in ch.qos.logback.core.model.processor.ImplicitModelHandler - Ignoring unknown property [springProperty] in [ch.qos.logback.classic.LoggerContext]
+16:38:59,041 |-WARN in ch.qos.logback.core.model.processor.ImplicitModelHandler - Ignoring unknown property [springProfile] in [ch.qos.logback.classic.LoggerContext]
+16:38:59,041 |-WARN in ch.qos.logback.core.model.processor.ImplicitModelHandler - Ignoring unknown property [springProfile] in [ch.qos.logback.classic.LoggerContext]
+16:38:59,041 |-WARN in ch.qos.logback.core.model.processor.ImplicitModelHandler - Ignoring unknown property [springProfile] in [ch.qos.logback.classic.LoggerContext]
+16:38:59,042 |-INFO in ch.qos.logback.core.model.processor.AppenderModelHandler - Processing appender named [FILE]
+16:38:59,043 |-INFO in ch.qos.logback.core.model.processor.AppenderModelHandler - About to instantiate appender of type [ch.qos.logback.core.rolling.RollingFileAppender]
+16:38:59,088 |-INFO in c.q.l.core.rolling.TimeBasedRollingPolicy@711327356 - Will use zip compression
+16:38:59,089 |-INFO in c.q.l.core.rolling.TimeBasedRollingPolicy@711327356 - Will use the pattern ./logs/%d{yyyy-MM-dd}.appName_IS_UNDEFINED.%i.log for the active file
+16:38:59,109 |-INFO in ch.qos.logback.core.rolling.SizeAndTimeBasedFNATP@4135c3b - The date pattern is 'yyyy-MM-dd' from file name pattern './logs/%d{yyyy-MM-dd}.appName_IS_UNDEFINED.%i.log.zip'.
+16:38:59,109 |-INFO in ch.qos.logback.core.rolling.SizeAndTimeBasedFNATP@4135c3b - Roll-over at midnight.
+16:38:59,118 |-INFO in ch.qos.logback.core.rolling.SizeAndTimeBasedFNATP@4135c3b - Setting initial period to 2026-12-29T08:38:59.118Z
+16:38:59,118 |-WARN in ch.qos.logback.core.rolling.SizeAndTimeBasedFNATP@4135c3b - SizeAndTimeBasedFNATP is deprecated. Use SizeAndTimeBasedRollingPolicy instead
+16:38:59,118 |-WARN in ch.qos.logback.core.rolling.SizeAndTimeBasedFNATP@4135c3b - For more information see http://logback.qos.ch/manual/appenders.html#SizeAndTimeBasedRollingPolicy
+16:38:59,121 |-INFO in ch.qos.logback.core.model.processor.ImplicitModelHandler - Assuming default type [ch.qos.logback.classic.encoder.PatternLayoutEncoder] for [encoder] property
+16:38:59,139 |-INFO in ch.qos.logback.core.rolling.RollingFileAppender[FILE] - Active log file name: ./logs/2026-12-29.appName_IS_UNDEFINED.0.log
+16:38:59,139 |-INFO in ch.qos.logback.core.rolling.RollingFileAppender[FILE] - File property is set to [null]
+16:38:59,140 |-WARN in ch.qos.logback.core.model.processor.AppenderModelHandler - Appender named [ASYNC] not referenced. Skipping further processing.
+16:38:59,140 |-INFO in ch.qos.logback.core.model.processor.AppenderModelHandler - Processing appender named [STDOUT]
+16:38:59,140 |-INFO in ch.qos.logback.core.model.processor.AppenderModelHandler - About to instantiate appender of type [ch.qos.logback.core.ConsoleAppender]
+16:38:59,142 |-INFO in ch.qos.logback.core.model.processor.ImplicitModelHandler - Assuming default type [ch.qos.logback.classic.encoder.PatternLayoutEncoder] for [encoder] property
+16:38:59,143 |-INFO in ch.qos.logback.classic.model.processor.RootLoggerModelHandler - Setting level of ROOT logger to ERROR
+16:38:59,143 |-INFO in ch.qos.logback.core.model.processor.AppenderRefModelHandler - Attaching appender named [STDOUT] to Logger[ROOT]
+16:38:59,143 |-INFO in ch.qos.logback.core.model.processor.AppenderRefModelHandler - Attaching appender named [FILE] to Logger[ROOT]
+16:38:59,143 |-INFO in ch.qos.logback.core.model.processor.DefaultProcessor@6302bbb1 - End of configuration.
+16:38:59,144 |-INFO in ch.qos.logback.classic.joran.JoranConfigurator@31304f14 - Registering current configuration as safe fallback point
+16:38:59,144 |-INFO in ch.qos.logback.classic.util.ContextInitializer@313ac989 - ch.qos.logback.classic.util.DefaultJoranConfigurator.configure() call lasted 265 milliseconds. ExecutionStatus=DO_NOT_INVOKE_NEXT_IF_ANY
+
+16:38:59,529 |-INFO in ch.qos.logback.core.joran.spi.ConfigurationWatchList@2974f221 - URL [jar:nested:/D:/WYProjecct/fangcai-coding-blog/fangcai-blog-app/target/fangcai-blog-app-1.2.20250408.jar/!BOOT-INF/lib/fangcai-common-spring-1.2.20250408.jar!/logback.xml] is not of type file
+16:38:59,536 |-INFO in ch.qos.logback.classic.model.processor.ConfigurationModelHandlerFull - Registering a new ReconfigureOnChangeTask ReconfigureOnChangeTask(born:1798533539536)
+16:38:59,536 |-INFO in ch.qos.logback.classic.model.processor.ConfigurationModelHandlerFull - Will scan for changes in [jar:nested:/D:/WYProjecct/fangcai-coding-blog/fangcai-blog-app/target/fangcai-blog-app-1.2.20250408.jar/!BOOT-INF/lib/fangcai-common-spring-1.2.20250408.jar!/logback.xml] 
+16:38:59,536 |-INFO in ch.qos.logback.classic.model.processor.ConfigurationModelHandlerFull - Setting ReconfigureOnChangeTask scanning period to 1 minutes
+16:38:59,540 |-INFO in ch.qos.logback.core.model.processor.AppenderModelHandler - Processing appender named [FILE]
+16:38:59,540 |-INFO in ch.qos.logback.core.model.processor.AppenderModelHandler - About to instantiate appender of type [ch.qos.logback.core.rolling.RollingFileAppender]
+16:38:59,541 |-INFO in c.q.l.core.rolling.TimeBasedRollingPolicy@1493042329 - Will use zip compression
+16:38:59,541 |-INFO in c.q.l.core.rolling.TimeBasedRollingPolicy@1493042329 - Will use the pattern ./logs/%d{yyyy-MM-dd}.fangcai-blog-app.%i.log for the active file
+16:38:59,541 |-INFO in ch.qos.logback.core.rolling.SizeAndTimeBasedFNATP@686449f9 - The date pattern is 'yyyy-MM-dd' from file name pattern './logs/%d{yyyy-MM-dd}.fangcai-blog-app.%i.log.zip'.
+16:38:59,541 |-INFO in ch.qos.logback.core.rolling.SizeAndTimeBasedFNATP@686449f9 - Roll-over at midnight.
+16:38:59,541 |-INFO in ch.qos.logback.core.rolling.SizeAndTimeBasedFNATP@686449f9 - Setting initial period to 2026-12-29T08:38:59.541Z
+16:38:59,542 |-WARN in ch.qos.logback.core.rolling.SizeAndTimeBasedFNATP@686449f9 - SizeAndTimeBasedFNATP is deprecated. Use SizeAndTimeBasedRollingPolicy instead
+16:38:59,542 |-WARN in ch.qos.logback.core.rolling.SizeAndTimeBasedFNATP@686449f9 - For more information see http://logback.qos.ch/manual/appenders.html#SizeAndTimeBasedRollingPolicy
+16:38:59,542 |-INFO in ch.qos.logback.core.model.processor.ImplicitModelHandler - Assuming default type [ch.qos.logback.classic.encoder.PatternLayoutEncoder] for [encoder] property
+16:38:59,542 |-INFO in ch.qos.logback.core.rolling.RollingFileAppender[FILE] - Active log file name: ./logs/2026-12-29.fangcai-blog-app.0.log
+16:38:59,542 |-INFO in ch.qos.logback.core.rolling.RollingFileAppender[FILE] - File property is set to [null]
+16:38:59,542 |-WARN in ch.qos.logback.core.model.processor.AppenderModelHandler - Appender named [ASYNC] not referenced. Skipping further processing.
+16:38:59,542 |-INFO in ch.qos.logback.core.model.processor.AppenderModelHandler - Processing appender named [STDOUT]
+16:38:59,542 |-INFO in ch.qos.logback.core.model.processor.AppenderModelHandler - About to instantiate appender of type [ch.qos.logback.core.ConsoleAppender]
+16:38:59,543 |-INFO in ch.qos.logback.core.model.processor.ImplicitModelHandler - Assuming default type [ch.qos.logback.classic.encoder.PatternLayoutEncoder] for [encoder] property
+16:38:59,543 |-INFO in ch.qos.logback.classic.model.processor.LoggerModelHandler - Setting level of logger [cn.fangcai] to DEBUG
+16:38:59,543 |-INFO in ch.qos.logback.classic.jul.LevelChangePropagator@665df3c6 - Propagating DEBUG level on Logger[cn.fangcai] onto the JUL framework
+16:38:59,545 |-INFO in ch.qos.logback.classic.model.processor.LoggerModelHandler - Setting additivity of logger [cn.fangcai] to false
+16:38:59,545 |-INFO in ch.qos.logback.core.model.processor.AppenderRefModelHandler - Attaching appender named [STDOUT] to Logger[cn.fangcai]
+16:38:59,545 |-INFO in ch.qos.logback.core.model.processor.AppenderRefModelHandler - Attaching appender named [FILE] to Logger[cn.fangcai]
+16:38:59,545 |-INFO in ch.qos.logback.classic.model.processor.RootLoggerModelHandler - Setting level of ROOT logger to ERROR
+16:38:59,545 |-INFO in ch.qos.logback.classic.jul.LevelChangePropagator@665df3c6 - Propagating ERROR level on Logger[ROOT] onto the JUL framework
+16:38:59,546 |-INFO in ch.qos.logback.core.model.processor.AppenderRefModelHandler - Attaching appender named [STDOUT] to Logger[ROOT]
+16:38:59,546 |-INFO in ch.qos.logback.core.model.processor.AppenderRefModelHandler - Attaching appender named [FILE] to Logger[ROOT]
+16:38:59,546 |-INFO in ch.qos.logback.core.model.processor.DefaultProcessor@68b6f0d6 - End of configuration.
+16:38:59,546 |-INFO in org.springframework.boot.logging.logback.SpringBootJoranConfigurator@4044fb95 - Registering current configuration as safe fallback point
+
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.3.2)
+
+fangcai-blog-app|2026-12-29 16:38:59|main||INFO |cn.fangcai.blog.AppApplication|Starting AppApplication v1.2.20250408 using Java 21.0.7 with PID 26040 (D:\WYProjecct\fangcai-coding-blog\fangcai-blog-app\target\fangcai-blog-app-1.2.20250408.jar started by fallrain in D:\WYProjecct\fangcai-coding-blog)
+fangcai-blog-app|2026-12-29 16:38:59|main||DEBUG|cn.fangcai.blog.AppApplication|Running with Spring Boot v3.3.2, Spring v6.1.11
+fangcai-blog-app|2026-12-29 16:38:59|main||INFO |cn.fangcai.blog.AppApplication|The following 1 profile is active: "dev"
+fangcai-blog-app|2026-12-29 16:39:01|main||DEBUG|cn.fangcai.common.spring.filter.RequestCachingFilter|Filter 'fcSpringCommonRequestCachingFilterRegistration' configured for use
+ _ _   |_  _ _|_. ___ _ |    _ 
+| | |\/|_)(_| | |_\  |_)||_|_\ 
+     /               |         
+                        3.5.7 
+fangcai-blog-app|2026-12-29 16:39:03|main||INFO |cn.fangcai.blog.AppApplication|Started AppApplication in 4.545 seconds (process running for 5.24)
+fangcai-blog-app|2026-12-29 16:39:04|main||DEBUG|cn.fangcai.blog.core.mapper.UserMapper.selectList|==>  Preparing: SELECT id,login_name,wx_open_id,email,nick_name,avatar,avatar_str,password,is_enabled,vip_end_time,is_deleted,create_time,update_time FROM user WHERE is_deleted=0 AND (login_name = ?)
+fangcai-blog-app|2026-12-29 16:39:04|main||DEBUG|cn.fangcai.blog.core.mapper.UserMapper.selectList|==> Parameters: ToHeroAdmin(String)
+fangcai-blog-app|2026-12-29 16:39:04|main||DEBUG|cn.fangcai.blog.core.mapper.UserMapper.selectList|<==      Total: 0
+fangcai-blog-app|2026-12-29 16:39:04|main||DEBUG|cn.fangcai.blog.core.mapper.UserMapper.insert|==>  Preparing: INSERT INTO user ( login_name, wx_open_id, nick_name, avatar_str, password ) VALUES ( ?, ?, ?, ?, ? )
+fangcai-blog-app|2026-12-29 16:39:04|main||DEBUG|cn.fangcai.blog.core.mapper.UserMapper.insert|==> Parameters: ToHeroAdmin(String), ToHeroAdmin(String), 你好^~^(String), 你好^~^(String), tempStr(String)
+fangcai-blog-app|2026-12-29 16:39:04|main||DEBUG|cn.fangcai.blog.core.mapper.UserMapper.insert|<==    Updates: 1
+fangcai-blog-app|2026-12-29 16:39:04|main||DEBUG|cn.fangcai.blog.core.mapper.UserMapper.update|==>  Preparing: UPDATE user SET password=? WHERE is_deleted=0 AND (id = ?)
+fangcai-blog-app|2026-12-29 16:39:04|main||DEBUG|cn.fangcai.blog.core.mapper.UserMapper.update|==> Parameters: 5043586d42417734:3233:538002caf5501c7227dfdc4ced29897fb33d5145b25c3d11e2e724c36ad3ba3e(String), 1(Integer)
+fangcai-blog-app|2026-12-29 16:39:04|main||DEBUG|cn.fangcai.blog.core.mapper.UserMapper.update|<==    Updates: 1
+fangcai-blog-app|2026-12-29 16:39:04|main||DEBUG|cn.fangcai.blog.core.mapper.UserRoleMapper.insert|==>  Preparing: INSERT INTO user_role ( user_id, role_id, operator ) VALUES ( ?, ?, ? )
+fangcai-blog-app|2026-12-29 16:39:04|main||DEBUG|cn.fangcai.blog.core.mapper.UserRoleMapper.insert|==> Parameters: 1(Integer), 2(Integer), 1(Integer)
+fangcai-blog-app|2026-12-29 16:39:04|main||DEBUG|cn.fangcai.blog.core.mapper.UserRoleMapper.insert|<==    Updates: 1
+fangcai-blog-app|2026-12-29 16:39:04|main||DEBUG|cn.fangcai.blog.core.mapper.UserMapper.selectById|==>  Preparing: SELECT id,login_name,wx_open_id,email,nick_name,avatar,avatar_str,password,is_enabled,vip_end_time,is_deleted,create_time,update_time FROM user WHERE id=? AND is_deleted=0
+fangcai-blog-app|2026-12-29 16:39:04|main||DEBUG|cn.fangcai.blog.core.mapper.UserMapper.selectById|==> Parameters: 1(Integer)
+fangcai-blog-app|2026-12-29 16:39:04|main||DEBUG|cn.fangcai.blog.core.mapper.UserMapper.selectById|<==      Total: 1
+fangcai-blog-app|2026-12-29 16:39:04|main||DEBUG|cn.fangcai.blog.core.mapper.UserMapper.selectById|==>  Preparing: SELECT id,login_name,wx_open_id,email,nick_name,avatar,avatar_str,password,is_enabled,vip_end_time,is_deleted,create_time,update_time FROM user WHERE id=? AND is_deleted=0
+fangcai-blog-app|2026-12-29 16:39:04|main||DEBUG|cn.fangcai.blog.core.mapper.UserMapper.selectById|==> Parameters: 1(Integer)
+fangcai-blog-app|2026-12-29 16:39:04|main||DEBUG|cn.fangcai.blog.core.mapper.UserMapper.selectById|<==      Total: 1
+fangcai-blog-app|2026-12-29 16:39:04|main||DEBUG|cn.fangcai.blog.core.mapper.UserRoleMapper.selectList|==>  Preparing: SELECT id,user_id,role_id,operator,is_deleted AS deleted,create_time,update_time FROM user_role WHERE is_deleted=0 AND (user_id = ?)
+fangcai-blog-app|2026-12-29 16:39:04|main||DEBUG|cn.fangcai.blog.core.mapper.UserRoleMapper.selectList|==> Parameters: 1(Integer)
+fangcai-blog-app|2026-12-29 16:39:04|main||DEBUG|cn.fangcai.blog.core.mapper.UserRoleMapper.selectList|<==      Total: 1
+fangcai-blog-app|2026-12-29 16:39:04|main||DEBUG|cn.fangcai.blog.core.mapper.RoleMapper.selectList|==>  Preparing: SELECT id FROM role WHERE is_uk_deleted=0 AND (is_enabled = ? AND id IN (?))
+fangcai-blog-app|2026-12-29 16:39:04|main||DEBUG|cn.fangcai.blog.core.mapper.RoleMapper.selectList|==> Parameters: true(Boolean), 2(Integer)
+fangcai-blog-app|2026-12-29 16:39:04|main||DEBUG|cn.fangcai.blog.core.mapper.RoleMapper.selectList|<==      Total: 0
+fangcai-blog-app|2026-12-29 16:39:04|main||ERROR|cn.fangcai.blog.listener.AppStartListener|
+----------------------------------------------------------
+	初始化账号成��? 
+	账号: 	ToHeroAdmin
+	密码: 	GLER0gKiYWuKTMnt
+	如需要授权超管权限，请手动执行SQL语句��? 
+	INSERT INTO user_role (user_id, role_id,operator) VALUES((SELECT id FROM user WHERE login_name = 'ToHeroAdmin'),(SELECT id FROM role WHERE name = '超级管理��?),1);  
+----------------------------------------------------------
+fangcai-blog-app|2026-12-29 16:39:04|main||ERROR|cn.fangcai.blog.AppApplication|
+----------------------------------------------------------
+	Application 'fangcai-blog-app' is running! Access URLs:
+	Local: 		http://localhost:7000
+	External: 	http://198.18.0.1:7000
+	接口文档地址:	http://198.18.0.1:7000/api/doc.html
+----------------------------------------------------------
+fangcai-blog-app|2026-12-29 16:40:24|http-nio-7000-exec-1|140722ad-22fb-4f32-bdd9-6e7cf635a5d3|WARN |cn.fangcai.starter.auth.utils.FcJWTUtil|JWTUtil.verify Exception,errorMsg:Token String must be not blank!
+fangcai-blog-app|2026-12-29 16:40:24|http-nio-7000-exec-1|140722ad-22fb-4f32-bdd9-6e7cf635a5d3|WARN |cn.fangcai.starter.auth.FcClientContext|FcClientContext get clientId error!Msg=token解析失败��?
+fangcai-blog-app|2026-12-29 16:40:24|http-nio-7000-exec-1|140722ad-22fb-4f32-bdd9-6e7cf635a5d3|DEBUG|cn.fangcai.starter.auth.interceptor.AuthInterceptor|auth context init failed,FcBusinessException{httpStatus=401, errorCode='fangcai-auth_401_215, message=未登��?请先登录'}
+fangcai-blog-app|2026-12-29 16:40:25|http-nio-7000-exec-1|140722ad-22fb-4f32-bdd9-6e7cf635a5d3|DEBUG|cn.fangcai.starter.auth.utils.CookieUtil|createCookie------------host:localhost
+fangcai-blog-app|2026-12-29 16:41:14|http-nio-7000-exec-6|9d0b0083-ea9c-49db-ad94-99ffccbf9734|ERROR|cn.fangcai.common.spring.exception.FcGlobalExceptionHandler|ErrorFlag=【NoResourceFoundException��?path=��?api/favicon.ico��?param=【】，body=【��? code = null, errorCode = ,message = No static resource favicon.ico.
+org.springframework.web.servlet.resource.NoResourceFoundException: No static resource favicon.ico.
+	at org.springframework.web.servlet.resource.ResourceHttpRequestHandler.handleRequest(ResourceHttpRequestHandler.java:585)
+	at org.springframework.web.servlet.mvc.HttpRequestHandlerAdapter.handle(HttpRequestHandlerAdapter.java:52)
+	at org.springframework.web.servlet.DispatcherServlet.doDispatch(DispatcherServlet.java:1089)
+	at org.springframework.web.servlet.DispatcherServlet.doService(DispatcherServlet.java:979)
+	at org.springframework.web.servlet.FrameworkServlet.processRequest(FrameworkServlet.java:1014)
+	at org.springframework.web.servlet.FrameworkServlet.doGet(FrameworkServlet.java:903)
+	at jakarta.servlet.http.HttpServlet.service(HttpServlet.java:564)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)
+	at jakarta.servlet.http.HttpServlet.service(HttpServlet.java:658)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:195)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:140)
+	at org.apache.tomcat.websocket.server.WsFilter.doFilter(WsFilter.java:51)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:164)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:140)
+	at org.springframework.web.filter.RequestContextFilter.doFilterInternal(RequestContextFilter.java:100)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:164)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:140)
+	at org.springframework.web.filter.FormContentFilter.doFilterInternal(FormContentFilter.java:93)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:164)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:140)
+	at org.springframework.web.filter.CharacterEncodingFilter.doFilterInternal(CharacterEncodingFilter.java:201)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:164)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:140)
+	at cn.fangcai.common.spring.filter.RequestCachingFilter.doFilterInternal(RequestCachingFilter.java:35)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:164)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:140)
+	at org.apache.catalina.core.StandardWrapperValve.invoke(StandardWrapperValve.java:167)
+	at org.apache.catalina.core.StandardContextValve.invoke(StandardContextValve.java:90)
+	at org.apache.catalina.authenticator.AuthenticatorBase.invoke(AuthenticatorBase.java:483)
+	at org.apache.catalina.core.StandardHostValve.invoke(StandardHostValve.java:115)
+	at org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:93)
+	at org.apache.catalina.core.StandardEngineValve.invoke(StandardEngineValve.java:74)
+	at org.apache.catalina.connector.CoyoteAdapter.service(CoyoteAdapter.java:344)
+	at org.apache.coyote.http11.Http11Processor.service(Http11Processor.java:389)
+	at org.apache.coyote.AbstractProcessorLight.process(AbstractProcessorLight.java:63)
+	at org.apache.coyote.AbstractProtocol$ConnectionHandler.process(AbstractProtocol.java:904)
+	at org.apache.tomcat.util.net.NioEndpoint$SocketProcessor.doRun(NioEndpoint.java:1741)
+	at org.apache.tomcat.util.net.SocketProcessorBase.run(SocketProcessorBase.java:52)
+	at org.apache.tomcat.util.threads.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1190)
+	at org.apache.tomcat.util.threads.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:659)
+	at org.apache.tomcat.util.threads.TaskThread$WrappingRunnable.run(TaskThread.java:63)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[Command failed with exit code 1]
