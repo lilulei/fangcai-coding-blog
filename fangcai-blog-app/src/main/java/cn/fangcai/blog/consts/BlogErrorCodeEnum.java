@@ -52,6 +52,8 @@ public enum BlogErrorCodeEnum implements IError {
      */
     WX_SIGNATURE_ERROR(HttpStatus.BAD_REQUEST.value(), "500", "微信签名验证失败！"),
     WX_CODE_EXPIRED(HttpStatus.BAD_REQUEST.value(), "501", "验证码已过期，请重新获取！"),
+    DEV_WX_LOGIN_FORBIDDEN(HttpStatus.FORBIDDEN.value(), "502", "本地微信登录测试仅限本机开发环境使用！"),
+    DEV_WX_LOGIN_ALIAS_INVALID(HttpStatus.BAD_REQUEST.value(), "503", "测试用户标识只能包含字母、数字、下划线和短横线，最长 32 位！"),
 
   ;
 

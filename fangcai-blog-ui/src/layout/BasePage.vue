@@ -15,12 +15,10 @@
           mode="horizontal"
           :ellipsis="false"
           @select="selectNavigate"
+          class="main-nav"
           style="padding-left: 20px; --el-menu-active-color: #ff8721;"
       >
-        <el-menu-item index="/">首页</el-menu-item>
-        <el-menu-item index="/courses">教程</el-menu-item>
-        <el-menu-item index="/website">资源</el-menu-item>
-        <el-menu-item index="/papers">软考真题</el-menu-item>
+        <el-menu-item v-for="item in navItems" :key="item.path" :index="item.path">{{ item.title }}</el-menu-item>
       </el-menu>
 
       <!-- 导航栏（手机端） -->
@@ -30,10 +28,9 @@
         </el-button>
         <template #dropdown>
           <el-dropdown-menu>
-            <el-dropdown-item @click="selectNavigate('/')">首页</el-dropdown-item>
-            <el-dropdown-item @click="selectNavigate('/courses')">教程</el-dropdown-item>
-            <el-dropdown-item @click="selectNavigate('/website')">资源</el-dropdown-item>
-            <el-dropdown-item @click="selectNavigate('/papers')">软考真题</el-dropdown-item>
+            <el-dropdown-item v-for="item in navItems" :key="item.path" @click="selectNavigate(item.path)">
+              {{ item.title }}
+            </el-dropdown-item>
           </el-dropdown-menu>
         </template>
       </el-dropdown>
@@ -164,20 +161,23 @@
       <el-tab-pane label="微信登录">
         <!-- 微信二维码部分 -->
         <div style="text-align: center;">
-          <p>微信扫码，关注公众号</p>
-          <img :src="qrCodeUrl" alt="微信二维码" style="width: 180px; height: 180px;">
-          <p>扫码后输入 <span style="color: red; font-weight: bold; font-size: 18px;">666 </span> 获取验证码</p>
+          <component :is="DevWxLoginPanel" v-if="devWxLoginEnabled" @code="code => loginForm.wxCode = code"/>
+          <template v-else>
+            <p>微信扫码，关注公众号</p>
+            <img :src="qrCodeUrl" alt="微信二维码" style="width: 180px; height: 180px;">
+            <p>扫码后输入 <span style="color: red; font-weight: bold; font-size: 18px;">666 </span> 获取验证码</p>
+          </template>
           <div style="display: flex; justify-content: center; ">
             <el-input style="width: 120px; height: 35px; margin-right: 10px;"
                       v-model="loginForm.wxCode" placeholder="输入验证码" @keydown.enter="loginByWxCode"></el-input>
-            <el-button style="margin: auto 0; height: 30px;" type="primary" @click="loginByWxCode">登录</el-button>
+            <el-button style="margin: auto 0; height: 30px;" type="primary" :loading="loggingIn" @click="loginByWxCode">登录</el-button>
           </div>
         </div>
       </el-tab-pane>
 
       <el-tab-pane label="账号登录">
         <!-- 用户名和密码表单 -->
-        <el-form v-model="loginForm">
+        <el-form :model="loginForm" @submit.prevent>
           <!-- 用户名 -->
           <el-form-item label="账号：">
             <el-input v-model="loginForm.loginName" placeholder="输入用户名" @keydown.enter="loginByName"></el-input>
@@ -190,7 +190,7 @@
           </el-form-item>
           <!-- 登录按钮 -->
           <div style="display: flex">
-            <el-button style="margin: 5px auto;width: 250px;" type="primary" @click="loginByName">登录</el-button>
+            <el-button style="margin: 5px auto;width: 250px;" type="primary" :loading="loggingIn" @click="loginByName">登录</el-button>
           </div>
         </el-form>
       </el-tab-pane>
@@ -258,6 +258,8 @@
 
     <!-- 操作按钮 -->
     <div style="text-align: center; margin-top: 20px;">
+      <el-button type="danger" plain @click="logout">退出登录</el-button>
+      <el-button v-if="adminPath" @click="goAdmin">进入后台</el-button>
       <el-button @click="showEditUserDialog = false">取消</el-button>
       <el-button type="primary" @click="toEditUser()">保存</el-button>
     </div>
@@ -266,7 +268,7 @@
 </template>
 
 <script setup>
-import {defineProps, nextTick, onMounted, reactive, ref, watch} from "vue";
+import {computed, defineAsyncComponent, defineProps, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch} from "vue";
 import {useRoute, useRouter} from "vue-router";
 import {ElMessage} from "element-plus";
 import {Search} from "@element-plus/icons-vue";
@@ -274,6 +276,13 @@ import {userContextStore} from "@/stores/UserContextStore.js";
 import userApi from "@/api/userApi.js";
 import articleApi from "@/api/articleApi.js";
 import {useMobile} from "@/components/js/UseMobile.js";
+import {navItems} from "@/router/navigation.js";
+import {firstAdminPath, needsLogin} from "@/router/registry.js";
+
+// 本地微信登录测试面板只在开发环境加载，生产构建中不包含
+const DevWxLoginPanel = import.meta.env.DEV
+    ? defineAsyncComponent(() => import("@/components/vue/DevWxLoginPanel.vue"))
+    : null;
 
 // 定义props
 const basePageProps = defineProps({
@@ -304,10 +313,16 @@ const userStore = userContextStore();
 // 路由相关逻辑
 const router = useRouter();
 const route = useRoute();
-const activeIndex = ref(route.path);
+const activeIndex = computed(() => route.meta.navKey || route.path);
+const adminPath = computed(() => firstAdminPath(userStore));
 
-// 登录弹窗-业务控制的状态
-const showLoginDialog = ref(false);
+// 登录弹窗状态放在 store 中，路由守卫和接口拦截器都能打开
+const showLoginDialog = computed({
+  get: () => userStore.showLoginDialog,
+  set: (visible) => visible ? userStore.openLoginDialog() : userStore.closeLoginDialog()
+});
+const loggingIn = ref(false);
+const devWxLoginEnabled = ref(false);
 
 // 判断是否为手机端
 const {isMobile} = useMobile();
@@ -408,20 +423,39 @@ const viewArticle = (article) => {
 }
 
 
-// 监听父组件期望打开登录对话框的事件，以及api期望打开登录对话框的事件
-watch(
-    () => ({event: basePageProps.showLoginEvent, apiEvent: userStore.userContext.showLoginDialog}),
-    async ({event, apiEvent}) => {
-      showLoginDialog.value = true;
-    },
-    {deep: true}
-)
+// 监听父组件期望打开登录对话框的事件
+watch(() => basePageProps.showLoginEvent, () => userStore.openLoginDialog())
+
+if (import.meta.env.DEV) {
+  watch(showLoginDialog, async (visible) => {
+    if (!visible) return;
+    try {
+      devWxLoginEnabled.value = (await (await import("@/api/devWxLoginApi.js")).default.isEnabled()) === true;
+    } catch (e) {
+      devWxLoginEnabled.value = false;
+    }
+  }, {immediate: true})
+}
+
+const logout = async () => {
+  showEditUserDialog.value = false;
+  await userStore.logout();
+  ElMessage.success("已退出登录");
+  if (needsLogin(route)) {
+    router.replace('/');
+  }
+};
+
+const goAdmin = () => {
+  showEditUserDialog.value = false;
+  router.push(adminPath.value);
+};
 
 // 点击头像时触发的事件
 const handleAvatarClick = () => {
   // 未登录时弹出登录对话框
   if (!userStore.isLogin()) {
-    showLoginDialog.value = true;
+    userStore.openLoginDialog();
   } else {
     // 初始化编辑用户信息
     uptUser.value = {
@@ -435,36 +469,42 @@ const handleAvatarClick = () => {
 
 const emit = defineEmits(["loginSuccess"])
 
-const sendLoginSuccessEvent = () => {
-  emit("loginSuccess");
-}
-
-// 登录逻辑
-const loginByWxCode = async () => {
-  const userRes = await userApi.loginByWxCode({
-    wxCode: loginForm.wxCode
-  })
-  userStore.login(userRes)
-  showLoginDialog.value = false; // 关闭登录弹窗
-  sendLoginSuccessEvent();
-  ElMessage.success("登录成功！");
+const doLogin = async (request) => {
+  if (loggingIn.value) return;
+  loggingIn.value = true;
+  try {
+    const userRes = await request();
+    const redirect = userStore.loginRedirect;
+    userStore.login(userRes)
+    userStore.closeLoginDialog();
+    loginForm.password = "";
+    loginForm.wxCode = "";
+    ElMessage.success("登录成功！");
+    if (redirect) {
+      router.push(redirect);
+    } else {
+      emit("loginSuccess");
+    }
+  } catch (e) {
+    // 错误提示由请求拦截器统一展示
+  } finally {
+    loggingIn.value = false;
+  }
 };
 
 // 登录逻辑
-const loginByName = async () => {
-  const userRes = await userApi.loginByName({
-    loginName: loginForm.loginName,
-    password: loginForm.password
-  })
-  userStore.login(userRes)
-  showLoginDialog.value = false; // 关闭登录弹窗
-  sendLoginSuccessEvent();
-  ElMessage.success("登录成功！");
-};
+const loginByWxCode = () => doLogin(() => userApi.loginByWxCode({
+  wxCode: loginForm.wxCode.trim()
+}));
+
+// 登录逻辑
+const loginByName = () => doLogin(() => userApi.loginByName({
+  loginName: loginForm.loginName,
+  password: loginForm.password
+}));
 
 // 导航栏选择逻辑
 const selectNavigate = (key) => {
-  activeIndex.value = key;
   router.push(key);
 };
 
@@ -473,6 +513,9 @@ onMounted(() => {
   console.log("mounted")
   // 在全局监听键盘事件
   window.addEventListener('keydown', handleKeydown);
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleKeydown);
 })
 const handleKeydown = (event) => {
   // 监听 ctrl+k 打开搜索框
@@ -487,6 +530,84 @@ const handleKeydown = (event) => {
 
 
 <style scoped>
+.header-left,
+.header-title,
+.main-nav {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.main-nav .el-menu-item {
+  padding: 0 14px;
+}
+
+/* 导航增加到五项后，给副标题留出的空间相应调整 */
+.header-center {
+  min-width: 0;
+  padding-left: 32px;
+  overflow: hidden;
+}
+
+@media (max-width: 1320px) {
+  .header-center {
+    visibility: hidden;
+    padding-left: 0;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1320px) {
+  .header-center {
+    display: block;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1420px) {
+  .header-wrapper {
+    padding: 0 16px;
+    box-sizing: border-box;
+  }
+}
+
+@media (max-width: 768px) {
+  .header-wrapper {
+    max-width: none;
+    padding: 0 10px;
+    box-sizing: border-box;
+  }
+
+  .header-logo {
+    width: 32px;
+    height: 32px;
+    margin-right: 6px;
+  }
+
+  .mobile-nav-button {
+    padding: 8px;
+  }
+
+  .header-right {
+    min-width: 0;
+  }
+
+  .right-item {
+    margin-left: 6px;
+  }
+
+  .right-item .el-input {
+    width: 110px !important;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 960px) {
+  .main-nav .el-menu-item {
+    padding: 0 8px;
+  }
+
+  .right-item {
+    margin-left: 10px;
+  }
+}
+
 .avatar-container {
   position: relative;
   display: inline-block;

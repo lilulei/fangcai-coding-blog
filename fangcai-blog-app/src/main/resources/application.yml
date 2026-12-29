@@ -12,3 +12,6 @@ blog-app-config:
   wxToken: ${wx.token}
   # 注册用户的默认角色ID
   default-role-id: 2
+  # 本地微信登录测试流程开关，默认关闭。
+  # 仅在只激活 dev profile、且启动时传入 -Dblog-app-config.dev-wx-login-enabled=true 时生效，只接受本机请求。
+  dev-wx-login-enabled: false

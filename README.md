@@ -74,14 +74,14 @@ fangcai-coding-blog
 │  ├─ fangcai-common-model/         FcResult、FcPageRes、PageReq、异常与错误码、校验分组
 │  └─ fangcai-common-spring/        全局异常处理器、Jackson 配置、RequestCachingFilter、TraceId、logback.xml
 ├─ fangcai-blog-ui/                 前端工程（package name: blog-web）
-│  ├─ vite.config.js                dev server 8173、host 0.0.0.0、/api 代理、@ 别名
+│  ├─ vite.config.js                dev server 127.0.0.1:8173、/api 代理、@ 别名
 │  ├─ .env                          VITE_API_PATH="/api"
 │  ├─ .env.development              VITE_API_URL（默认注释，走 Vite 代理）
 │  └─ src/
 │     ├─ api/                       axiosInst（拦截器/统一错误处理）+ 按业务拆分的 api 文件
 │     ├─ components/                公共 Vue 组件、css、指令（图片懒加载）、js（百度统计、md 配置、移动端）
-│     ├─ layout/                    BasePage（前台）、AdminBasePage（后台侧边菜单）
-│     ├─ router/                    createWebHistory 路由表（前台 + /admin/*）
+│     ├─ layout/                    BasePage（前台）、AdminBasePage（后台侧边菜单，由路由生成）
+│     ├─ router/                    路由守卫、导航配置，modules/ 下按模块注册前台与后台路由
 │     ├─ stores/                    UserContextStore（Pinia + localStorage 持久化，权限码集合）
 │     └─ views/                     前台：Home、Article、Course、CourseList、PaperList、PaperDetail、FcWebsite、EditArticle
 │                                  后台：admin/AdminArticle、AdminCourse、AdminWebsite、AdminLogs、AdminPaperQuestion、AdminUser
@@ -135,7 +135,11 @@ fangcai-coding-blog
 
 5. **项目不含文件上传/OSS 服务**：文章头图、二维码等均为外部 URL 直链，`ImageUtil` 只是本地图片压缩加水印的工具类（带 `main` 方法，非接口）。
 
-6. **前端开发代理默认指向别人的内网 IP**：`vite.config.js` 中 `/api` 的 target 是 `http://172.31.1.77:7000`，本地启动必须改成自己的后端地址。
+6. **本地统一使用 `127.0.0.1`**：Vite 监听 `127.0.0.1:8173`，`/api` 代理到 `http://127.0.0.1:7000`（可用环境变量 `FC_API_TARGET` 覆盖）。访问 `localhost` 会跳转到 `127.0.0.1`，避免登录态 Cookie 因主机名不同而丢失。
+
+7. **本地微信登录测试（默认关闭）**：后端启动时追加 `-Dblog-app-config.dev-wx-login-enabled=true`，前端开发环境的登录弹窗会出现「获取测试验证码」。该功能只在唯一激活的 profile 为 `dev` 且请求来自本机时可用，只能登录 `dev-wx-mock-<标识>` 测试账号。生产环境（`prod`）下即使打开开关也不会注册该接口，前端生产构建也不包含该入口。
+
+8. **扩展路由与后台菜单**：在 `fangcai-blog-ui/src/router/modules/` 新建模块文件即可自动注册，字段说明见同目录 `core.js`。`adminRoutes` 自动要求登录并生成后台菜单，`meta.authCode` 需与后端 `@FcCheckAuth` 一致。
 
 ## 六、本地启动教程
 
@@ -221,18 +225,15 @@ VALUES ((SELECT id FROM `user` WHERE login_name = 'ToHeroAdmin'),
 ```bash
 cd fangcai-blog-ui
 
-# 1) 先改 vite.config.js 的代理目标
-#    target: 'http://localhost:7000'
-
 npm install
 npm run dev
 ```
 
-访问 `http://localhost:8173`。
+访问 `http://127.0.0.1:8173`。
 
-- 前台：首页文章列表、`/courses` 教程、`/website` 导航、`/papers` 刷题
-- 后台：`/admin/article`、`/admin/course`、`/admin/website`、`/admin/logs`、`/admin/paperQue`、`/admin/user`
-- 接口文档：`http://localhost:7000/api/doc.html`
+- 前台：首页文章列表、`/courses` 教程、`/papers` 刷题、`/bootcamps` 训练营、`/website` 资源
+- 后台：`/admin`（跳到第一个有权限的菜单）、`/admin/article`、`/admin/course`、`/admin/website`、`/admin/logs`、`/admin/paperQue`、`/admin/user`
+- 接口文档：`http://127.0.0.1:7000/api/doc.html`
 
 ### 5. 启动验证清单
 
@@ -266,11 +267,11 @@ cd fangcai-blog-ui && npm run build   # 产物 dist/
 | 启动报 `Could not resolve placeholder 'fangcai.db.url'` | 没传数据库 JVM 参数，按第六节补齐 4 个 `-Dfangcai.db.*` |
 | 启动报 `微信Token不能为空` | 缺少 `-Dwx.token=xxx`（`BlogAppProperties` 强校验） |
 | `Unknown column 'limit_type'` / `avatar_str` / `vip_end_time` | 用的是旧库或旧的 `init-latest.sql`，按 `upgrade/migration.md` 补字段，或直接重建库 |
-| 前端接口全部 502 | `vite.config.js` 代理还指向 `172.31.1.77`，改成 `localhost:7000` |
+| 前端接口全部 502 | 确认后端已在 `127.0.0.1:7000` 启动，或用 `FC_API_TARGET` 指定后端地址 |
 | 登录成功但刷新后掉登录态 | Cookie 域/secure 配置与访问域名不匹配，或前端与后端不同源导致 Cookie 被丢弃 |
 | 后台菜单进不去 / 403 | 当前账号没有对应 `authCode`，检查 `user_role`、`role_menu` 是否给到超管角色 |
 | 生产环境刷新页面 404 | Nginx 缺 `try_files ... /index.html` 回退 |
-| Linux 上构建前端报找不到 `backToTop.vue` | `main.js` 里 import 写的是小写文件名，Windows 不区分大小写可跑，Linux 需改成 `BackToTop.vue` |
+| 启动报 `Public Key Retrieval is not allowed` | MySQL 8 默认认证方式所致，可将本地数据库用户改为 `mysql_native_password` |
 | 数据库时区不对/时间差 8 小时 | 连接串已固定 `serverTimezone=GMT+8`，检查 MySQL 服务端时区与 `create_time` 默认值 |
 
 ---

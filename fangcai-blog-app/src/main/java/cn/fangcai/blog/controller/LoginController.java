@@ -15,7 +15,9 @@ import cn.fangcai.starter.log.ano.FcLog;
 import com.github.xiaoymin.knife4j.annotations.ApiOperationSupport;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.env.Environment;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -34,6 +36,9 @@ public class LoginController {
 
     @Autowired
     private IUserService userService;
+
+    @Autowired
+    private Environment environment;
 
 
     @ApiOperationSupport(order = 10)
@@ -56,6 +61,15 @@ public class LoginController {
         UserRes userRes = userService.loginByWxCode(wxReq.getWxCode());
         FcAuthUtil.login(userRes.getId());
         return FcResult.SUCCESS(userRes);
+    }
+
+
+    @ApiOperationSupport(order = 25)
+    @Operation(summary = "本地微信登录测试流程是否可用")
+    @GetMapping("devWxLoginEnabled")
+    @FcNotCheckLogin
+    public FcResult<Boolean> devWxLoginEnabled(HttpServletRequest request) {
+        return FcResult.SUCCESS(DevWxLoginController.isAvailable(environment, request));
     }
 
 

@@ -9,7 +9,7 @@ import './components/css/base-page.css';
 import './components/css/loading.css';
 import './components/css/list-item.css'
 import './components/css/article.css'
-import BackToTop from "./components/vue/backToTop.vue";
+import BackToTop from "./components/vue/BackToTop.vue";
 import {createPinia} from 'pinia'
 import piniaPluginPersistedstate from 'pinia-plugin-persistedstate'
 import baiduAnalytics from '@/components/js/BaiduAnalytics';
@@ -48,7 +48,7 @@ app.use(router);
 
 // 每次应用实例初始化时，进行用户上下文初始化
 const userContext = userContextStore();
-userContext.initContext();
+userContext.ensureContext();
 
 // 路由全局拦截器，捕获动态加载模块加载失败的错误，并提示用户刷新页面-暂时注释掉
 // router.onError((error, to) => {

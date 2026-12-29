@@ -10,6 +10,9 @@ const loginByWxCode = (loginReq = {}) => {
 const getUserInfo = () => {
     return axiosInst.get("/login/getUser")
 }
+const logout = () => {
+    return axiosInst.put("/login/logout", {}, {silent: true})
+}
 
 const editUser =(editUserReq = {})=>{
     return axiosInst.put("/user/editUser",editUserReq)
@@ -31,6 +34,7 @@ export default {
     loginByName,
     loginByWxCode,
     getUserInfo,
+    logout,
     editUser,
     exchangeVip,
     pageUser,

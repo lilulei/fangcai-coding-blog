@@ -1,6 +1,17 @@
 <template>
   <BasePage>
     <template v-slot:main-content>
+      <nav class="home-entries" aria-label="快捷入口">
+        <router-link v-for="entry in homeEntries" :key="entry.path" :to="entry.path" class="home-entry">
+          <span class="home-entry-icon">
+            <el-icon :size="22"><component :is="entry.icon"/></el-icon>
+          </span>
+          <span class="home-entry-text">
+            <strong>{{ entry.title }}</strong>
+            <small>{{ entry.desc }}</small>
+          </span>
+        </router-link>
+      </nav>
       <div  v-infinite-scroll="loadMoreArticles" :infinite-scroll-disabled="listScrollDisabled"
            infinite-scroll-distance="1">
         <el-row :gutter="20">
@@ -14,10 +25,6 @@
                   <View/>
                 </el-icon>
                 {{ article.readCt }}
-                <el-icon>
-                  <Comment/>
-                </el-icon>
-                666
               </div>
             </el-card>
           </el-col>
@@ -35,6 +42,7 @@ import {onMounted, ref} from 'vue'
 import {useRouter} from 'vue-router'
 import {ElMessage} from "element-plus";
 import articleApi from "@/api/articleApi.js";
+import {homeEntries} from "@/router/navigation.js";
 
 const router = useRouter()
 // 定义响应式数据
@@ -44,8 +52,7 @@ const articles = ref([
     courseId: null,
     title: "",
     createTime: "",
-    readCt: 100,
-    commentCt: 5
+    readCt: 100
   }
 ]);
 
@@ -108,6 +115,84 @@ const viewArticle = (article) => {
 </script>
 
 <style scoped>
+.home-entries {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 10px 0 16px;
+}
 
+.home-entry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 14px;
+  background: #fff;
+  border: 1px solid var(--el-border-color-light);
+  border-radius: 10px;
+  color: #303133;
+  text-decoration: none;
+  transition: box-shadow .2s, border-color .2s;
+}
 
+.home-entry:hover,
+.home-entry:focus-visible {
+  border-color: #ff8721;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, .1);
+}
+
+.home-entry:hover strong {
+  color: #ff8721;
+}
+
+.home-entry-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: #fff3e8;
+  color: #ff8721;
+}
+
+.home-entry-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.home-entry-text strong {
+  font-size: 16px;
+}
+
+.home-entry-text small {
+  font-size: 12px;
+  color: #909399;
+}
+
+@media (max-width: 1100px) {
+  .home-entries {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .home-entries {
+    gap: 8px;
+    margin: 10px 8px;
+  }
+
+  .home-entry {
+    gap: 8px;
+    padding: 12px 10px;
+  }
+
+  .home-entry-icon {
+    width: 34px;
+    height: 34px;
+  }
+}
 </style>
