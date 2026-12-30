@@ -77,6 +77,9 @@ public final class StudioReq {
         @NotBlank(message = "请输入内容")
         @Size(max = 4000, message = "单条消息不能超过 4000 字")
         private String content;
+        /** 每日一练记录。与 questionId 同时传入时，服务端把当前题目作为上下文 */
+        private Integer recordId;
+        private Integer questionId;
     }
 
     @Data

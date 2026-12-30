@@ -40,10 +40,10 @@
       </div>
       <div class="helper">
         <div>
-          <b>解题助手</b>
-          <p>看看当前这道题的思路，或打开学习智能体继续提问。</p>
+          <b>解题助手智能体</b>
+          <p>结合当前题目讲解思路，或生成一道同类练习。</p>
         </div>
-        <el-button type="primary" round data-test="ask-agent" @click="askAgent">去提问</el-button>
+        <el-button type="primary" round data-test="ask-agent" @click="agentOpen = true">去分析</el-button>
       </div>
       <div class="nav">
         <el-button :disabled="index === 0" @click="index--">上一题</el-button>
@@ -61,23 +61,22 @@
                 :class="{on: !!item.answer, active: i === index}" @click="index = i">{{ i + 1 }}</button>
       </div>
     </aside>
-    <AiFloat :prompt="agentPrompt"/>
+    <DailyAgentPanel v-if="agentOpen && current" :record-id="record.id" :question-id="current.questionId"
+                     :context="agentContext" @close="agentOpen = false"/>
   </div>
 </template>
 
 <script setup>
 import {computed, ref, watch} from 'vue'
-import {useRouter} from 'vue-router'
 import {ElMessage} from 'element-plus'
 import practiceApi from '@/api/practiceApi.js'
 import communityApi from '@/api/communityApi.js'
 import MarkdownView from '@/views/bootcamp/MarkdownView.vue'
-import AiFloat from '@/components/vue/AiFloat.vue'
+import DailyAgentPanel from './DailyAgentPanel.vue'
 import {accuracy, isChoice, optionKey, RESULT_NAMES, showKeys, TYPE_NAMES} from './usePractice.js'
 
 const props = defineProps({detail: {type: Object, required: true}})
 const emit = defineEmits(['back', 'finished'])
-const router = useRouter()
 const record = ref(props.detail.record)
 const items = ref(props.detail.items.map(i => ({...i})))
 const index = ref(Math.max(0, items.value.findIndex(i => !i.answer)))
@@ -86,12 +85,19 @@ const switching = ref(false)
 const fav = ref(false)
 const essay = ref('')
 const picked = ref([])
+const agentOpen = ref(false)
 
 const current = computed(() => items.value[index.value])
 const choice = computed(() => current.value && isChoice(current.value.questionType))
 const finished = computed(() => record.value.status === 1)
 const showResult = computed(() => record.value.examMode !== 1 && current.value?.answer && current.value.answer.result !== 3)
-const agentPrompt = computed(() => current.value ? `请讲解这道题的思路：${current.value.name}` : '请帮我复习今天的练习')
+const agentContext = computed(() => {
+  const item = current.value
+  const type = TYPE_NAMES[item?.questionType] || '题目'
+  const choice = item?.questionType === 2 ? '多选' : item?.questionType === 1 ? '单选' : '问答题'
+  const state = record.value.status === 1 ? '已交卷' : item?.answer ? '已作答' : '未作答'
+  return {paper: record.value.title, no: index.value + 1, type, choice, state}
+})
 
 watch(() => props.detail, (d) => {
   record.value = d.record
@@ -167,7 +173,6 @@ const toggleFav = async () => {
   ElMessage.success(next ? '已收藏' : '已取消收藏')
 }
 
-const askAgent = () => router.push({path: '/ai-chat', query: {q: agentPrompt.value}})
 </script>
 
 <style scoped>

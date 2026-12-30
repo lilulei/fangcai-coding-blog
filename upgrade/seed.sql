@@ -415,6 +415,17 @@ SET @s2 = LAST_INSERT_ID();
 INSERT INTO ai_skill (name, description, prompt_id, model_id, placeholder, status, order_num) SELECT '错题分析', '找出答错的原因', @r3, NULL, '贴出题目和你的答案', 1, 3 FROM DUAL WHERE @seed;
 SET @s3 = LAST_INSERT_ID();
 
+-- 解题智能体可重复补上，已有库再次执行不会新增重复行
+INSERT INTO ai_prompt (name, scene, description, content, status, order_num)
+SELECT '解题讲解', 'chat', '结合当前题目讲解思路或生成同类练习', '你是解题助手。根据随后给出的当前题目上下文回答。用户说“讲解该题”时，说明考查点、解题思路和需要记住的结论，不要编造上下文没有的条件。用户说“生成模拟题”时，出一道同类型的新题，附选项、参考答案和简要解析，题干和选项必须是新写的。', 1, 5
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM ai_prompt WHERE name = '解题讲解' AND is_deleted = 0);
+INSERT INTO ai_skill (name, description, prompt_id, model_id, placeholder, status, order_num)
+SELECT '解题智能体', '结合当前练习题目讲解或出模拟题', p.id, NULL, '讲解该题，或生成模拟题', 1, 4
+FROM ai_prompt p
+WHERE p.name = '解题讲解' AND p.is_deleted = 0
+  AND NOT EXISTS (SELECT 1 FROM ai_skill WHERE name = '解题智能体' AND is_deleted = 0)
+LIMIT 1;
+
 -- 历史对话示例
 INSERT INTO ai_chat (user_id, title, skill_id, model_id, last_time) SELECT @uid, '什么是缓存雪崩？', @s1, @m1, @now - INTERVAL 48 HOUR FROM DUAL WHERE @seed;
 SET @c1 = LAST_INSERT_ID();

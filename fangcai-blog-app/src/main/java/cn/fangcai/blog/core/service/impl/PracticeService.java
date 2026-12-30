@@ -337,6 +337,53 @@ public class PracticeService {
         return toRecord(r, cateNames());
     }
 
+    /**
+     * 解题助手使用的当前题目上下文。只返回本人记录中的题目；
+     * 正确答案和解析仅在页面已经公布时写入。
+     */
+    public String agentContext(Integer recordId, Integer questionId, Integer userId) {
+        PracticeRecord r = requireRecord(recordId, requireUser(userId), false);
+        List<Integer> ids = parseIds(r.getQuestionIds());
+        int index = ids.indexOf(questionId);
+        if (index < 0) {
+            throw badRequest("题目不在这次练习中");
+        }
+        PracticeRes.Item item = toDetail(r).items().stream()
+                .filter(i -> questionId.equals(i.questionId())).findFirst()
+                .orElseThrow(() -> badRequest("题目不在这次练习中"));
+        String type = item.questionType() == 2 ? "多选题" : item.questionType() == 1 ? "单选题" : "问答题";
+        String choice = item.questionType() == 2 ? "多选" : item.questionType() == 1 ? "单选" : "问答题";
+        String state = r.getStatus() != null && r.getStatus() == FINISHED ? "已交卷"
+                : item.answer() == null ? "未作答" : "已作答";
+        StringBuilder text = new StringBuilder();
+        text.append("当前练习上下文，请只根据这些内容讲解或出同类练习，不要编造题干以外的数据。\n");
+        text.append("试卷：").append(r.getTitle()).append('\n');
+        text.append("题号：第").append(index + 1).append("题\n");
+        text.append("题型：").append(type).append('\n');
+        text.append("作答方式：").append(choice).append('\n');
+        text.append("状态：").append(state).append('\n');
+        if (item.knowledgePoint() != null && !item.knowledgePoint().isBlank()) {
+            text.append("知识点：").append(item.knowledgePoint()).append('\n');
+        }
+        text.append("题干：").append(item.intro() == null || item.intro().isBlank() ? item.name() : item.intro()).append('\n');
+        if (item.options() != null && !item.options().isEmpty()) {
+            text.append("选项：\n");
+            for (int i = 0; i < item.options().size(); i++) {
+                text.append((char) ('A' + i)).append(". ").append(item.options().get(i)).append('\n');
+            }
+        }
+        if (item.answer() != null) {
+            text.append("学员作答：").append(item.answer().userAnswer() == null ? "" : item.answer().userAnswer()).append('\n');
+            if (item.answer().correctAnswer() != null && !item.answer().correctAnswer().isBlank()) {
+                text.append("已公布的参考答案：").append(item.answer().correctAnswer()).append('\n');
+            }
+            if (item.answer().analysis() != null && !item.answer().analysis().isBlank()) {
+                text.append("已公布的解析：").append(item.answer().analysis()).append('\n');
+            }
+        }
+        return text.toString();
+    }
+
     /** 交卷后的学习分析。模型未配置时明确失败 */
     public PracticeRes.AiNote analyze(Integer recordId, Integer userId) {
         PracticeRes.Detail detail = recordDetail(recordId, userId);

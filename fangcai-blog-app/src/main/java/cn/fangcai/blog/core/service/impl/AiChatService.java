@@ -43,6 +43,7 @@ public class AiChatService {
     private final TransactionTemplate tx;
     private final PointsService points;
     private final cn.fangcai.blog.core.mapper.UserMapper userMapper;
+    private final PracticeService practice;
     private final Set<Integer> running = ConcurrentHashMap.newKeySet();
 
     public StudioRes.AiStatus status(Integer userId) {
@@ -149,6 +150,12 @@ public class AiChatService {
 
         List<AiClient.Message> context = new ArrayList<>();
         context.add(new AiClient.Message("system", skill == null ? DEFAULT_SYSTEM : prompts.get(skill.getPromptId()).getContent()));
+        if (req.getRecordId() != null || req.getQuestionId() != null) {
+            if (req.getRecordId() == null || req.getQuestionId() == null) {
+                throw badRequest("请同时提供练习记录和题目");
+            }
+            context.add(new AiClient.Message("system", practice.agentContext(req.getRecordId(), req.getQuestionId(), userId)));
+        }
         if (chat != null) {
             List<AiChatMessage> recent = messageMapper.selectList(messagesOf(chat)
                     .orderByDesc(AiChatMessage::getId).last("LIMIT " + CONTEXT_MESSAGES));

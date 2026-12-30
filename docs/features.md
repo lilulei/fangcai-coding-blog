@@ -18,7 +18,7 @@
 | 功能 | 路由 | 页面 | 接口 | 表 | 后台 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 真题列表、作答 | `/papers`、`/paperDetail/:id/:questionId?` | `PaperList.vue`、`PaperDetail.vue` | `/paper/public/*`、`/practice/answer` | `paper`、`paper_cate`、`question` | `/admin/paperQue` | 已上线 |
-| 每日一练 | `/daily-practice` | `practice/DailyPractice.vue`、`DailyExam.vue`、`PracticeReport.vue` | `/practice/daily`、`/practice/records/{id}/finish`、`/practice/records/{id}/analysis` | `practice_record`、`question.knowledge_point` | — | 已上线。作答页含试卷信息、收藏、模式切换、题型与知识点、答题卡和交卷。交卷后显示得分、用时、对错答题卡、知识点分析和解析。可切换练习或考试模式。未配置 AI 时，生成分析和学习智能体会提示原因 |
+| 每日一练 | `/daily-practice` | `practice/DailyPractice.vue`、`DailyExam.vue`、`DailyAgentPanel.vue`、`PracticeReport.vue` | `/practice/daily`、`/practice/records/{id}/finish`、`/practice/records/{id}/analysis`、`/ai/chats/send` | `practice_record`、`question.knowledge_point`、`ai_chat`、`ai_chat_message` | — | 已上线。作答页含试卷信息、收藏、模式切换、题型与知识点、答题卡和交卷。交卷后显示得分、用时、对错答题卡、知识点分析和解析。可切换练习或考试模式。作答页点「去分析」在右侧打开解题助手智能体，可关闭。面板显示关联智能体和当前试卷、题号、题型、单选或多选、状态。「解题思路」填入「讲解该题」，「模拟题」填入「生成模拟题」，发送后才请求模型。消息可复制和复制 Markdown，回复还可收藏。未配置 AI 时，面板、生成分析和学习智能体会提示原因 |
 | 错题、刷题记录 | `/error-questions`、`/paper/records`、`/paper/records/:id` | `practice/ErrorQuestions.vue`、`PracticeRecords.vue` | `/practice/errors`、`/practice/records` | `error_question`、`practice_answer` | — | 已上线。记录卡片的作答时间写成开始至结束，用时右侧显示知识卡片 |
 | 文章编辑 | `/editArticle` | `EditArticle.vue` | `/article/*`、`/admin/media` | `article`、`article_detail`、`media_file` | `/admin/article` | 已上线。编辑器左右对照，显示字数，插图上传到当前文件存储 |
 

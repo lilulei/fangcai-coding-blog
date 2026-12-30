@@ -596,7 +596,7 @@ CREATE TABLE IF NOT EXISTS `site_comment` (
 CREATE TABLE IF NOT EXISTS `user_favorite` (
     `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
     `user_id` int(11) unsigned NOT NULL COMMENT '用户ID',
-    `target_type` tinyint(4) NOT NULL DEFAULT '1' COMMENT '对象类型：1-文章 2-知识卡片 3-题目 4-AI会话',
+    `target_type` tinyint(4) NOT NULL DEFAULT '1' COMMENT '对象类型：1-文章 2-知识卡片 3-题目 4-AI会话 5-AI回复',
     `target_id` int(11) unsigned NOT NULL COMMENT '对象ID',
     `favorite_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '收藏时间',
     `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -2266,7 +2266,7 @@ SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_S
 PREPARE fc_stmt FROM @fc_ddl;
 EXECUTE fc_stmt;
 DEALLOCATE PREPARE fc_stmt;
-SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'user_favorite' AND COLUMN_NAME = 'target_type') = 0, 'ALTER TABLE `user_favorite` ADD COLUMN `target_type` tinyint(4) NOT NULL DEFAULT ''1'' COMMENT ''对象类型：1-文章 2-知识卡片 3-题目 4-AI会话''', 'SELECT 1');
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'user_favorite' AND COLUMN_NAME = 'target_type') = 0, 'ALTER TABLE `user_favorite` ADD COLUMN `target_type` tinyint(4) NOT NULL DEFAULT ''1'' COMMENT ''对象类型：1-文章 2-知识卡片 3-题目 4-AI会话 5-AI回复''', 'SELECT 1');
 PREPARE fc_stmt FROM @fc_ddl;
 EXECUTE fc_stmt;
 DEALLOCATE PREPARE fc_stmt;

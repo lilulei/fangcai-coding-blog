@@ -289,6 +289,12 @@ public class CommunityService {
                     throw new FcBusinessException(BlogErrorCodeEnum.COMMUNITY_TARGET_NOT_FOUND);
                 }
             }
+            if (key.type() == AI_MESSAGE) {
+                var message = support.messageOf(key.id());
+                if (message == null || !userId.equals(message.getUserId()) || !"assistant".equals(message.getRole())) {
+                    throw new FcBusinessException(BlogErrorCodeEnum.COMMUNITY_TARGET_NOT_FOUND);
+                }
+            }
             favoriteMapper.add(userId, key.type(), key.id(), now());
         } else {
             // 已下线的内容也允许取消收藏
@@ -309,6 +315,12 @@ public class CommunityService {
             if (f.getTargetType() == AI_CHAT) {
                 var chat = support.chatOf(f.getTargetId());
                 if (chat == null || !userId.equals(chat.getUserId())) {
+                    t = null;
+                }
+            }
+            if (f.getTargetType() == AI_MESSAGE) {
+                var message = support.messageOf(f.getTargetId());
+                if (message == null || !userId.equals(message.getUserId())) {
                     t = null;
                 }
             }
