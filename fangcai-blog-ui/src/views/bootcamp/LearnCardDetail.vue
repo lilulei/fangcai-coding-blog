@@ -19,17 +19,24 @@
           <b>已读 {{ card.readPercent }}%</b>
         </div>
         <div class="bar"><i :style="{width: card.readPercent + '%'}"/></div>
-        <button v-for="(a, i) in detailList" :key="a.id" type="button" class="catalog-item"
-                :class="{active: a.id === selectedId}" data-test="card-article" @click="openArticle(a.id)">
-          <span>{{ i + 1 }} {{ a.title }}</span>
-          <small>{{ card.readPercent }}%</small>
-          <i v-if="a.limitType === 2" class="vip-chip">VIP</i>
-          <i v-else-if="a.limitType === 1" class="vip-chip">限免</i>
-        </button>
+        <div v-for="(a, i) in detailList" :key="a.id" class="catalog-item"
+             :class="{active: a.id === selectedId}">
+          <button type="button" class="catalog-open" data-test="card-article" @click="openArticle(a.id)">
+            <span>{{ i + 1 }} {{ a.title }}</span>
+            <small data-test="article-progress">{{ a.readPercent ?? 0 }}%</small>
+            <i v-if="a.limitType === 2" class="vip-chip">VIP</i>
+            <i v-else-if="a.limitType === 1" class="vip-chip">限免</i>
+          </button>
+          <button type="button" class="mark-article" data-test="mark-article"
+                  :disabled="saving" @click="markArticle(a)">
+            {{ a.learned ? '已学完' : '标为已学完' }}
+          </button>
+        </div>
         <p v-if="!detailList.length" class="side-empty">本卡片暂无下属文章，可直接阅读正文</p>
         <el-button class="full done-btn" data-test="mark-learned" :loading="saving" @click="mark(!card.learned)">
           {{ card.learned ? '已学完' : '我已学完' }}
         </el-button>
+        <p class="side-note" data-test="card-progress">卡片进度 {{ card.readPercent }}%</p>
         <p class="side-note">{{ unreadNote }}</p>
         <el-button class="full" data-test="start-quiz" :disabled="!card.paperId" @click="startQuiz">{{ card.paperId ? '开始做题' : '暂无题目' }}</el-button>
         <section class="anki-box" data-test="anki-box">
@@ -161,6 +168,18 @@ const mark = async (learned) => {
     saving.value = false
   }
 }
+const markArticle = async (articleItem) => {
+  if (!userStore.isLogin()) return userStore.openLoginDialog()
+  saving.value = true
+  try {
+    const learned = !articleItem.learned
+    await bootcampApi.markArticleLearned(card.value.id, articleItem.id, learned)
+    ElMessage.success(learned ? '这一篇已标记学完' : '已取消这一篇的学完标记')
+    await load({keep: true})
+  } finally {
+    saving.value = false
+  }
+}
 const startQuiz = () => {
   if (!card.value.paperId) return ElMessage.info('这张卡片暂无配套题目')
   router.push(`/paperDetail/${card.value.paperId}`)
@@ -209,6 +228,10 @@ const openAnki = async () => {
 .anki-empty { margin: 8px 0 0; color: #909399; font-size: 13px; }
 .summary { margin: 0 0 16px; padding: 12px 16px; background: #fff5ec; border-radius: 8px; color: #606266; }
 .theme { border: 0; background: none; color: #409eff; cursor: pointer; }
-.catalog-item { width: 100%; border: 0; background: none; text-align: left; cursor: pointer; }
+.catalog-item { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; width: 100%; padding: 4px 0; }
+.catalog-item.active { background: #f5f7fa; }
+.catalog-open { width: 100%; border: 0; background: none; text-align: left; cursor: pointer; padding: 0; }
+.mark-article { border: 0; background: none; color: #f07c16; cursor: pointer; font-size: 12px; padding: 0; white-space: nowrap; }
+.mark-article:disabled { color: #c0c4cc; cursor: default; }
 .limit { margin: 12px 0; }
 </style>

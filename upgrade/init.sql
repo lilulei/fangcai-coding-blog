@@ -446,6 +446,21 @@ CREATE TABLE IF NOT EXISTS `learn_card_article` (
     KEY `idx_card` (`learn_card_id`, `order_num`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='知识卡片关联的教程文章';
 
+CREATE TABLE IF NOT EXISTS `learn_article_record` (
+    `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `user_id` int(11) unsigned NOT NULL COMMENT '用户ID',
+    `bootcamp_id` int(11) unsigned NOT NULL COMMENT '训练营ID',
+    `learn_card_id` int(11) unsigned NOT NULL COMMENT '知识卡片ID',
+    `article_id` int(11) unsigned NOT NULL COMMENT '教程文章ID',
+    `learned` tinyint(1) NOT NULL DEFAULT '0' COMMENT '是否学完：0-否，1-是',
+    `learned_time` datetime DEFAULT NULL COMMENT '学完时间',
+    `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_user_card_article` (`user_id`, `learn_card_id`, `article_id`),
+    KEY `idx_user_card` (`user_id`, `learn_card_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='学习卡片下属文章的学习进度';
+
 CREATE TABLE IF NOT EXISTS `learn_record` (
     `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
     `user_id` int(11) unsigned NOT NULL COMMENT '用户ID',

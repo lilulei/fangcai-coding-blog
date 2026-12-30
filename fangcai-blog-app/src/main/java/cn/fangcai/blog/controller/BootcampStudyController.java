@@ -40,6 +40,14 @@ public class BootcampStudyController {
         return FcResult.SUCCESS(learned);
     }
 
+    @Operation(summary = "标记卡片里的一篇文章是否学完")
+    @PutMapping("/card/{cardId}/article/{articleId}/learned/{learned}")
+    public FcResult<Boolean> markArticleLearned(@PathVariable Integer cardId, @PathVariable Integer articleId,
+                                                @PathVariable Boolean learned) {
+        bootcampService.markArticleLearned(cardId, articleId, me(), learned);
+        return FcResult.SUCCESS(learned);
+    }
+
     @Operation(summary = "开始学习卡片")
     @PostMapping("/card/{cardId}/start")
     public FcResult<Boolean> startCard(@PathVariable Integer cardId) {
