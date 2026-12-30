@@ -16,6 +16,8 @@
           </div>
           <div class="bc-stats stats">
             <div><strong data-test="remaining">{{ queue.length }}</strong><span>本轮剩余</span></div>
+            <div><strong>{{ data.stats.dueCount }}</strong><span>待复习</span></div>
+            <div><strong>{{ data.stats.newCount }}</strong><span>新卡片</span></div>
             <div><strong>{{ data.stats.reviewedToday }}</strong><span>今日已复习</span></div>
             <div><strong>{{ data.stats.masteredCount }}</strong><span>已掌握</span></div>
             <div><strong>{{ data.stats.total }}</strong><span>卡片总数</span></div>
@@ -60,6 +62,7 @@ import {useRoute, useRouter} from 'vue-router'
 import {userContextStore} from '@/stores/UserContextStore.js'
 import bootcampApi from '@/api/bootcampApi.js'
 import BootcampShell from './BootcampShell.vue'
+import {useStudyTimer} from './useStudyTimer.js'
 import {isValidId, useLoader, useReload} from './useBootcamp.js'
 
 const route = useRoute()
@@ -99,6 +102,7 @@ const start = async () => {
 useReload(start, () => [route.query.bootcampId])
 
 const current = computed(() => queue.value[0])
+useStudyTimer(() => current.value && userStore.isLogin() ? data.value?.bootcampId : null)
 const emptyText = computed(() => {
   if (!data.value.stats.total) return '该训练营暂无 Anki 卡片'
   if (data.value.stats.dueCount + data.value.stats.newCount > 0) return '本轮复习完成，还有卡片等待复习'
@@ -141,7 +145,7 @@ const rate = async (rating) => {
 }
 
 .stats {
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
 }
 
 .flash {

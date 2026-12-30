@@ -64,6 +64,7 @@ import bootcampApi from '@/api/bootcampApi.js'
 import BootcampShell from './BootcampShell.vue'
 import MarkdownView from './MarkdownView.vue'
 import InteractionPanel from '@/views/community/InteractionPanel.vue'
+import {useStudyTimer} from './useStudyTimer.js'
 import {isValidId, useLoader, useReload} from './useBootcamp.js'
 
 const route = useRoute()
@@ -77,6 +78,7 @@ const {data, loading, error, load} = useLoader(async () => {
   return {tutorial, cards}
 })
 const userStore = useReload(load, () => [route.params.id])
+useStudyTimer(() => userStore.isLogin() ? data.value?.tutorial.bootcampId : null)
 
 const articles = computed(() => data.value?.tutorial.articles || [])
 const index = computed(() => route.params.articleId

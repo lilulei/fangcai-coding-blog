@@ -24,9 +24,16 @@ import java.util.List;
 public class ThesisController {
 
     private final ThesisService theses;
+    private final ThesisColumnService columns;
 
     private static Integer me() {
         return FcAuthContext.getUserIdAsInt();
+    }
+
+    @Operation(summary = "论文专栏，未配置时为空")
+    @GetMapping("/column")
+    public FcResult<StudioRes.Option> column() {
+        return FcResult.SUCCESS(columns.column());
     }
 
     @Operation(summary = "我的项目")

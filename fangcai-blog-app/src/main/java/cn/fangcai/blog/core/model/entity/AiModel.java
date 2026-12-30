@@ -33,6 +33,9 @@ public class AiModel extends BaseEntityWithDel {
     /** 单次回复最大 token 数 */
     private Integer maxTokens;
 
+    /** 每轮对话扣减的积分，0 表示免费 */
+    private Integer pointsCost;
+
     /** 状态：0-未发布，1-已发布 */
     private Integer status;
 

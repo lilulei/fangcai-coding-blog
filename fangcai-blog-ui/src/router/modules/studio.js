@@ -1,17 +1,17 @@
 const page = (path, name, title, component, extra = {}) =>
     ({path, name, component, meta: {title, requiresAuth: true, ...extra}})
-const navKey = '/papers'
+const navKey = '/thesis'
 const ai = (path, name, title, authCode, component) =>
     ({path, name, component, meta: {title, authCode, menuGroup: 'AI 管理', groupIcon: 'MagicStick'}})
 
 export default {
     order: 50,
     routes: [
-        page('/thesis', 'thesis', '我的论文', () => import('@/views/studio/ThesisList.vue'), {navKey}),
+        page('/thesis', 'thesis', '论文写作', () => import('@/views/studio/ThesisList.vue'), {navKey}),
         page('/thesis/projects', 'thesisProjects', '论文项目', () => import('@/views/studio/ThesisProjects.vue'), {navKey}),
         page('/thesis/reviews', 'thesisReviews', '批阅记录', () => import('@/views/studio/ThesisReviews.vue'), {navKey}),
         page('/thesis/:id', 'thesisDetail', '论文详情', () => import('@/views/studio/ThesisDetail.vue'), {navKey}),
-        page('/ai-chat/:id?', 'aiChat', 'AI 助手', () => import('@/views/studio/AiChat.vue')),
+        page('/ai-chat/:id?', 'aiChat', '方才 AI', () => import('@/views/studio/AiChat.vue'), {navKey: '/ai-chat'}),
         page('/poster', 'poster', '海报生成', () => import('@/views/studio/PosterMaker.vue')),
     ],
     adminRoutes: [

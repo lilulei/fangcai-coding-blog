@@ -89,11 +89,13 @@ class BootcampSupport {
         String kw = likeKeyword(keyword);
         LambdaQueryWrapper<LearnCard> query = Wrappers.<LearnCard>lambdaQuery()
                 .select(LearnCard::getId, LearnCard::getBootcampId, LearnCard::getArticleId,
-                        LearnCard::getTitle, LearnCard::getSummary, LearnCard::getOrderNum)
+                        LearnCard::getTitle, LearnCard::getSummary, LearnCard::getOrderNum,
+                        LearnCard::getCategory, LearnCard::getPlanDate, LearnCard::getEstMinutes)
                 .eq(LearnCard::getBootcampId, bootcampId)
                 .eq(LearnCard::getStatus, PUBLISHED)
                 .and(!kw.isEmpty(), q -> q.like(LearnCard::getTitle, kw)
                         .or().like(LearnCard::getSummary, kw)
+                        .or().like(LearnCard::getCategory, kw)
                         .or().like(LearnCard::getContent, kw))
                 .orderByAsc(LearnCard::getOrderNum, LearnCard::getId);
         return learnCardMapper.selectList(query);

@@ -87,6 +87,10 @@ public class AiConfigService {
         return list.stream().map(x -> new StudioRes.Option(id.apply(x), name.apply(x))).toList();
     }
 
+    static int cost(AiModel m) {
+        return m.getPointsCost() == null ? 0 : Math.max(0, m.getPointsCost());
+    }
+
     /** 未指定时取排序最前的模型 */
     static AiModel pickModel(Map<Integer, AiModel> models, Integer id) {
         if (models.isEmpty()) {
@@ -112,7 +116,7 @@ public class AiConfigService {
                 .orderByAsc(AiModel::getOrderNum).orderByDesc(AiModel::getId));
         return pageRes(p, p.getRecords().stream().map(m -> new StudioRes.AdminModel(m.getId(), m.getName(),
                 m.getModelCode(), m.getDescription(), m.getTemperature(), m.getMaxTokens(), m.getStatus(),
-                m.getOrderNum(), m.getUpdateTime())).toList());
+                m.getOrderNum(), m.getUpdateTime(), cost(m))).toList());
     }
 
     public Integer saveModel(StudioReq.ModelSave req, boolean create) {
@@ -122,6 +126,9 @@ public class AiConfigService {
         m.setModelCode(req.getModelCode());
         m.setTemperature(req.getTemperature());
         m.setMaxTokens(req.getMaxTokens());
+        if (req.getPointsCost() != null) {
+            m.setPointsCost(req.getPointsCost());
+        }
         m.setOrderNum(req.getOrderNum());
         if (create) {
             m.setStatus(UNPUBLISHED);

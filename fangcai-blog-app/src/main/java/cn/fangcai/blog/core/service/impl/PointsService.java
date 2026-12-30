@@ -56,6 +56,9 @@ public class PointsService {
         }
     }
 
+    /** AI 对话消费，以负数记入流水 */
+    static final String AI_CHAT = "ai_chat";
+
     static final int[] LEVEL_POINTS = {0, 50, 200, 500, 1000, 3000};
     static final String[] LEVEL_NAMES = {"初学者", "入门者", "进阶者", "熟手", "高手", "大师"};
 
@@ -141,6 +144,37 @@ public class PointsService {
         return points;
     }
 
+    public int balance(Integer userId) {
+        return mapper.balance(requireUser(userId));
+    }
+
+    void requireBalance(Integer userId, int cost) {
+        if (cost > 0 && balance(userId) < cost) {
+            throw badRequest("积分不足，本轮对话需要 " + cost + " 积分");
+        }
+    }
+
+    /** 在调用方事务内扣减积分；锁住用户行后重新检查余额 */
+    void spend(Integer userId, int cost, String bizKey, String remark) {
+        if (cost <= 0) {
+            return;
+        }
+        if (mapper.lockUser(requireUser(userId)) == null) {
+            throw badRequest("用户不存在");
+        }
+        requireBalance(userId, cost);
+        LocalDateTime now = now();
+        PointsRecord r = new PointsRecord();
+        r.setUserId(userId);
+        r.setRuleCode(AI_CHAT);
+        r.setBizKey(bizKey);
+        r.setPoints(-cost);
+        r.setRemark(PlainText.abbreviate(remark, 200));
+        r.setAwardDate(now.toLocalDate());
+        r.setAwardTime(now);
+        mapper.insert(r);
+    }
+
     public int total(Integer userId) {
         return mapper.total(requireUser(userId));
     }
@@ -161,16 +195,16 @@ public class PointsService {
                 .map(r -> new CommunityRes.PointsRule(r.code, r.label, r.desc, values.number(r.item), r.dailyLimit,
                         counts.getOrDefault(r.code, 0L).intValue())).toList();
         int level = levelIndex(total);
-        return new CommunityRes.Points(total, todays.stream().mapToInt(PointsRecord::getPoints).sum(),
+        return new CommunityRes.Points(total, todays.stream().mapToInt(PointsRecord::getPoints).filter(v -> v > 0).sum(),
                 level + 1, levelName(total), level + 1 < LEVEL_POINTS.length ? LEVEL_POINTS[level + 1] : null,
                 PracticeService.dailyStreak(checkins, today), counts.containsKey(Rule.CHECKIN.code),
-                rules, records(userId, null, 1, 5).getRecords());
+                rules, records(userId, null, 1, 5).getRecords(), balance(userId));
     }
 
     public FcPageRes<CommunityRes.PointsItem> records(Integer userId, String ruleCode, Integer page, Integer size) {
         requireUser(userId);
         String code = trim(ruleCode);
-        if (!code.isEmpty() && Rule.of(code) == null) {
+        if (!code.isEmpty() && Rule.of(code) == null && !AI_CHAT.equals(code)) {
             throw badRequest("积分类型无效");
         }
         Page<PointsRecord> p = mapper.selectPage(page(page, size), Wrappers.<PointsRecord>lambdaQuery()
@@ -179,7 +213,7 @@ public class PointsService {
                 .orderByDesc(PointsRecord::getAwardTime, PointsRecord::getId));
         return pageRes(p, p.getRecords().stream().map(r -> {
             Rule rule = Rule.of(r.getRuleCode());
-            return new CommunityRes.PointsItem(r.getId(), r.getRuleCode(), rule == null ? "其他" : rule.label,
+            return new CommunityRes.PointsItem(r.getId(), r.getRuleCode(), rule != null ? rule.label : AI_CHAT.equals(r.getRuleCode()) ? "AI 对话" : "其他",
                     r.getPoints(), r.getRemark(), r.getAwardTime());
         }).toList());
     }

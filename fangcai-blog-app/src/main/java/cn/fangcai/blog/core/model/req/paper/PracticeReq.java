@@ -54,4 +54,12 @@ public final class PracticeReq {
         /** 为空表示清除考试日期 */
         private LocalDate examDate;
     }
+
+    @Data
+    public static class PaperType {
+        @NotNull(message = "请选择试卷类型")
+        @Min(value = 1, message = "试卷类型无效")
+        @Max(value = 4, message = "试卷类型无效")
+        private Integer paperType;
+    }
 }

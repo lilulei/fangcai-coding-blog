@@ -1,33 +1,42 @@
 <template>
-  <StudioShell :loading="loading" :error="error" @retry="load()">
+  <StudioShell :loading="loading" :error="error" wide plain @retry="load()">
     <template v-if="data">
-      <div class="st-stats" data-test="thesis-stats">
-        <div><strong>{{ data.stats.drafts }}</strong><span>草稿</span></div>
-        <div><strong>{{ data.stats.submitted }}</strong><span>待批阅</span></div>
-        <div><strong>{{ data.stats.reviewed }}</strong><span>已批阅</span></div>
-        <div><strong>{{ data.stats.avgScore ?? '—' }}</strong><span>平均分</span></div>
-      </div>
-      <div class="bc-panel">
-        <div class="bc-head">
-          <el-radio-group v-model="status" @change="go(1)">
-            <el-radio-button :value="-1">全部</el-radio-button>
-            <el-radio-button v-for="(s, k) in THESIS_STATUS" :key="k" :value="Number(k)">{{ s[0] }}</el-radio-button>
-          </el-radio-group>
-          <div class="bc-actions">
-            <el-input v-model="keyword" placeholder="搜索论文题目" clearable maxlength="100" class="st-search"
-                      @keyup.enter="go(1)" @clear="go(1)"/>
-            <el-button @click="go(1)">搜索</el-button>
-            <el-button type="primary" @click="openCreate()">写论文</el-button>
-          </div>
-        </div>
+      <nav class="ua-tiles tiles" aria-label="论文入口">
+        <button type="button" class="ua-tile ua-purple" @click="openCreate()">
+          <b><el-icon><EditPen/></el-icon> 新增论文</b><small>开始撰写新的论文</small>
+        </button>
+        <router-link to="/thesis/projects" class="ua-tile ua-blue">
+          <b><el-icon><Briefcase/></el-icon> 我的项目</b><small>维护项目功能与业务场景说明</small>
+        </router-link>
+        <router-link :to="data.column ? `/course/${data.column.id}` : '/courses'" class="ua-tile ua-white" data-test="thesis-column">
+          <b><el-icon><Reading/></el-icon> 论文专栏</b>
+          <small>{{ data.column ? data.column.title : '浏览教程专栏，积累写作素材' }}</small>
+        </router-link>
+      </nav>
 
-        <el-empty v-if="!data.list.records.length" :description="filtered ? '没有符合条件的论文' : '还没有论文，先准备一个项目背景或直接开写'">
-          <el-button v-if="filtered" @click="reset">查看全部</el-button>
-          <template v-else>
-            <el-button @click="$router.push('/thesis/projects')">准备项目背景</el-button>
-            <el-button type="primary" @click="openCreate()">开始写第一篇</el-button>
-          </template>
-        </el-empty>
+      <div class="toolbar">
+        <div class="ua-filters" role="group" aria-label="论文状态" data-test="thesis-stats">
+          <el-button v-for="f in filters" :key="f.value" :type="status === f.value ? 'primary' : ''"
+                     :aria-pressed="status === f.value" @click="setStatus(f.value)">
+            {{ f.label }}<span v-if="f.count" class="count">{{ f.count }}</span>
+          </el-button>
+        </div>
+        <div class="bc-actions">
+          <span v-if="data.stats.avgScore !== null && data.stats.avgScore !== undefined" class="bc-muted">平均 {{ data.stats.avgScore }} 分</span>
+          <router-link to="/thesis/reviews" class="reviews">批阅记录</router-link>
+          <el-input v-model="keyword" placeholder="搜索论文题目" aria-label="搜索论文题目" clearable maxlength="100"
+                    class="st-search" :prefix-icon="Search" @keyup.enter="go(1)" @clear="go(1)"/>
+        </div>
+      </div>
+
+      <div v-if="!data.list.records.length" class="ua-empty" data-test="thesis-empty">
+        <el-icon :size="26"><EditPen/></el-icon>
+        <p>暂无相关论文</p>
+        <small>{{ filtered ? '换个筛选条件，或创建一篇新论文' : '快去创建你的第一篇论文吧！' }}</small>
+        <el-button type="primary" size="small" @click="openCreate()">立即创建</el-button>
+        <el-button v-if="filtered" size="small" @click="reset">查看全部</el-button>
+      </div>
+      <div v-else class="bc-panel">
         <div v-for="t in data.list.records" :key="t.id" class="cm-row" data-test="thesis-item">
           <div class="cm-main">
             <router-link :to="`/thesis/${t.id}`" class="cm-title bc-link">{{ t.title }}</router-link>
@@ -69,7 +78,8 @@
 </template>
 
 <script setup>
-import {ref} from 'vue'
+import {computed, ref} from 'vue'
+import {Search} from '@element-plus/icons-vue'
 import {useRoute, useRouter} from 'vue-router'
 import {ElMessage} from 'element-plus'
 import {thesisApi} from '@/api/studioApi.js'
@@ -89,11 +99,11 @@ const form = ref({title: '', projectId: null})
 
 const {data, loading, error, load} = useLoader(async () => {
   const kw = keyword.value.trim()
-  const [stats, list, projects] = await Promise.all([thesisApi.stats(), thesisApi.list({
+  const [stats, list, projects, column] = await Promise.all([thesisApi.stats(), thesisApi.list({
     status: status.value < 0 ? undefined : status.value, keyword: kw || undefined, page: page.value, pageSize: PAGE_SIZE,
-  }), thesisApi.projects()])
+  }), thesisApi.projects(), thesisApi.column().catch(() => null)])
   filtered.value = status.value >= 0 || !!kw
-  return {stats, list, projects}
+  return {stats, list, projects, column}
 })
 useAuthReload(async () => {
   await load()
@@ -108,6 +118,16 @@ useAuthReload(async () => {
 const go = (p) => {
   page.value = p
   load({keep: true})
+}
+const filters = computed(() => {
+  const s = data.value.stats
+  const counts = [s.drafts, s.submitted, s.reviewed]
+  return [{value: -1, label: '全部'},
+    ...Object.entries(THESIS_STATUS).map(([k, v]) => ({value: Number(k), label: v[0], count: counts[k]}))]
+})
+const setStatus = (v) => {
+  status.value = v
+  go(1)
 }
 const reset = () => {
   keyword.value = ''
@@ -136,3 +156,30 @@ const remove = async (t) => {
   }
 }
 </script>
+
+<style scoped>
+.tiles {
+  max-width: 870px;
+  gap: 12px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.count {
+  margin-left: 6px;
+  opacity: .75;
+}
+
+.reviews {
+  color: #409eff;
+  font-size: 14px;
+  text-decoration: none;
+}
+</style>

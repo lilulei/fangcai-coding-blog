@@ -4,10 +4,11 @@
       <div class="toolbar">
         <el-input v-model="query.keyword" placeholder="搜索论文题目" clearable class="w220" @keyup.enter="search" @clear="search"/>
         <el-select v-model="query.status" placeholder="全部状态" clearable class="w140" @change="search">
-          <el-option label="待批阅" :value="1"/>
+          <el-option label="批阅中" :value="1"/>
           <el-option label="已批阅" :value="2"/>
         </el-select>
         <el-button @click="search">查询</el-button>
+        <el-button v-if="can('thesis:review')" @click="openColumn">论文专栏设置</el-button>
         <span class="hint tip">这里只显示用户已提交的论文</span>
       </div>
       <el-alert v-if="error" type="error" :closable="false" class="gap">
@@ -62,6 +63,16 @@
           </el-form>
         </div>
       </el-drawer>
+      <el-dialog v-model="columnVisible" title="论文专栏设置" width="min(480px, 94vw)">
+        <p class="hint">选择前台论文页“论文专栏”入口打开的教程。留空或教程未发布时，入口跳转到教程列表。</p>
+        <el-select v-model="column.courseId" clearable filterable placeholder="不关联教程" aria-label="论文专栏教程">
+          <el-option v-for="c in column.courses" :key="c.id" :label="c.title" :value="c.id"/>
+        </el-select>
+        <template #footer>
+          <el-button @click="columnVisible = false">取消</el-button>
+          <el-button type="primary" :loading="saving" @click="saveColumn">保存</el-button>
+        </template>
+      </el-dialog>
     </template>
   </AdminBasePage>
 </template>
@@ -107,6 +118,21 @@ const submit = async () => {
     visible.value = false
   }
   reload()
+}
+
+const columnVisible = ref(false)
+const column = ref({courseId: null, courses: []})
+const openColumn = () => attempt(async () => {
+  column.value = await adminThesisApi.column()
+  columnVisible.value = true
+})
+const saveColumn = async () => {
+  saving.value = true
+  if (await attempt(() => adminThesisApi.saveColumn(column.value.courseId || null))) {
+    ElMessage.success('论文专栏已保存')
+    columnVisible.value = false
+  }
+  saving.value = false
 }
 </script>
 

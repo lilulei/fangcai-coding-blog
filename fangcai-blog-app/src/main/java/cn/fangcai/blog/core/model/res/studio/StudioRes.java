@@ -52,9 +52,21 @@ public final class StudioRes {
     public record Skill(Integer id, String title, String description, String placeholder, Integer modelId) {
     }
 
-    /** @param ready 已配置密钥且至少有一个可用模型 */
-    public record AiStatus(boolean configured, boolean ready, List<Option> models, List<Skill> skills,
-                           int dailyLimit, long usedToday) {
+    /** @param pointsCost 每轮对话扣减的积分 */
+    public record ChatModel(Integer id, String title, int pointsCost) {
+    }
+
+    /**
+     * @param ready   已配置密钥且至少有一个可用模型
+     * @param balance 当前可用积分
+     * @param minCost 各模型中最低的每轮积分，没有模型时为 0
+     */
+    public record AiStatus(boolean configured, boolean ready, List<ChatModel> models, List<Skill> skills,
+                           int dailyLimit, long usedToday, int balance, int minCost, int maxCost) {
+    }
+
+    /** @param courseId 当前关联的教程，未关联时为 null */
+    public record ColumnSetting(Integer courseId, List<Option> courses) {
     }
 
     public record Chat(Integer id, String title, LocalDateTime lastTime) {
@@ -74,7 +86,7 @@ public final class StudioRes {
     }
 
     public record AdminModel(Integer id, String title, String modelCode, String description, BigDecimal temperature,
-                             int maxTokens, int status, int orderNum, LocalDateTime updateTime) {
+                             int maxTokens, int status, int orderNum, LocalDateTime updateTime, int pointsCost) {
     }
 
     public record AdminPrompt(Integer id, String title, String scene, String description, String content,

@@ -108,6 +108,10 @@ public final class StudioReq {
         @Min(value = 64, message = "最大输出长度不能低于 64")
         @Max(value = 8192, message = "最大输出长度不能高于 8192")
         private Integer maxTokens;
+        /** 每轮对话扣减的积分；不传时新建为 1，编辑时保持原值 */
+        @Min(value = 0, message = "每轮积分不能为负数")
+        @Max(value = 1000, message = "每轮积分不能高于 1000")
+        private Integer pointsCost;
     }
 
     @Data
@@ -161,5 +165,11 @@ public final class StudioReq {
         @NotBlank(message = "请填写驳回原因")
         @Size(max = 500, message = "驳回原因不能超过 500 字")
         private String note;
+    }
+
+    @Data
+    public static class ColumnSave {
+        /** 为空表示取消关联 */
+        private Integer courseId;
     }
 }

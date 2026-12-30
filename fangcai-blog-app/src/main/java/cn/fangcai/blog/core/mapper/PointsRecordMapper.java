@@ -11,6 +11,11 @@ public interface PointsRecordMapper extends BaseMapper<PointsRecord> {
     @Select("SELECT id FROM `user` WHERE id = #{userId} FOR UPDATE")
     Integer lockUser(@Param("userId") Integer userId);
 
-    @Select("SELECT COALESCE(SUM(points), 0) FROM points_record WHERE user_id = #{userId}")
+    /** 累计获得的积分，用于计算等级，消费不影响等级 */
+    @Select("SELECT COALESCE(SUM(points), 0) FROM points_record WHERE user_id = #{userId} AND points > 0")
     int total(@Param("userId") Integer userId);
+
+    /** 可用积分 = 获得 - 消费 */
+    @Select("SELECT COALESCE(SUM(points), 0) FROM points_record WHERE user_id = #{userId}")
+    int balance(@Param("userId") Integer userId);
 }

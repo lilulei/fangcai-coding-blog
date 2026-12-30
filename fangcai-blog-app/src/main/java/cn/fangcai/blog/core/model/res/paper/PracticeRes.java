@@ -57,4 +57,8 @@ public final class PracticeRes {
     public record Stats(int recordCount, int answeredCount, int correctCount, int wrongCount,
                         int pendingErrors, int masteredErrors) {
     }
+
+    /** @param nextQuestionId 继续刷题时打开的第一道未作答题目，可能为空 */
+    public record Active(Integer paperId, Integer recordId, int answeredCount, int totalCount, Integer nextQuestionId) {
+    }
 }

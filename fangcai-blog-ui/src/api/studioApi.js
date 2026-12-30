@@ -16,6 +16,8 @@ const crud = (base) => ({
 export const adminThesisApi = {
     page: (req) => axiosInst.post('/admin/thesis/page', req, quiet),
     detail: (id) => axiosInst.get(`/admin/thesis/${id}`),
+    column: () => axiosInst.get('/admin/thesis/column'),
+    saveColumn: (courseId) => axiosInst.put('/admin/thesis/column', {courseId}),
     review: (req) => axiosInst.put('/admin/thesis/review', req),
 }
 
@@ -42,6 +44,7 @@ export const thesisApi = {
     createProject: (req) => axiosInst.post('/thesis/projects', req),
     updateProject: (req) => axiosInst.put('/thesis/projects', req),
     deleteProject: (id) => axiosInst.del(`/thesis/projects/${id}`),
+    column: () => axiosInst.get('/thesis/column', {}, quiet),
     stats: () => axiosInst.get('/thesis/stats', {}, quiet),
     list: (params) => axiosInst.get('/thesis/list', params, quiet),
     detail: (id) => axiosInst.get(`/thesis/${id}`, {}, quiet),
@@ -56,6 +59,7 @@ export const posterCourses = () => axiosInst.post('/article/public/course/page',
 
 export const aiApi = {
     status: () => axiosInst.get('/ai/status', {}, quiet),
+    usage: (params) => axiosInst.get('/ai/usage', params, quiet),
     chats: () => axiosInst.get('/ai/chats', {}, quiet),
     chat: (id) => axiosInst.get(`/ai/chats/${id}`, {}, quiet),
     send: (req) => axiosInst.post('/ai/chats/send', req, {...slow, ...quiet}),

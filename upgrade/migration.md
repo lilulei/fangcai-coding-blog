@@ -1,5 +1,11 @@
 # 升级记录
 
+## 界面对齐
+
+1. 新增字段：`paper.paper_type`（试卷类型，已有试卷默认为综合知识）；`learn_card.category`、`plan_date`、`est_minutes`；`bootcamp_user.study_seconds`、`study_tick_time`；`ai_model.points_cost`（每轮对话积分，默认 1）。
+2. 已有数据库在完成论文与 AI 升级后、启动新版本前执行 `upgrade/upgrade-ui-align.sql`（可重复执行）。本地可再执行 `upgrade/seed-ui-align-dev.sql`。
+3. 不新增权限码。AI 消费以负数记入 `points_record`（`rule_code = 'ai_chat'`），等级仍按累计获得的积分计算。论文专栏关联的教程保存在 `site_config` 的 `thesis.columnCourseId`。
+
 ## 论文与 AI 模块
 
 1. 新增 8 张表：`thesis_project`、`thesis`、`ai_model`、`ai_prompt`、`ai_skill`、`ai_chat`、`ai_chat_message`、`ai_grading`。

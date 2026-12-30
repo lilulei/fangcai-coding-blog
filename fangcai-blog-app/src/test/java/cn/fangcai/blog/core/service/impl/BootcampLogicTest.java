@@ -69,7 +69,7 @@ class BootcampLogicTest {
                 3, progress(TODAY.plusDays(30), 30, TODAY),
                 9, progress(TODAY, 1, TODAY));
         assertThat(BootcampService.calcAnkiStats(cards, progress, TODAY))
-                .isEqualTo(new BootcampRes.AnkiStats(3, 1, 1, 1, 1, 1));
+                .isEqualTo(new BootcampRes.AnkiStats(3, 1, 1, 1, 1, 1, 2, 50, 67));
     }
 
     @Test

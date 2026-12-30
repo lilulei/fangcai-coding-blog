@@ -1,50 +1,64 @@
 <template>
-  <StudioShell :loading="loading" :error="error" wide back="/ai-chat" @retry="load()">
+  <StudioShell :loading="loading" :error="error" wide plain back="/ai-chat" @retry="load()">
     <template v-if="status">
       <el-alert v-if="!status.ready" class="notice" type="warning" :closable="false" show-icon data-test="ai-unconfigured"
                 :title="status.configured ? '暂无可用的 AI 模型' : 'AI 服务尚未配置'">
-        {{ status.configured ? '管理员发布模型后即可开始对话。' : '站点管理员还没有接入模型服务，暂时不能发送消息。你仍可以浏览技能和查看历史对话。' }}
+        {{ status.configured ? '管理员发布模型后即可开始对话。' : '站点管理员还没有接入模型服务，暂时不能发送消息。你仍可以浏览场景和查看历史会话。' }}
         <router-link v-if="userStore.hasAuthCode('aiModel:page')" to="/admin/ai-model" class="link">前往模型配置</router-link>
       </el-alert>
 
       <div class="layout">
-        <aside class="bc-panel side">
-          <el-button type="primary" plain class="new" :disabled="sending" @click="open()">＋ 新对话</el-button>
-          <p v-if="!chats.length" class="bc-muted empty">暂无历史对话</p>
-          <div v-for="c in chats" :key="c.id" :class="['item', {active: chat?.id === c.id}]" data-test="chat-item">
-            <button type="button" class="pick" :disabled="sending" @click="open(c.id)">
-              <span>{{ c.title }}</span><small>{{ shortTime(c.lastTime) }}</small>
-            </button>
-            <el-button link type="danger" :disabled="sending" :aria-label="`删除对话 ${c.title}`" @click="remove(c)">
-              <el-icon><Delete/></el-icon>
-            </el-button>
+        <aside class="side">
+          <div class="wallet">
+            <div class="wallet-row">
+              <span>当前可用积分</span>
+              <button type="button" class="usage-link" @click="openUsage">消费记录</button>
+            </div>
+            <strong data-test="ai-balance">{{ status.balance }}</strong>
+            <div class="wallet-row">
+              <span data-test="ai-cost">{{ costRange }}</span>
+              <button type="button" class="new" :disabled="sending" @click="picking = true">新建会话</button>
+            </div>
+          </div>
+          <el-empty v-if="!chats.length" class="no-chats" :image-size="120" description="暂无历史会话"/>
+          <div v-else class="history">
+            <div v-for="c in chats" :key="c.id" :class="['item', {active: chat?.id === c.id}]" data-test="chat-item">
+              <button type="button" class="pick" :disabled="sending" @click="open(c.id)">
+                <span>{{ c.title }}</span><small>{{ shortTime(c.lastTime) }}</small>
+              </button>
+              <el-button link type="danger" :disabled="sending" :aria-label="`删除会话 ${c.title}`" @click="remove(c)">
+                <el-icon><Delete/></el-icon>
+              </el-button>
+            </div>
           </div>
         </aside>
 
-        <section class="bc-panel main">
+        <section v-if="!chat && !started" class="landing" data-test="ai-landing">
+          <span class="badge">AI</span>
+          <h2>还没有可恢复的会话</h2>
+          <p>选择一个智能体场景即可开始新的对话。</p>
+          <el-button type="primary" @click="picking = true">选择场景开始</el-button>
+        </section>
+
+        <section v-else class="bc-panel main">
           <div class="bc-head">
-            <h2>{{ chat ? chat.title : 'AI 助手' }}
-              <el-tag v-if="chat && chat.skillId" size="small" type="warning">{{ skill?.title || '技能已下线' }}</el-tag>
+            <h2>{{ chat ? chat.title : (skill?.title || GENERAL.title) }}
+              <el-tag v-if="chat" size="small">{{ chat.skillId ? (skill?.title || '场景已下线') : GENERAL.title }}</el-tag>
             </h2>
             <div class="bc-actions">
+              <el-button v-if="!chat" link type="primary" :disabled="sending" @click="picking = true">更换场景</el-button>
               <span v-if="status.ready" class="bc-muted">今日 {{ status.usedToday }} / {{ status.dailyLimit }}</span>
-              <el-select v-if="status.models.length" :model-value="skill?.modelId || modelId" class="cm-filter"
+              <el-select v-if="status.models.length" :model-value="skill?.modelId || modelId" class="model"
                          aria-label="选择模型" :disabled="!!skill?.modelId || sending" @change="v => modelId = v">
-                <el-option v-for="m in status.models" :key="m.id" :label="m.title" :value="m.id"/>
+                <el-option v-for="m in status.models" :key="m.id" :label="`${m.title}（${costText(m.pointsCost)}）`" :value="m.id"/>
               </el-select>
             </div>
           </div>
 
           <div ref="scroller" class="stream">
             <div v-if="!chat && !pending" class="welcome">
-              <p class="bc-muted">{{ status.skills.length ? '选择一个技能，或直接提问' : '暂无可用技能，可以直接提问' }}</p>
-              <div class="skills">
-                <button v-for="s in status.skills" :key="s.id" type="button" data-test="skill"
-                        :class="{active: skillId === s.id}" :aria-pressed="skillId === s.id"
-                        @click="skillId = skillId === s.id ? null : s.id">
-                  <b>{{ s.title }}</b><small>{{ s.description }}</small>
-                </button>
-              </div>
+              <p>{{ skill?.description || GENERAL.description }}</p>
+              <p v-if="model" class="bc-muted">{{ cost ? `本场景每轮扣减 ${cost} 积分，回复成功后才扣减` : '本场景对话免费' }}</p>
             </div>
             <div v-for="m in chat?.messages || []" :key="m.id" :class="['msg', m.role]" data-test="chat-msg">
               <p class="cm-text">{{ m.content }}</p>
@@ -56,6 +70,9 @@
           </div>
 
           <el-alert v-if="sendError" type="error" :title="sendError" class="notice" @close="sendError = ''"/>
+          <p v-if="short && !sending" class="bc-muted">
+            积分不够了。<router-link to="/normal-points" class="link">去赚取积分</router-link>
+          </p>
           <div class="composer">
             <el-input v-model="input" type="textarea" :autosize="{minRows: 2, maxRows: 6}" maxlength="4000"
                       aria-label="消息内容" :disabled="!!blocked || sending"
@@ -65,6 +82,36 @@
           </div>
         </section>
       </div>
+
+      <el-dialog v-model="picking" title="选择智能体场景" width="min(640px, 94vw)">
+        <div class="skills">
+          <button v-for="s in scenes" :key="s.id ?? 'general'" type="button" data-test="skill" @click="choose(s)">
+            <b>{{ s.title }}</b>
+            <small>{{ s.description }}</small>
+            <em v-if="status.models.length">{{ sceneCost(s) }}</em>
+          </button>
+        </div>
+      </el-dialog>
+
+      <el-dialog v-model="usageVisible" title="消费记录" width="min(560px, 94vw)">
+        <div v-loading="usageLoading" class="usage" data-test="ai-usage">
+          <el-result v-if="usageError" icon="warning" :sub-title="usageError">
+            <template #extra><el-button @click="loadUsage()">重试</el-button></template>
+          </el-result>
+          <template v-else-if="usage">
+            <el-empty v-if="!usage.records.length" :image-size="80" description="暂无消费记录"/>
+            <div v-for="r in usage.records" :key="r.id" class="cm-row">
+              <div class="cm-main">
+                <span class="cm-title">{{ r.remark }}</span>
+                <span class="bc-muted">{{ shortTime(r.time) }}</span>
+              </div>
+              <span class="cm-plus minus">{{ r.points }}</span>
+            </div>
+            <el-pagination v-if="usage.total > USAGE_SIZE" class="cm-pager" layout="prev, pager, next"
+                           :current-page="usagePage" :page-size="USAGE_SIZE" :total="usage.total" @current-change="goUsage"/>
+          </template>
+        </div>
+      </el-dialog>
     </template>
   </StudioShell>
 </template>
@@ -77,11 +124,15 @@ import {aiApi} from '@/api/studioApi.js'
 import StudioShell from './StudioShell.vue'
 import {attempt, confirmAction, isValidId, shortTime, useAuthReload, useLoader} from './useStudio.js'
 
+const GENERAL = {id: null, title: '通用问答', description: '不限定场景，直接提出你的学习问题', modelId: null}
+const USAGE_SIZE = 8
 const route = useRoute()
 const router = useRouter()
 const status = ref(null)
 const chats = ref([])
 const chat = ref(null)
+const started = ref(false)
+const picking = ref(false)
 const skillId = ref(null)
 const modelId = ref(null)
 const input = ref('')
@@ -90,13 +141,31 @@ const sending = ref(false)
 const sendError = ref('')
 const scroller = ref()
 
+const scenes = computed(() => [...status.value.skills, GENERAL])
 const skill = computed(() => status.value?.skills.find(s => s.id === (chat.value ? chat.value.skillId : skillId.value)))
+const modelOf = (id) => status.value.models.find(m => m.id === id)
+const model = computed(() => modelOf(skill.value?.modelId || modelId.value))
+const cost = computed(() => model.value?.pointsCost || 0)
+const short = computed(() => status.value.ready && status.value.balance < cost.value)
+const costText = (n) => n ? `${n} 积分` : '免费'
+const rangeText = computed(() => {
+  const {minCost: a, maxCost: b} = status.value
+  return a === b ? `${a}` : `${a}~${b}`
+})
+const costRange = computed(() => {
+  if (!status.value.models.length) return '暂无可用模型'
+  return status.value.maxCost ? `每轮对话扣减 ${rangeText.value} 分` : '对话免费'
+})
+const sceneCost = (s) => s.modelId ? `每轮 ${costText(modelOf(s.modelId)?.pointsCost || 0)}`
+    : status.value.maxCost ? `每轮 ${rangeText.value} 积分` : '免费'
+
 const blocked = computed(() => {
   const s = status.value
   if (!s.configured) return 'AI 服务尚未配置，暂时无法发送消息'
   if (!s.ready) return '暂无可用的 AI 模型'
-  if (chat.value?.skillId && !skill.value) return '该技能已下线，请新建对话'
+  if (chat.value?.skillId && !skill.value) return '该场景已下线，请新建会话'
   if (s.usedToday >= s.dailyLimit) return '今天的对话额度已用完'
+  if (short.value) return `积分不足，本轮需要 ${cost.value} 积分`
   return ''
 })
 
@@ -126,9 +195,21 @@ const userStore = useAuthReload(() => {
 }, () => [route.params.id])
 
 const open = (id) => {
+  started.value = false
   skillId.value = null
   input.value = ''
   router.push(id ? `/ai-chat/${id}` : '/ai-chat')
+}
+const choose = (s) => {
+  picking.value = false
+  started.value = true
+  skillId.value = s.id
+  sendError.value = ''
+  if (chat.value) {
+    input.value = ''
+    apply(null)
+    router.push('/ai-chat')
+  }
 }
 const onEnter = (e) => {
   if (e.isComposing) return
@@ -143,11 +224,14 @@ const send = async () => {
   pending.value = content
   input.value = ''
   scrollDown()
+  const spent = cost.value
   try {
     const c = await aiApi.send({chatId: chat.value?.id ?? null, skillId: chat.value ? null : skillId.value,
       modelId: modelId.value, content})
     pending.value = ''
     status.value.usedToday++
+    status.value.balance -= spent
+    started.value = false
     apply(c)
     chats.value = [{id: c.id, title: c.title, lastTime: c.messages.at(-1)?.time}, ...chats.value.filter(x => x.id !== c.id)]
     if (route.name === 'aiChat' && route.params.id !== String(c.id)) router.replace(`/ai-chat/${c.id}`)
@@ -157,15 +241,30 @@ const send = async () => {
     sendError.value = e.message || '发送失败，请稍后重试'
   } finally {
     sending.value = false
+    aiApi.status().then(s => status.value = s).catch(() => {})
   }
 }
 const remove = async (c) => {
-  if (!await confirmAction(`确定删除对话「${c.title}」吗？`)) return
+  if (!await confirmAction(`确定删除会话「${c.title}」吗？`)) return
   if (await attempt(() => aiApi.remove(c.id))) {
     ElMessage.success('已删除')
     chats.value = chats.value.filter(x => x.id !== c.id)
     if (chat.value?.id === c.id) open()
   }
+}
+
+const usageVisible = ref(false)
+const usagePage = ref(1)
+const {data: usage, loading: usageLoading, error: usageError, load: loadUsage} = useLoader(() =>
+    aiApi.usage({page: usagePage.value, pageSize: USAGE_SIZE}))
+const openUsage = () => {
+  usagePage.value = 1
+  usageVisible.value = true
+  loadUsage()
+}
+const goUsage = (p) => {
+  usagePage.value = p
+  loadUsage({keep: true})
 }
 </script>
 
@@ -175,40 +274,78 @@ const remove = async (c) => {
 }
 
 .link {
-  color: #d96a0b;
+  color: #409eff;
   margin-left: 6px;
 }
 
 .layout {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
 }
 
-.side {
+.wallet {
   padding: 14px;
-  max-height: 640px;
-  overflow: auto;
+  border: 1px solid #dbe7f7;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #eef4fc, #fafcff);
+  box-shadow: 0 8px 20px rgba(64, 120, 200, .08);
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.wallet strong {
+  display: block;
+  margin: 6px 0 12px;
+  color: #111827;
+  font-size: 26px;
+}
+
+.wallet-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.usage-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #3b6fe0;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .new {
-  width: 100%;
-  margin-bottom: 12px;
+  flex-shrink: 0;
+  padding: 8px 14px;
+  border: 1px solid #a9c8f5;
+  border-radius: 10px;
+  background: #eaf2fe;
+  color: #3b82f6;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
-.empty {
-  text-align: center;
+.history {
+  max-height: 500px;
+  margin-top: 14px;
+  overflow: auto;
 }
 
 .item {
   display: flex;
   align-items: center;
-  padding: 4px 8px;
+  padding: 4px 10px;
   border-radius: 8px;
 }
 
 .item.active, .item:hover {
-  background: #fef2e8;
+  background: #fff;
 }
 
 .pick {
@@ -232,6 +369,50 @@ const remove = async (c) => {
 .pick small, .skills small {
   color: #8492a6;
   font-size: 12px;
+}
+
+.skills em {
+  color: #409eff;
+  font-size: 12px;
+  font-style: normal;
+}
+
+.model {
+  width: 220px;
+}
+
+.landing {
+  padding: 22vh 0 80px;
+  text-align: center;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid #f8d3b0;
+  border-radius: 14px;
+  background: #fdf3e9;
+  color: #c2570c;
+  font-weight: 700;
+}
+
+.landing h2 {
+  margin: 16px 0 12px;
+  font-size: 17px;
+  color: #111827;
+}
+
+.landing p {
+  margin: 0 0 18px;
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.usage {
+  min-height: 120px;
 }
 
 .main {
@@ -276,8 +457,8 @@ const remove = async (c) => {
 }
 
 .skills button:hover, .skills button.active {
-  border-color: #f07c16;
-  background: #fef2e8;
+  border-color: #409eff;
+  background: #ecf5ff;
 }
 
 .msg {
@@ -302,15 +483,27 @@ const remove = async (c) => {
 @media (max-width: 768px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
   }
 
-  .side {
-    max-height: 200px;
-    margin-bottom: 0;
+  .history {
+    max-height: 150px;
+  }
+
+  .no-chats {
+    --el-empty-padding: 0;
+  }
+
+  .no-chats :deep(.el-empty__image) {
+    display: none;
+  }
+
+  .landing {
+    padding: 40px 0;
   }
 
   .main {
-    height: 520px;
+    height: 560px;
   }
 }
 </style>

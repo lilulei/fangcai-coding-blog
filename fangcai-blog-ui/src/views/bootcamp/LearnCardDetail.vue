@@ -7,6 +7,11 @@
           <h1>{{ card.title }}</h1>
           <el-tag :type="card.learned ? 'success' : 'info'">{{ card.learned ? '已学完' : '未学完' }}</el-tag>
         </div>
+        <div class="bc-actions bc-muted card-meta">
+          <span>{{ card.category || '未归类' }}</span>
+          <span v-if="card.planDate">计划 {{ card.planDate }}</span>
+          <span v-if="card.estMinutes">预计 {{ card.estMinutes }} 分钟</span>
+        </div>
         <p v-if="card.summary" class="summary">{{ card.summary }}</p>
         <MarkdownView id="learn-card-preview" :content="card.content"/>
 
@@ -43,18 +48,23 @@ import bootcampApi from '@/api/bootcampApi.js'
 import BootcampShell from './BootcampShell.vue'
 import MarkdownView from './MarkdownView.vue'
 import InteractionPanel from '@/views/community/InteractionPanel.vue'
+import {useStudyTimer} from './useStudyTimer.js'
 import {isValidId, useLoader, useReload} from './useBootcamp.js'
 
 const route = useRoute()
 const saving = ref(false)
-const {data: card, loading, error, load} = useLoader(() => {
+const {data: card, loading, error, load} = useLoader(async () => {
   if (!isValidId(route.params.id)) throw new Error('知识卡片不存在或未发布')
-  return bootcampApi.cardDetail(route.params.id)
+  const detail = await bootcampApi.cardDetail(route.params.id)
+  if (userStore.isLogin()) bootcampApi.startCard(detail.id).catch(() => {})
+  return detail
 })
 const userStore = useReload(() => {
   window.scrollTo(0, 0)
   load()
 }, () => [route.params.id])
+
+useStudyTimer(() => userStore.isLogin() ? card.value?.bootcampId : null)
 
 const mark = async (learned) => {
   if (!userStore.isLogin()) return userStore.openLoginDialog()
@@ -72,6 +82,10 @@ const mark = async (learned) => {
 </script>
 
 <style scoped>
+.card-meta {
+  margin-bottom: 12px;
+}
+
 .wrap {
   max-width: 860px;
   margin: 0 auto;

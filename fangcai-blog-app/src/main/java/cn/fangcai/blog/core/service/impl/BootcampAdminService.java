@@ -142,7 +142,8 @@ public class BootcampAdminService {
             AnkiCard a = anki.get(c.getId());
             return new BootcampRes.AdminCard(c.getId(), c.getBootcampId(), titles.get(c.getBootcampId()),
                     c.getArticleId(), c.getTitle(), c.getSummary(), c.getContent(), c.getStatus(), c.getOrderNum(),
-                    a == null ? "" : a.getFront(), a == null ? "" : a.getBack(), c.getUpdateTime());
+                    a == null ? "" : a.getFront(), a == null ? "" : a.getBack(), c.getUpdateTime(),
+                    trim(c.getCategory()), c.getPlanDate(), c.getEstMinutes());
         }).toList();
         return new FcPageRes<BootcampRes.AdminCard>(req).total(page.getTotal()).records(records);
     }
@@ -157,6 +158,9 @@ public class BootcampAdminService {
         c.setTitle(trim(req.getTitle()));
         c.setSummary(trim(req.getSummary()));
         c.setContent(req.getContent());
+        c.setCategory(trim(req.getCategory()));
+        c.setPlanDate(req.getPlanDate());
+        c.setEstMinutes(req.getEstMinutes());
         c.setOrderNum(req.getOrderNum());
         c.setStatus(UNPUBLISHED);
         db.learnCardMapper.insert(c);
@@ -178,6 +182,9 @@ public class BootcampAdminService {
                 .set(LearnCard::getTitle, trim(req.getTitle()))
                 .set(LearnCard::getSummary, trim(req.getSummary()))
                 .set(LearnCard::getContent, req.getContent())
+                .set(LearnCard::getCategory, trim(req.getCategory()))
+                .set(LearnCard::getPlanDate, req.getPlanDate())
+                .set(LearnCard::getEstMinutes, req.getEstMinutes())
                 .set(LearnCard::getOrderNum, req.getOrderNum()));
         syncAnki(old.getId(), old.getBootcampId(), req);
         return old.getId();

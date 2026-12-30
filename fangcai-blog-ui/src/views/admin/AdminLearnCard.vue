@@ -22,7 +22,16 @@
         <el-table-column prop="id" label="ID" width="70"/>
         <el-table-column prop="title" label="标题" min-width="180"/>
         <el-table-column prop="bootcampTitle" label="所属训练营" min-width="180"/>
-        <el-table-column prop="summary" label="摘要" min-width="200" show-overflow-tooltip/>
+        <el-table-column prop="summary" label="摘要" min-width="160" show-overflow-tooltip/>
+        <el-table-column label="分类" width="110">
+          <template #default="{row}">{{ row.category || '未归类' }}</template>
+        </el-table-column>
+        <el-table-column label="计划日期" width="110">
+          <template #default="{row}">{{ row.planDate || '—' }}</template>
+        </el-table-column>
+        <el-table-column label="预计时长" width="90">
+          <template #default="{row}">{{ row.estMinutes ? `${row.estMinutes} 分钟` : '—' }}</template>
+        </el-table-column>
         <el-table-column label="Anki" width="80">
           <template #default="{row}">{{ row.ankiFront ? '已配置' : '—' }}</template>
         </el-table-column>
@@ -61,6 +70,17 @@
           </el-form-item>
           <el-form-item label="标题" prop="title"><el-input v-model="form.title" maxlength="128"/></el-form-item>
           <el-form-item label="摘要" prop="summary"><el-input v-model="form.summary" maxlength="300"/></el-form-item>
+          <el-form-item label="分类" prop="category">
+            <el-input v-model="form.category" maxlength="32" placeholder="选填，留空显示为“未归类”"/>
+          </el-form-item>
+          <el-form-item label="计划日期" prop="planDate">
+            <el-date-picker v-model="form.planDate" type="date" value-format="YYYY-MM-DD" placeholder="选填"/>
+            <span class="hint inline">当天出现在“今日卡片”中</span>
+          </el-form-item>
+          <el-form-item label="预计时长" prop="estMinutes">
+            <el-input-number v-model="form.estMinutes" :min="1" :max="600" :precision="0" :value-on-clear="null"/>
+            <span class="hint inline">分钟，选填</span>
+          </el-form-item>
           <el-form-item label="正文" prop="content">
             <el-input v-model="form.content" type="textarea" :rows="8" maxlength="20000" placeholder="支持 Markdown"/>
           </el-form-item>
@@ -104,7 +124,7 @@ const {query, data, loading, error, reload, search, formRef, visible, saving, fo
       query: {bootcampId: isValidId(initialId) ? Number(initialId) : null},
       blank: () => ({
         bootcampId: null, articleId: null, title: '', summary: '', content: '',
-        orderNum: 999, ankiFront: '', ankiBack: '',
+        category: '', planDate: null, estMinutes: null, orderNum: 999, ankiFront: '', ankiBack: '',
       }),
     })
 

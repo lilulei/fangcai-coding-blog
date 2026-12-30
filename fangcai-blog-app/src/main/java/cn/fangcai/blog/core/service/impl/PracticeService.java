@@ -67,6 +67,31 @@ public class PracticeService {
         return r == null ? null : toDetail(r);
     }
 
+    /** 当前用户所有进行中的试卷练习，用于列表上的“继续刷题” */
+    public List<PracticeRes.Active> activePapers(Integer userId) {
+        requireUser(userId);
+        List<PracticeRecord> records = recordMapper.selectList(Wrappers.<PracticeRecord>lambdaQuery()
+                .eq(PracticeRecord::getUserId, userId).eq(PracticeRecord::getMode, MODE_PAPER)
+                .eq(PracticeRecord::getStatus, IN_PROGRESS).isNotNull(PracticeRecord::getActiveKey)
+                .gt(PracticeRecord::getAnsweredCount, 0));
+        if (records.isEmpty()) {
+            return List.of();
+        }
+        Map<Integer, Set<Integer>> answered = answerMapper.selectList(Wrappers.<PracticeAnswer>lambdaQuery()
+                        .select(PracticeAnswer::getRecordId, PracticeAnswer::getQuestionId)
+                        .eq(PracticeAnswer::getUserId, userId)
+                        .in(PracticeAnswer::getRecordId, records.stream().map(PracticeRecord::getId).toList()))
+                .stream().collect(Collectors.groupingBy(PracticeAnswer::getRecordId,
+                        Collectors.mapping(PracticeAnswer::getQuestionId, Collectors.toSet())));
+        return records.stream().map(r -> new PracticeRes.Active(r.getPaperId(), r.getId(), r.getAnsweredCount(),
+                r.getTotalCount(), nextQuestion(parseIds(r.getQuestionIds()),
+                answered.getOrDefault(r.getId(), Set.of())))).toList();
+    }
+
+    static Integer nextQuestion(List<Integer> ids, Set<Integer> answered) {
+        return ids.stream().filter(id -> !answered.contains(id)).findFirst().orElse(null);
+    }
+
     // ---------- 每日一练 ----------
 
     /** 取得当天的每日一练，首次进入时生成。cateId 为空表示全部科目。 */

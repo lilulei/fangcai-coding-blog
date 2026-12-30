@@ -69,6 +69,7 @@
           </el-form-item>
           <el-form-item label="每日卡片数" prop="dailyCardCount">
             <el-input-number v-model="form.dailyCardCount" :min="1" :max="50" :value-on-clear="5"/>
+            <span class="hint inline">卡片设置了计划日期后按日期安排</span>
           </el-form-item>
           <el-form-item label="排序" prop="orderNum">
             <el-input-number v-model="form.orderNum" :min="0" :max="99999" :value-on-clear="999"/>

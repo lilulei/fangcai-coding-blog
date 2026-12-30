@@ -14,6 +14,7 @@
         </div>
         <div class="hero-side">
           <div class="nums">
+            <div><strong data-test="points-balance">{{ data.balance }}</strong><span>可用积分</span></div>
             <div><strong>{{ data.today }}</strong><span>今日获得</span></div>
             <div><strong>{{ data.checkinStreak }}</strong><span>连续签到（天）</span></div>
           </div>
@@ -47,7 +48,7 @@
             <span class="cm-title">{{ r.ruleName }}</span>
             <span class="bc-muted">{{ r.remark }} · {{ shortTime(r.time) }}</span>
           </div>
-          <span class="cm-plus">+{{ r.points }}</span>
+          <span :class="['cm-plus', {minus: r.points < 0}]">{{ r.points < 0 ? r.points : `+${r.points}` }}</span>
         </div>
       </section>
     </template>

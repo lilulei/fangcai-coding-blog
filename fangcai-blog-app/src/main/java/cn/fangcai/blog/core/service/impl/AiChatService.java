@@ -5,7 +5,9 @@ import cn.fangcai.blog.core.mapper.AiChatMapper;
 import cn.fangcai.blog.core.mapper.AiChatMessageMapper;
 import cn.fangcai.blog.core.model.entity.*;
 import cn.fangcai.blog.core.model.req.studio.StudioReq;
+import cn.fangcai.blog.core.model.res.community.CommunityRes;
 import cn.fangcai.blog.core.model.res.studio.StudioRes;
+import cn.fangcai.common.model.dto.FcPageRes;
 import cn.fangcai.blog.uitls.AiClient;
 import cn.fangcai.blog.uitls.PlainText;
 import cn.fangcai.common.model.exception.FcBusinessException;
@@ -39,6 +41,7 @@ public class AiChatService {
     private final AiConfigService config;
     private final AiClient client;
     private final TransactionTemplate tx;
+    private final PointsService points;
     private final Set<Integer> running = ConcurrentHashMap.newKeySet();
 
     public StudioRes.AiStatus status(Integer userId) {
@@ -46,9 +49,17 @@ public class AiChatService {
         List<StudioRes.Skill> skills = config.skills(config.prompts(AiConfigService.CHAT), models).values().stream()
                 .map(s -> new StudioRes.Skill(s.getId(), s.getName(), s.getDescription(), s.getPlaceholder(), s.getModelId()))
                 .toList();
-        return new StudioRes.AiStatus(client.configured(), client.configured() && !models.isEmpty(),
-                AiConfigService.options(models.values(), AiModel::getId, AiModel::getName), skills,
-                config.dailyLimit(), usedToday(requireUser(userId)));
+        List<StudioRes.ChatModel> options = models.values().stream()
+                .map(m -> new StudioRes.ChatModel(m.getId(), m.getName(), AiConfigService.cost(m))).toList();
+        IntSummaryStatistics costs = options.stream().mapToInt(StudioRes.ChatModel::pointsCost).summaryStatistics();
+        return new StudioRes.AiStatus(client.configured(), client.configured() && !models.isEmpty(), options, skills,
+                config.dailyLimit(), usedToday(requireUser(userId)), points.balance(userId),
+                options.isEmpty() ? 0 : costs.getMin(), options.isEmpty() ? 0 : costs.getMax());
+    }
+
+    public FcPageRes<CommunityRes.PointsItem> usage(
+            Integer userId, Integer page, Integer size) {
+        return points.records(userId, PointsService.AI_CHAT, page, size);
     }
 
     private long usedToday(Integer userId) {
@@ -116,6 +127,8 @@ public class AiChatService {
             modelId = chat.getModelId();
         }
         AiModel model = AiConfigService.pickModel(models, modelId);
+        int cost = AiConfigService.cost(model);
+        points.requireBalance(userId, cost);
 
         List<AiClient.Message> context = new ArrayList<>();
         context.add(new AiClient.Message("system", skill == null ? DEFAULT_SYSTEM : prompts.get(skill.getPromptId()).getContent()));
@@ -129,6 +142,9 @@ public class AiChatService {
         String reply = client.complete(model.getModelCode(), model.getTemperature(), model.getMaxTokens(), context);
 
         return tx.execute(s -> {
+            // 先锁用户行，再做其他读写
+            points.spend(userId, cost, UUID.randomUUID().toString(),
+                    (skill == null ? "通用问答" : skill.getName()) + " · " + model.getName());
             LocalDateTime now = now();
             Integer id;
             if (chat == null) {

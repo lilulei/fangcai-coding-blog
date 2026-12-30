@@ -124,7 +124,7 @@ const submit = async () => {
   })
 }
 const reopen = async () => {
-  const msg = doc.value.status === 1 ? '撤回后论文回到草稿，需要重新提交。确定撤回吗？' : '论文将回到草稿，本次批阅结果会保留供参考。确定修改吗？'
+  const msg = doc.value.status === 1 ? '撤回后论文回到编辑中，需要重新提交。确定撤回吗？' : '论文将回到编辑中，本次批阅结果会保留供参考。确定修改吗？'
   if (!await confirmAction(msg, '确定')) return
   await run(async () => {
     await attempt(() => thesisApi.reopen(doc.value.id))

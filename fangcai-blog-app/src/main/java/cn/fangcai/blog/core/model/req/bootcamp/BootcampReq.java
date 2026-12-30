@@ -55,6 +55,12 @@ public final class BootcampReq {
         @Min(value = 0, message = "顺序号不能为负数")
         @Max(value = 99999, message = "顺序号不能超过 99999")
         private Integer orderNum;
+        @Size(max = 32, message = "分类不能超过 32 字")
+        private String category;
+        private LocalDate planDate;
+        @Min(value = 1, message = "预计时长至少为 1 分钟")
+        @Max(value = 600, message = "预计时长不能超过 600 分钟")
+        private Integer estMinutes;
         /** 配套 Anki 卡片，正反面同时为空表示不配置 */
         @Size(max = 500, message = "Anki 问题不能超过 500 字")
         private String ankiFront;
@@ -86,5 +92,13 @@ public final class BootcampReq {
         @Min(value = 1, message = "复习评分无效")
         @Max(value = 4, message = "复习评分无效")
         private Integer rating;
+    }
+
+    @Data
+    public static class StudyTime {
+        @NotNull(message = "缺少学习时长")
+        @Min(value = 1, message = "学习时长无效")
+        @Max(value = 60, message = "单次上报不能超过 60 秒")
+        private Integer seconds;
     }
 }

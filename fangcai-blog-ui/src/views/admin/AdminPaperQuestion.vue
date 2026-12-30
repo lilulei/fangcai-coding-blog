@@ -50,6 +50,7 @@
         <div class="button-group">
 
           <el-button v-if="userCtx.hasAuthCode('question:edit')" icon="Calendar" @click="examVisible = true">考试日期</el-button>
+          <el-button v-if="userCtx.hasAuthCode('question:edit')" icon="CollectionTag" @click="openTypes">试卷类型</el-button>
           <el-button type="primary" icon="Plus" @click="editQuestion({})">新增题目</el-button>
         </div>
       </div>
@@ -135,6 +136,21 @@
   <question-edit ref="editQuestionSonRef"/>
   <ChoiceEditor ref="choiceEditorRef" @saved="refresh"/>
 
+  <el-dialog v-model="typeVisible" title="设置试卷类型" width="min(640px, 94vw)">
+    <el-empty v-if="!typeRows.length" description="暂无试卷"/>
+    <el-table v-else :data="typeRows" max-height="60vh" data-test="paper-types">
+      <el-table-column prop="cateName" label="科目" min-width="130"/>
+      <el-table-column prop="name" label="试卷" min-width="200"/>
+      <el-table-column label="类型" width="160">
+        <template #default="{row}">
+          <el-select :model-value="row.paperType || 1" :aria-label="`${row.name} 的类型`" @change="t => saveType(row, t)">
+            <el-option v-for="(name, k) in PAPER_TYPES" :key="k" :label="name" :value="Number(k)"/>
+          </el-select>
+        </template>
+      </el-table-column>
+    </el-table>
+  </el-dialog>
+
   <el-dialog v-model="examVisible" title="设置考试日期" width="min(480px, 94vw)">
     <el-empty v-if="!cateList.length" description="暂无题库分类"/>
     <el-form v-else label-width="150px">
@@ -157,13 +173,26 @@ import paperApi from "@/api/paperApi.js";
 import 'md-editor-v3/lib/style.css';
 import QuestionEdit from "@/components/vue/QuestionEdit.vue";
 import ChoiceEditor from "@/views/practice/ChoiceEditor.vue";
-import {isChoice, TYPE_NAMES} from "@/views/practice/usePractice.js";
+import {isChoice, PAPER_TYPES, TYPE_NAMES} from "@/views/practice/usePractice.js";
 import {practiceAdminApi} from "@/api/practiceApi.js";
 import {userContextStore} from "@/stores/UserContextStore.js";
 
 const userCtx = userContextStore();
 const choiceEditorRef = ref(null);
 const examVisible = ref(false);
+
+const typeVisible = ref(false);
+const typeRows = ref([]);
+const openTypes = async () => {
+  const groups = await practiceAdminApi.allPapers();
+  typeRows.value = groups.flatMap(g => g.paperList.map(p => ({...p, cateName: g.cateName})));
+  typeVisible.value = true;
+}
+const saveType = async (row, type) => {
+  await practiceAdminApi.savePaperType(row.id, type);
+  row.paperType = type;
+  ElMessage.success('试卷类型已保存');
+}
 
 const saveExamDate = async (cate, date) => {
   await practiceAdminApi.saveExamDate(cate.id, date || null);

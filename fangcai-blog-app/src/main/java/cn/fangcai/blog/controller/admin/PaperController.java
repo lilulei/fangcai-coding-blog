@@ -64,6 +64,15 @@ public class PaperController {
     }
 
 
+    @Operation(summary = "设置试卷类型")
+    @PutMapping("/{id}/type")
+    @FcCheckAuth(values = {"question:edit"})
+    public FcResult<Boolean> savePaperType(@PathVariable Integer id, @RequestBody @Validated PracticeReq.PaperType req) {
+        practiceAdminService.savePaperType(id, req.getPaperType());
+        return FcResult.SUCCESS(true);
+    }
+
+
     @Operation(summary = "获取所有的题库-允许cateId为空")
     @GetMapping("/list/all")
     @FcCheckAuth(values = {"paper:query"})

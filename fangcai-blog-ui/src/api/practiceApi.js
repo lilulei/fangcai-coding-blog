@@ -7,6 +7,8 @@ const base = '/practice'
 export const practiceAdminApi = {
     question: (id) => axiosInst.get(`/paper/question/${id}`),
     saveChoice: (req) => axiosInst.put('/paper/question/choice', req),
+    allPapers: () => axiosInst.get('/paper/list/all'),
+    savePaperType: (paperId, paperType) => axiosInst.put(`/paper/${paperId}/type`, {paperType}),
     saveExamDate: (cateId, examDate) => axiosInst.put(`/paper/cate/${cateId}/exam-date`, {examDate}),
 }
 
@@ -17,6 +19,7 @@ export default {
     question: (id) => axiosInst.get(`/paper/public/question/${id}`, {}, quiet),
 
     current: (paperId) => axiosInst.get(`${base}/paper/${paperId}/current`, {}, quiet),
+    activePapers: () => axiosInst.get(`${base}/papers/active`, {}, quiet),
     daily: (cateId) => axiosInst.post(`${base}/daily`, {}, {...quiet, params: {cateId}}),
     answer: (req) => axiosInst.post(`${base}/answer`, req),
     stats: (cateId) => axiosInst.get(`${base}/stats`, {cateId}, quiet),

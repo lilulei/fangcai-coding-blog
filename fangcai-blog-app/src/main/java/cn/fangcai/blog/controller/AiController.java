@@ -1,6 +1,7 @@
 package cn.fangcai.blog.controller;
 
 import cn.fangcai.blog.core.model.req.studio.StudioReq;
+import cn.fangcai.blog.core.model.res.community.CommunityRes;
 import cn.fangcai.blog.core.model.res.studio.StudioRes;
 import cn.fangcai.blog.core.service.impl.*;
 import cn.fangcai.common.model.dto.FcPageRes;
@@ -33,6 +34,13 @@ public class AiController {
     @GetMapping("/status")
     public FcResult<StudioRes.AiStatus> chatsStatus() {
         return FcResult.SUCCESS(chats.status(me()));
+    }
+
+    @Operation(summary = "我的 AI 积分消费记录")
+    @GetMapping("/usage")
+    public FcResult<FcPageRes<CommunityRes.PointsItem>> usage(
+            @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer pageSize) {
+        return FcResult.SUCCESS(chats.usage(me(), page, pageSize));
     }
 
     @Operation(summary = "我的对话")

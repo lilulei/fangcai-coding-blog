@@ -94,6 +94,14 @@ public class PracticeAdminService {
                 .eq(PaperCate::getId, cateId).set(PaperCate::getExamDate, examDate));
     }
 
+    public void savePaperType(Integer paperId, Integer paperType) {
+        if (paperMapper.selectById(paperId) == null) {
+            throw badRequest("试卷不存在");
+        }
+        paperMapper.update(null, Wrappers.<Paper>lambdaUpdate()
+                .eq(Paper::getId, paperId).set(Paper::getPaperType, paperType));
+    }
+
     private Question requireQuestion(Integer id) {
         Question q = questionMapper.selectById(id);
         if (q == null) {

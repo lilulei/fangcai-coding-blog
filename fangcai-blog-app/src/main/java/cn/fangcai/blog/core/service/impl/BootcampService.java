@@ -96,21 +96,31 @@ public class BootcampService {
         }
         Map<Integer, LocalDateTime> learned = db.learnedMap(userId, List.of(bootcampId));
         Set<Integer> articleIds = articleIds(bootcamp);
+        Set<Integer> started = startedCards(userId, bootcampId);
         return db.publishedCards(bootcampId, keyword).stream()
-                .map(c -> toCard(c, learned, articleIds))
+                .map(c -> toCard(c, learned, started, articleIds))
                 .filter(c -> "all".equals(f) || c.learned() == "learned".equals(f))
                 .toList();
     }
 
-    /** 今日卡片 = 今天已学完的卡片 + 按顺序补足的未学卡片 */
     public List<BootcampRes.Card> todayCards(Integer bootcampId, Integer userId) {
         Bootcamp bootcamp = db.requirePublished(bootcampId);
         Map<Integer, LocalDateTime> learned = db.learnedMap(userId, List.of(bootcampId));
+        Set<Integer> started = startedCards(userId, bootcampId);
         Set<Integer> articleIds = articleIds(bootcamp);
-        LocalDate today = today();
-        List<LearnCard> all = db.publishedCards(bootcampId, null);
+        return pickToday(db.publishedCards(bootcampId, null), learned, today(), bootcamp.getDailyCardCount())
+                .stream().map(c -> toCard(c, learned, started, articleIds)).toList();
+    }
+
+    /**
+     * 训练营按日期排期时，今日卡片就是排在今天的卡片；
+     * 没有排期时，为今天已学完的卡片加上按顺序补足的未学卡片。
+     */
+    static List<LearnCard> pickToday(List<LearnCard> all, Map<Integer, LocalDateTime> learned, LocalDate today, int limit) {
+        if (all.stream().anyMatch(c -> c.getPlanDate() != null)) {
+            return all.stream().filter(c -> today.equals(c.getPlanDate())).toList();
+        }
         List<LearnCard> picked = new ArrayList<>(all.stream().filter(c -> isOn(learned.get(c.getId()), today)).toList());
-        int limit = bootcamp.getDailyCardCount();
         for (LearnCard c : all) {
             if (picked.size() >= limit) {
                 break;
@@ -119,7 +129,7 @@ public class BootcampService {
                 picked.add(c);
             }
         }
-        return picked.stream().map(c -> toCard(c, learned, articleIds)).toList();
+        return picked;
     }
 
     public BootcampRes.CardDetail cardDetail(Integer cardId, Integer userId) {
@@ -141,7 +151,8 @@ public class BootcampService {
         return new BootcampRes.CardDetail(card.getId(), bootcamp.getId(), bootcamp.getTitle(),
                 article == null ? null : article.id(), article == null ? null : article.title(),
                 card.getTitle(), card.getSummary(), card.getContent(),
-                learned.containsKey(cardId), learned.get(cardId), prev, next);
+                learned.containsKey(cardId), learned.get(cardId), prev, next,
+                trim(card.getCategory()), card.getPlanDate(), card.getEstMinutes());
     }
 
     public BootcampRes.Tutorial tutorial(Integer bootcampId) {
@@ -158,6 +169,33 @@ public class BootcampService {
     public void join(Integer bootcampId, Integer userId) {
         db.requirePublished(bootcampId);
         db.bootcampUserMapper.touch(requireUser(userId), bootcampId, now());
+    }
+
+    /** 打开卡片即进入“学习中”，并自动加入训练营 */
+    @Transactional
+    public void startCard(Integer cardId, Integer userId) {
+        requireUser(userId);
+        LearnCard card = db.requirePublishedCard(cardId);
+        db.bootcampUserMapper.touch(userId, card.getBootcampId(), now());
+        db.learnRecordMapper.start(userId, card.getBootcampId(), cardId);
+    }
+
+    /** 累计学习时长，只对已加入的学员生效 */
+    public void addStudyTime(Integer bootcampId, Integer userId, int seconds) {
+        requireUser(userId);
+        db.requirePublished(bootcampId);
+        db.bootcampUserMapper.addStudyTime(userId, bootcampId, Math.min(60, Math.max(0, seconds)), now());
+    }
+
+    private Set<Integer> startedCards(Integer userId, Integer bootcampId) {
+        if (userId == null) {
+            return Set.of();
+        }
+        return db.learnRecordMapper.selectList(Wrappers.<LearnRecord>lambdaQuery()
+                        .select(LearnRecord::getLearnCardId)
+                        .eq(LearnRecord::getUserId, userId).eq(LearnRecord::getBootcampId, bootcampId)
+                        .eq(LearnRecord::getLearned, 0))
+                .stream().map(LearnRecord::getLearnCardId).collect(Collectors.toSet());
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -182,7 +220,10 @@ public class BootcampService {
         int done = (int) cards.stream().filter(c -> learned.containsKey(c.getId())).count();
         int doneToday = (int) cards.stream().filter(c -> isOn(learned.get(c.getId()), today)).count();
         int percent = total == 0 ? 0 : Math.round(done * 100f / total);
-        return new BootcampRes.LearnStats(total, done, total - done, doneToday, percent);
+        BootcampUser member = db.bootcampUserMapper.selectOne(Wrappers.<BootcampUser>lambdaQuery()
+                .eq(BootcampUser::getUserId, userId).eq(BootcampUser::getBootcampId, bootcampId));
+        int seconds = member == null || member.getStudySeconds() == null ? 0 : member.getStudySeconds();
+        return new BootcampRes.LearnStats(total, done, total - done, doneToday, percent, seconds);
     }
 
     // ---------- 打卡 ----------
@@ -358,7 +399,13 @@ public class BootcampService {
                 reviewed++;
             }
         }
-        return new BootcampRes.AnkiStats(cards.size(), fresh, due, learning, mastered, reviewed);
+        int studied = learning + mastered;
+        return new BootcampRes.AnkiStats(cards.size(), fresh, due, learning, mastered, reviewed, studied,
+                percentOf(mastered, studied), percentOf(studied, cards.size()));
+    }
+
+    private static int percentOf(int part, int whole) {
+        return whole == 0 ? 0 : Math.round(part * 100f / whole);
     }
 
     private static AnkiScheduler.State state(AnkiProgress p) {
@@ -386,10 +433,12 @@ public class BootcampService {
         return db.publicArticles(bootcamp).stream().map(BootcampRes.Option::id).collect(Collectors.toSet());
     }
 
-    private static BootcampRes.Card toCard(LearnCard c, Map<Integer, LocalDateTime> learned, Set<Integer> articleIds) {
+    private static BootcampRes.Card toCard(LearnCard c, Map<Integer, LocalDateTime> learned, Set<Integer> started,
+                                        Set<Integer> articleIds) {
         Integer articleId = c.getArticleId() != null && articleIds.contains(c.getArticleId()) ? c.getArticleId() : null;
         return new BootcampRes.Card(c.getId(), c.getBootcampId(), articleId, c.getTitle(), c.getSummary(),
-                learned.containsKey(c.getId()));
+                learned.containsKey(c.getId()), started.contains(c.getId()), trim(c.getCategory()),
+                c.getPlanDate(), c.getEstMinutes());
     }
 
     private static BootcampRes.Option option(LearnCard c) {

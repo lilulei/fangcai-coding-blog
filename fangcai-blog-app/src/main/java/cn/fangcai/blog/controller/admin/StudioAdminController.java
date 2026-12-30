@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.*;
 public class StudioAdminController {
 
     private final ThesisService theses;
+    private final ThesisColumnService columns;
     private final AiConfigService config;
     private final AiGradingService gradings;
 
@@ -35,6 +36,21 @@ public class StudioAdminController {
     @FcCheckAuth(values = {"thesis:page"})
     public FcResult<FcPageRes<StudioRes.AdminThesis>> thesesAdminPage(@RequestBody @Validated StudioReq.AdminPage req) {
         return FcResult.SUCCESS(theses.adminPage(req));
+    }
+
+    @Operation(summary = "论文专栏设置")
+    @GetMapping("/thesis/column")
+    @FcCheckAuth(values = {"thesis:review"})
+    public FcResult<StudioRes.ColumnSetting> columnSetting() {
+        return FcResult.SUCCESS(columns.setting());
+    }
+
+    @Operation(summary = "设置论文专栏")
+    @PutMapping("/thesis/column")
+    @FcCheckAuth(values = {"thesis:review"})
+    public FcResult<Boolean> saveColumn(@RequestBody StudioReq.ColumnSave req) {
+        columns.save(req.getCourseId(), me());
+        return FcResult.SUCCESS(true);
     }
 
     @Operation(summary = "查看已提交的论文")

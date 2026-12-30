@@ -1,8 +1,8 @@
 <template>
   <BasePage :showRightSidebar="false">
     <template #main-content>
-      <div :class="['bc-page cm-wrap', {wide}]" v-loading="loading">
-        <nav class="cm-nav" aria-label="学习工具导航">
+      <div :class="['bc-page cm-wrap', {wide, 'ua-theme': plain}]" v-loading="loading">
+        <nav v-if="!plain" class="cm-nav" aria-label="学习工具导航">
           <router-link v-for="item in links" :key="item.path" :to="item.path" :class="{active: active === item.path}">
             <el-icon><component :is="item.icon"/></el-icon>
             {{ item.title }}
@@ -28,8 +28,9 @@ import {useRoute} from 'vue-router'
 import '@/views/bootcamp/bootcamp.css'
 import '@/views/community/community.css'
 import './studio.css'
+import '@/components/css/ui-align.css'
 
-defineProps({loading: Boolean, error: String, wide: Boolean, back: String})
+defineProps({loading: Boolean, error: String, wide: Boolean, plain: Boolean, back: String})
 defineEmits(['retry'])
 
 const links = [

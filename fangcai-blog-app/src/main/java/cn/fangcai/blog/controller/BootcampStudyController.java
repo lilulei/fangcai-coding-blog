@@ -40,6 +40,20 @@ public class BootcampStudyController {
         return FcResult.SUCCESS(learned);
     }
 
+    @Operation(summary = "开始学习卡片")
+    @PostMapping("/card/{cardId}/start")
+    public FcResult<Boolean> startCard(@PathVariable Integer cardId) {
+        bootcampService.startCard(cardId, me());
+        return FcResult.SUCCESS(true);
+    }
+
+    @Operation(summary = "上报学习时长")
+    @PostMapping("/{id}/study-time")
+    public FcResult<Boolean> addStudyTime(@PathVariable Integer id, @RequestBody @Validated BootcampReq.StudyTime req) {
+        bootcampService.addStudyTime(id, me(), req.getSeconds());
+        return FcResult.SUCCESS(true);
+    }
+
     @Operation(summary = "学习统计")
     @GetMapping("/{id}/learn-stats")
     public FcResult<BootcampRes.LearnStats> learnStats(@PathVariable Integer id) {

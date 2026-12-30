@@ -29,4 +29,10 @@ public class BootcampUser extends BaseEntity {
 
     /** 最近学习时间 */
     private LocalDateTime lastActiveTime;
+
+    /** 累计学习时长（秒） */
+    private Integer studySeconds;
+
+    /** 最近一次上报学习时长的时间 */
+    private LocalDateTime studyTickTime;
 }

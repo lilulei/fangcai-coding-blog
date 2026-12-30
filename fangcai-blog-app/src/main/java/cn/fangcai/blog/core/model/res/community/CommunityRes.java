@@ -49,7 +49,7 @@ public final class CommunityRes {
     }
 
     public record Points(int total, int today, int level, String levelName, Integer nextLevelPoints,
-                         int checkinStreak, boolean checkedIn, List<PointsRule> rules, List<PointsItem> recent) {
+                         int checkinStreak, boolean checkedIn, List<PointsRule> rules, List<PointsItem> recent, int balance) {
     }
 
     public record PointsItem(Integer id, String ruleCode, String ruleName, int points, String remark,

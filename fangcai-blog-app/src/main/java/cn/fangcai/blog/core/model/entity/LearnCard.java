@@ -7,6 +7,8 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.time.LocalDate;
+
 /**
  * 知识卡片
  */
@@ -33,6 +35,15 @@ public class LearnCard extends BaseEntityWithDel {
 
     /** 正文 markdown */
     private String content;
+
+    /** 卡片分类，为空表示未归类 */
+    private String category;
+
+    /** 计划学习日期 */
+    private LocalDate planDate;
+
+    /** 预计学习时长（分钟） */
+    private Integer estMinutes;
 
     /** 状态：0-未发布，1-已发布 */
     private Integer status;

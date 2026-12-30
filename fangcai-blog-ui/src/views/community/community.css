@@ -99,6 +99,10 @@
     margin-top: 16px;
 }
 
+.cm-plus.minus {
+    color: #f56c6c;
+}
+
 .cm-plus {
     color: #f07c16;
     font-weight: 700;

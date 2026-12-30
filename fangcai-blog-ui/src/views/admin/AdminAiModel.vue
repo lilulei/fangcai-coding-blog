@@ -24,11 +24,12 @@
       </el-card>
 
       <AdminCrudTable :api="api" code="aiModel" label="模型" :rules="rules" delete-hint="被技能指定的模型不能删除。"
-                      :blank="() => ({modelCode: '', temperature: 0.7, maxTokens: 1024})">
+                      :blank="() => ({modelCode: '', temperature: 0.7, maxTokens: 1024, pointsCost: 1})">
         <template #columns>
           <el-table-column prop="modelCode" label="模型标识" min-width="160"/>
           <el-table-column prop="temperature" label="温度" width="80"/>
           <el-table-column prop="maxTokens" label="最大输出" width="100"/>
+          <el-table-column prop="pointsCost" label="每轮积分" width="90"/>
           <el-table-column label="说明" min-width="200" show-overflow-tooltip>
             <template #default="{row}">{{ row.description || '—' }}</template>
           </el-table-column>
@@ -44,6 +45,10 @@
           <el-form-item label="最大输出" prop="maxTokens">
             <el-input-number v-model="form.maxTokens" :min="64" :max="8192" :step="128" :precision="0" :value-on-clear="1024"/>
             <span class="hint inline">token</span>
+          </el-form-item>
+          <el-form-item label="每轮积分" prop="pointsCost">
+            <el-input-number v-model="form.pointsCost" :min="0" :max="1000" :precision="0" :value-on-clear="1"/>
+            <span class="hint inline">成功回复后扣减，0 为免费</span>
           </el-form-item>
         </template>
       </AdminCrudTable>

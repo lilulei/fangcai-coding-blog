@@ -38,6 +38,8 @@ export default {
 
     join: (id) => axiosInst.post(`${study}/${id}/join`),
     markLearned: (cardId, learned) => axiosInst.put(`${study}/card/${cardId}/learned/${learned}`),
+    startCard: (cardId) => axiosInst.post(`${study}/card/${cardId}/start`, {}, quiet),
+    studyTime: (id, seconds) => axiosInst.post(`${study}/${id}/study-time`, {seconds}, quiet),
     learnStats: (id) => axiosInst.get(`${study}/${id}/learn-stats`, {}, quiet),
     punchStats: (id) => axiosInst.get(`${study}/${id}/punch-stats`, {}, quiet),
     punch: (id, note) => axiosInst.post(`${study}/${id}/punch`, {note}),

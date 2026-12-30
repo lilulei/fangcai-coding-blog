@@ -38,6 +38,14 @@ export const adminCategoryApi = {
 /** 媒体地址由后端返回站内路径，直连后端时补上后端地址 */
 export const mediaUrl = (url) => (import.meta.env.VITE_API_URL || '') + url
 
+/** 给列表项补上评论数；失败时不影响列表展示 */
+export async function fillCommentCounts(kind, list) {
+    const ids = list.map(i => i.id).filter(Boolean).slice(0, 50)
+    if (!ids.length) return
+    const counts = await axiosInst.get(`${base}/public/comment-counts/${kind}`, {ids: ids.join(',')}, quiet).catch(() => ({}))
+    list.forEach(i => i.commentCount = counts?.[i.id] || 0)
+}
+
 export default {
     interaction: (type, id, params) => axiosInst.get(`${base}/public/interaction/${type}/${id}`, params, quiet),
     addComment: (req) => axiosInst.post(`${base}/comments`, req),

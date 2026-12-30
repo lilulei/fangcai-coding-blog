@@ -25,23 +25,33 @@ public final class BootcampRes {
                            boolean joined, int learnedCount, LocalDateTime lastActiveTime) {
     }
 
+    /**
+     * @param started  已开始学习但尚未学完
+     * @param category 为空表示未归类
+     */
     public record Card(Integer id, Integer bootcampId, Integer articleId, String title, String summary,
-                       boolean learned) {
+                       boolean learned, boolean started, String category, LocalDate planDate, Integer estMinutes) {
     }
 
     public record CardDetail(Integer id, Integer bootcampId, String bootcampTitle, Integer articleId,
                              String articleTitle, String title, String summary, String content,
-                             boolean learned, LocalDateTime learnedTime, Option prev, Option next) {
+                             boolean learned, LocalDateTime learnedTime, Option prev, Option next, String category, LocalDate planDate,
+                             Integer estMinutes) {
     }
 
     public record Tutorial(Integer bootcampId, String bootcampTitle, String courseTitle, List<Option> articles) {
     }
 
-    public record LearnStats(int total, int learned, int unlearned, int learnedToday, int percent) {
+    public record LearnStats(int total, int learned, int unlearned, int learnedToday, int percent, int studySeconds) {
     }
 
+    /**
+     * @param learnedCount  至少复习过一次的卡片数
+     * @param masteryRate   已掌握 / 已学习，百分比
+     * @param progressRate  已学习 / 总数，百分比
+     */
     public record AnkiStats(int total, int newCount, int dueCount, int learningCount, int masteredCount,
-                            int reviewedToday) {
+                            int reviewedToday, int learnedCount, int masteryRate, int progressRate) {
     }
 
     public record PunchItem(LocalDate punchDate, String note) {
@@ -71,6 +81,7 @@ public final class BootcampRes {
 
     public record AdminCard(Integer id, Integer bootcampId, String bootcampTitle, Integer articleId, String title,
                             String summary, String content, Integer status, Integer orderNum,
-                            String ankiFront, String ankiBack, LocalDateTime updateTime) {
+                            String ankiFront, String ankiBack, LocalDateTime updateTime,
+                            String category, LocalDate planDate, Integer estMinutes) {
     }
 }

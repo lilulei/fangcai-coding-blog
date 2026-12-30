@@ -20,7 +20,7 @@
           <span class="bc-muted">{{ r.remark }}</span>
           <span class="bc-muted">{{ r.time }}</span>
         </div>
-        <span class="cm-plus amount">+{{ r.points }}</span>
+        <span :class="['cm-plus amount', {minus: r.points < 0}]">{{ r.points < 0 ? r.points : `+${r.points}` }}</span>
       </div>
       <el-pagination v-if="data.total > PAGE_SIZE" class="cm-pager" layout="prev, pager, next"
                      :current-page="page" :page-size="PAGE_SIZE" :total="data.total" @current-change="go"/>

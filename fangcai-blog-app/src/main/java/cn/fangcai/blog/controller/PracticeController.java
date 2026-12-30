@@ -12,6 +12,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 /**
  * 个人刷题接口，需要登录。所有读写都限定在当前登录用户。
  */
@@ -31,6 +33,12 @@ public class PracticeController {
     @GetMapping("/paper/{paperId}/current")
     public FcResult<PracticeRes.Detail> current(@PathVariable Integer paperId) {
         return FcResult.SUCCESS(practiceService.currentPaperRecord(paperId, me()));
+    }
+
+    @Operation(summary = "所有进行中的试卷练习")
+    @GetMapping("/papers/active")
+    public FcResult<List<PracticeRes.Active>> activePapers() {
+        return FcResult.SUCCESS(practiceService.activePapers(me()));
     }
 
     @Operation(summary = "获取或生成今天的每日一练")

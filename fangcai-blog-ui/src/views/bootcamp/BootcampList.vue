@@ -37,7 +37,22 @@ import bootcampApi from '@/api/bootcampApi.js'
 import BootcampShell from './BootcampShell.vue'
 import {countdownText, percent, useLoader, useReload} from './useBootcamp.js'
 
-const {data, loading, error, load} = useLoader(() => bootcampApi.list())
+import {useRoute, useRouter} from 'vue-router'
+
+const route = useRoute()
+const router = useRouter()
+const {data, loading, error, load} = useLoader(async () => {
+  const list = await bootcampApi.list()
+  // 从导航进入时直接回到最近学习的训练营
+  if (route.query.resume) {
+    const recent = list.filter(c => c.joined).sort((a, b) => b.lastActiveTime.localeCompare(a.lastActiveTime))[0]
+    if (recent) {
+      router.replace(`/bootcamp/${recent.id}`)
+      return []
+    }
+  }
+  return list
+})
 useReload(load)
 </script>
 

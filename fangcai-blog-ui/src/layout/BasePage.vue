@@ -16,13 +16,13 @@
           :ellipsis="false"
           @select="selectNavigate"
           class="main-nav"
-          style="padding-left: 20px; --el-menu-active-color: #ff8721;"
+          style="--el-menu-active-color: #ff8721;"
       >
         <el-menu-item v-for="item in navItems" :key="item.path" :index="item.path">{{ item.title }}</el-menu-item>
       </el-menu>
 
       <!-- 导航栏（手机端） -->
-      <el-dropdown v-else class="mobile-nav">
+      <el-dropdown v-else class="mobile-nav" trigger="click">
         <el-button text class="mobile-nav-button">
           导航
         </el-button>
@@ -37,7 +37,7 @@
 
       <!-- 中央 副标题 -->
       <div class="header-center">
-        <p class="header-subtitle">From Zero To Hero！积跬步以至千里！</p>
+        <p class="header-subtitle">From Zero To Hero！</p>
       </div>
 
       <!-- 右侧 用户信息 -->
@@ -338,8 +338,8 @@ const showLoginDialog = computed({
 const loggingIn = ref(false);
 const devWxLoginEnabled = ref(false);
 
-// 判断是否为手机端
-const {isMobile} = useMobile();
+// 七项导航在较窄的桌面窗口放不下，提前切换为下拉菜单
+const {isMobile} = useMobile(1080);
 
 
 const loginForm = reactive({
@@ -526,7 +526,7 @@ const loginByName = () => doLogin(() => userApi.loginByName({
 
 // 导航栏选择逻辑
 const selectNavigate = (key) => {
-  router.push(key);
+  router.push(navItems.find(i => i.path === key)?.to || key);
 };
 
 
@@ -605,14 +605,22 @@ const handleKeydown = (event) => {
   padding: 0 14px;
 }
 
-/* 导航增加到五项后，给副标题留出的空间相应调整 */
+.main-nav {
+  padding-left: 20px;
+}
+
+.header-right {
+  flex-shrink: 0;
+}
+
 .header-center {
   min-width: 0;
   padding-left: 32px;
   overflow: hidden;
+  text-align: center;
 }
 
-@media (max-width: 1320px) {
+@media (max-width: 1280px) {
   .header-center {
     visibility: hidden;
     padding-left: 0;
@@ -662,9 +670,13 @@ const handleKeydown = (event) => {
   }
 }
 
-@media (min-width: 769px) and (max-width: 960px) {
+@media (min-width: 769px) and (max-width: 1200px) {
+  .main-nav {
+    padding-left: 10px;
+  }
+
   .main-nav .el-menu-item {
-    padding: 0 8px;
+    padding: 0 10px;
   }
 
   .right-item {

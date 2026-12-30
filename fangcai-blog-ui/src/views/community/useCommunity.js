@@ -9,7 +9,7 @@ export const COMMENT_STATUS = {0: ['待审核', 'warning'], 1: ['已公开', 'su
 export const MESSAGE_TYPES = {1: '系统通知', 2: '评论回复'}
 export const POINT_RULES = {
     checkin: '每日签到', punch: '训练营打卡', learn_card: '学完知识卡片',
-    daily_practice: '完成每日一练', comment: '发表评论',
+    daily_practice: '完成每日一练', comment: '发表评论', ai_chat: 'AI 对话',
 }
 
 export const confirmAction = (message, okText = '删除') =>

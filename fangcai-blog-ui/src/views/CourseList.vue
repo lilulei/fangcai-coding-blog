@@ -5,18 +5,14 @@
            infinite-scroll-distance="1">
         <el-row :gutter="20">
           <el-col v-for="course in courses" :key="course.id" class="home-el-col">
-            <el-card class="list-card" shadow="hover" @click="viewCourse(course.id)" :body-style="{ padding: '20px', display: 'flex' }">
-              <img :src="course.picture" class="item-img"   alt=""/>
+            <el-card class="list-card" shadow="hover" @click="viewCourse(course.id)" :body-style="{ padding: '18px 20px', display: 'flex', alignItems: 'center', width: '100%' }">
+              <img v-if="course.picture && !course.coverFailed" :src="course.picture" class="item-img" alt=""
+                   @error="course.coverFailed = true"/>
+              <span v-else class="item-img item-cover" aria-hidden="true"><el-icon :size="32"><Reading/></el-icon></span>
               <div class="item-content">
                 <h3 class="item-title">{{ course.title }}</h3>
                 <p class="item-summary">{{ course.summary }}</p>
-                <div class="item-meta">
-                  发布于 {{ course.createTime }}
-                  <el-icon>
-                    <View/>
-                  </el-icon>
-                  {{ course.readCt }}
-                </div>
+                <ListMeta :time="course.createTime" :views="course.readCt" :comments="course.commentCount"/>
               </div>
             </el-card>
           </el-col>
@@ -29,6 +25,8 @@
   </BasePage>
 </template>
 <script setup>
+import ListMeta from "@/components/vue/ListMeta.vue";
+import {fillCommentCounts} from "@/api/communityApi.js";
 
 import {useRouter} from "vue-router";
 import {onMounted, ref} from "vue";
@@ -77,6 +75,7 @@ async function loadMoreCourses() {
     noMore.value = true;
     if (pagePublicCourse && pagePublicCourse.records.length > 0) {
       // 将新加载的文章添加到文章列表中
+      await fillCommentCounts('courses', pagePublicCourse.records);
       courses.value.push(...pagePublicCourse.records);
       currentPage.value += 1;
       noMore.value = pagePublicCourse.total <= currentPage.value * pageSize;
