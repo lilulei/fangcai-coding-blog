@@ -17,7 +17,7 @@
                  data-test="media-input" @change="upload"/>
         </template>
       </div>
-      <p class="hint">支持 PNG、JPG、GIF、WebP 图片、PDF、MP4 和 WebM。图片和 PDF 不超过 5MB，视频不超过 20MB。引用数量来自文章和试题的保存记录。</p>
+      <p class="hint">支持 PNG、JPG、GIF、WebP 图片、PDF、MP4 和 WebM。{{ limitHint }}引用数量来自文章和试题的保存记录。</p>
 
       <el-alert v-if="error" type="error" :closable="false" class="gap">
         <template #title>{{ error }} <el-button link type="primary" @click="reload">重试</el-button></template>
@@ -84,13 +84,14 @@ import {onMounted, reactive, ref} from 'vue'
 import {ElMessage, ElMessageBox} from 'element-plus'
 import useClipboard from 'vue-clipboard3'
 import {adminMediaApi, mediaUrl} from '@/api/communityApi.js'
+import {limitLabel, loadMediaLimits, overLimitMessage} from '@/components/vue/mediaLimits.js'
 import {userContextStore} from '@/stores/UserContextStore.js'
 import {useLoader} from '@/views/bootcamp/useBootcamp.js'
 import {attempt} from '@/views/community/useCommunity.js'
 
-const MAX_SIZE = 5 * 1024 * 1024
-const MAX_VIDEO = 20 * 1024 * 1024
 const can = userContextStore().hasAuthCode
+const limits = ref(null)
+const limitHint = ref('')
 const {toClipboard} = useClipboard()
 const picker = ref()
 const uploading = ref(false)
@@ -104,7 +105,15 @@ const search = () => {
   query.page = 1
   reload()
 }
-onMounted(reload)
+onMounted(async () => {
+  reload()
+  try {
+    limits.value = await loadMediaLimits()
+    limitHint.value = `图片和 PDF 不超过 ${limitLabel(limits.value.maxFileSize)}，视频不超过 ${limitLabel(limits.value.maxVideoSize)}。`
+  } catch (e) {
+    limitHint.value = ''
+  }
+})
 
 const detailVisible = ref(false)
 const detail = ref(null)
@@ -131,11 +140,19 @@ const upload = async (e) => {
   uploading.value = true
   let ok = 0
   for (const f of files) {
-    const video = /\.(mp4|webm)$/i.test(f.name)
+    if (!limits.value) {
+      try {
+        limits.value = await loadMediaLimits()
+      } catch (e) {
+        ElMessage.error('无法读取上传大小上限')
+        break
+      }
+    }
+    const over = overLimitMessage(f, limits.value)
     if (!/\.(png|jpe?g|gif|webp|pdf|mp4|webm)$/i.test(f.name)) {
       ElMessage.error(`${f.name}：不支持的文件类型`)
-    } else if (f.size > (video ? MAX_VIDEO : MAX_SIZE)) {
-      ElMessage.error(`${f.name}：${video ? '视频不能超过 20MB' : '文件不能超过 5MB'}`)
+    } else if (over) {
+      ElMessage.error(`${f.name}：${over}`)
     } else if (await attempt(() => adminMediaApi.upload(f))) {
       ok++
     }

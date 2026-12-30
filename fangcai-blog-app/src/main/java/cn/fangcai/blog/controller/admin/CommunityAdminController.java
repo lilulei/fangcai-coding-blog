@@ -83,6 +83,13 @@ public class CommunityAdminController {
         return FcResult.SUCCESS(media.list(req));
     }
 
+    @Operation(summary = "读取上传大小上限")
+    @GetMapping("/media/limits")
+    @FcCheckAuth(values = {"media:page", "media:add"}, type = FcCheckAuth.Type.OR)
+    public FcResult<CommunityRes.MediaLimits> mediaLimits() {
+        return FcResult.SUCCESS(media.limits());
+    }
+
     @Operation(summary = "查看媒体文件及引用")
     @GetMapping("/media/{id}")
     @FcCheckAuth(values = {"media:page"})

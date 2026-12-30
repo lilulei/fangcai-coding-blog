@@ -13,6 +13,7 @@
 import {ref} from 'vue'
 import {ElMessage, ElMessageBox} from 'element-plus'
 import {adminMediaApi, mediaUrl} from '@/api/communityApi.js'
+import {loadMediaLimits, overLimitMessage} from '@/components/vue/mediaLimits.js'
 
 const props = defineProps({modelValue: {type: String, default: ''}})
 const emit = defineEmits(['update:modelValue'])
@@ -57,6 +58,11 @@ const onVideo = async (e) => {
   e.target.value = ''
   if (!picked) return
   try {
+    const over = overLimitMessage(picked, await loadMediaLimits())
+    if (over) {
+      ElMessage.error(over)
+      return
+    }
     const saved = await adminMediaApi.upload(picked)
     insertUploaded(picked, saved)
     ElMessage.success('视频已插入')
@@ -70,6 +76,11 @@ const onDoc = async (e) => {
   e.target.value = ''
   if (!picked) return
   try {
+    const over = overLimitMessage(picked, await loadMediaLimits())
+    if (over) {
+      ElMessage.error(over)
+      return
+    }
     const saved = await adminMediaApi.upload(picked)
     insertUploaded(picked, saved)
     ElMessage.success('文件已插入')

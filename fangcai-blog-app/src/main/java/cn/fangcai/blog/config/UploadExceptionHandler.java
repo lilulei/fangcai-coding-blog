@@ -1,5 +1,6 @@
 package cn.fangcai.blog.config;
 
+import cn.fangcai.blog.uitls.MediaUploadLimits;
 import cn.fangcai.common.model.dto.FcResult;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -14,9 +15,15 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class UploadExceptionHandler {
 
+    private final MediaUploadLimits limits;
+
+    public UploadExceptionHandler(MediaUploadLimits limits) {
+        this.limits = limits;
+    }
+
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     @ResponseStatus(HttpStatus.PAYLOAD_TOO_LARGE)
     public FcResult<?> tooLarge() {
-        return FcResult.ERROR(HttpStatus.PAYLOAD_TOO_LARGE.value(), "413", "文件不能超过 20MB");
+        return FcResult.ERROR(HttpStatus.PAYLOAD_TOO_LARGE.value(), "413", limits.ceilingMessage());
     }
 }

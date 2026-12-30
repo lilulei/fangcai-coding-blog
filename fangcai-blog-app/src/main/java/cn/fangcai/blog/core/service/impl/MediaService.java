@@ -7,6 +7,7 @@ import cn.fangcai.blog.core.model.req.community.CommunityReq;
 import cn.fangcai.blog.core.model.res.community.CommunityRes;
 import cn.fangcai.blog.uitls.LocalBlobStore;
 import cn.fangcai.blog.uitls.MediaStorage;
+import cn.fangcai.blog.uitls.MediaUploadLimits;
 import cn.fangcai.blog.uitls.MinioBlobStore;
 import cn.fangcai.blog.uitls.ObjectBlobStore;
 import cn.fangcai.blog.uitls.OssBlobStore;
@@ -39,16 +40,22 @@ public class MediaService {
     private final CommunitySupport support;
     private final SiteConfigService configs;
     private final MediaRefService refs;
+    private final MediaUploadLimits limits;
     private final String contextPath;
 
     public MediaService(MediaFileMapper mapper, CommunitySupport support, SiteConfigService configs,
-                        MediaRefService refs,
+                        MediaRefService refs, MediaUploadLimits limits,
                         @Value("${server.servlet.context-path:}") String contextPath) {
         this.mapper = mapper;
         this.support = support;
         this.configs = configs;
         this.refs = refs;
+        this.limits = limits;
         this.contextPath = contextPath;
+    }
+
+    public CommunityRes.MediaLimits limits() {
+        return new CommunityRes.MediaLimits(limits.maxFileSize(), limits.maxVideoSize());
     }
 
     public CommunityRes.Media upload(MultipartFile file, Integer userId) {
@@ -56,14 +63,15 @@ public class MediaService {
         if (file == null) {
             throw badRequest("请选择要上传的文件");
         }
-        MediaStorage.checkSize(file.getSize());
+        MediaStorage.checkSize(file.getSize(), limits.ceiling(), limits.ceilingMessage());
         byte[] data;
         try {
             data = file.getBytes();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        MediaStorage.Kind kind = MediaStorage.detect(file.getOriginalFilename(), file.getContentType(), data);
+        MediaStorage.Kind kind = MediaStorage.detect(file.getOriginalFilename(), file.getContentType(), data,
+                limits.maxFileSize(), limits.maxVideoSize());
         String storedName = UUID.randomUUID().toString().replace("-", "") + "." + kind.ext;
         ObjectBlobStore store = currentStore();
         MediaFile m = new MediaFile();

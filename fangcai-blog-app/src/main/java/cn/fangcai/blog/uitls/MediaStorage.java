@@ -21,8 +21,6 @@ import java.util.regex.Pattern;
  */
 public class MediaStorage {
 
-    public static final long MAX_SIZE = 5L * 1024 * 1024;
-    public static final long MAX_VIDEO_SIZE = 20L * 1024 * 1024;
     static final int MAX_DIMENSION = 10000;
     private static final Pattern STORED_NAME = Pattern.compile("[0-9a-f]{32}\\.(png|jpg|gif|webp|pdf|mp4|webm)");
 
@@ -53,8 +51,8 @@ public class MediaStorage {
             return this == MP4 || this == WEBM;
         }
 
-        public long maxSize() {
-            return isVideo() ? MAX_VIDEO_SIZE : MAX_SIZE;
+        public long maxSize(long maxFileSize, long maxVideoSize) {
+            return isVideo() ? maxVideoSize : maxFileSize;
         }
 
         static Kind ofExt(String ext) {
@@ -91,10 +89,6 @@ public class MediaStorage {
         return name;
     }
 
-    public static void checkSize(long size) {
-        checkSize(size, MAX_VIDEO_SIZE, "文件不能超过 20MB");
-    }
-
     public static void checkSize(long size, long max, String message) {
         if (size <= 0) {
             throw bad("文件内容为空");
@@ -104,15 +98,17 @@ public class MediaStorage {
         }
     }
 
-    public static Kind detect(String originalName, String declaredType, byte[] data) {
+    public static Kind detect(String originalName, String declaredType, byte[] data,
+                              long maxFileSize, long maxVideoSize) {
         String name = displayName(originalName);
         int dot = name.lastIndexOf('.');
         Kind kind = dot < 0 ? null : Kind.ofExt(name.substring(dot + 1).toLowerCase(Locale.ROOT));
         if (kind == null) {
             throw bad("仅支持 PNG、JPG、GIF、WebP 图片、PDF、MP4 和 WebM");
         }
-        checkSize(data == null ? 0 : data.length, kind.maxSize(),
-                kind.isVideo() ? "视频不能超过 20MB" : "文件不能超过 5MB");
+        long max = kind.maxSize(maxFileSize, maxVideoSize);
+        checkSize(data == null ? 0 : data.length, max,
+                (kind.isVideo() ? "视频不能超过 " : "文件不能超过 ") + MediaUploadLimits.label(max));
         String declared = declaredType == null ? "" : declaredType.split(";")[0].trim().toLowerCase(Locale.ROOT);
         if (!declared.isEmpty() && !declared.equals("application/octet-stream") && !declared.equals(kind.mime)) {
             throw bad("文件类型与扩展名不一致");
