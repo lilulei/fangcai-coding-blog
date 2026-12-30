@@ -83,6 +83,13 @@ public class CommunityAdminController {
         return FcResult.SUCCESS(media.list(req));
     }
 
+    @Operation(summary = "查看媒体文件及引用")
+    @GetMapping("/media/{id}")
+    @FcCheckAuth(values = {"media:page"})
+    public FcResult<CommunityRes.MediaDetail> mediaDetail(@PathVariable Integer id) {
+        return FcResult.SUCCESS(media.detail(id));
+    }
+
     @Operation(summary = "上传媒体文件")
     @PostMapping("/media")
     @FcCheckAuth(values = {"media:add"})

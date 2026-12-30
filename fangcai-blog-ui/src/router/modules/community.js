@@ -16,7 +16,7 @@ export default {
             () => import('@/views/admin/AdminComment.vue')),
         admin('/admin/knowledge-category', 'adminKnowledgeCategory', '知识分类管理', 'knowledgeCate:page', 'Collection',
             () => import('@/views/admin/AdminKnowledgeCategory.vue')),
-        admin('/admin/media', 'adminMedia', '媒体文件管理', 'media:page', 'Picture',
+        admin('/admin/media', 'adminMedia', '文件和视频管理', 'media:page', 'Picture',
             () => import('@/views/admin/AdminMedia.vue')),
         admin('/admin/site-config', 'adminSiteConfig', '通用配置', 'siteConfig:page', 'Setting',
             () => import('@/views/admin/AdminSiteConfig.vue')),

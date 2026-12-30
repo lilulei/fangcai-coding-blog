@@ -28,6 +28,7 @@ public class PracticeAdminService {
     private final PaperMapper paperMapper;
     private final PaperCateMapper cateMapper;
     private final PaperQuestionMapper paperQuestionMapper;
+    private final MediaRefService mediaRefs;
 
     static QuestionRes withChoice(Question q, boolean includeAnswer) {
         QuestionRes res = PaperConverter.INSTANCE.toQuestionRes(q);
@@ -78,6 +79,8 @@ public class PracticeAdminService {
         choice.setChoiceAnswer(req.getChoiceAnswer());
         choice.setPaperId(req.getPaperId());
         saveChoice(choice);
+        Question saved = questionMapper.selectById(q.getId());
+        mediaRefs.syncQuestion(saved);
         return q.getId();
     }
 

@@ -57,6 +57,8 @@ public class PaperServiceImpl implements IPaperService {
     @Autowired
     private QuestionMapper questionMapper;
     @Autowired
+    private MediaRefService mediaRefs;
+    @Autowired
     private PaperCateMapper paperCateMapper;
     @Autowired
     private PaperQuestionMapper paperQuestionMapper;
@@ -223,41 +225,62 @@ public class PaperServiceImpl implements IPaperService {
 
     @Override
     public Boolean uptQuestionName(QuestionUptReq uptReq) {
-        return questionMapper.update(new LambdaUpdateWrapper<Question>()
+        boolean ok = questionMapper.update(new LambdaUpdateWrapper<Question>()
                 .set(Question::getName, uptReq.getName())
                 .eq(Question::getId, uptReq.getId())) > 0;
+        if (ok) {
+            mediaRefs.syncQuestion(questionMapper.selectById(uptReq.getId()));
+        }
+        return ok;
     }
 
     @Override
     public Boolean uptQuestionIntro(QuestionUptReq uptReq) {
-        return questionMapper.update(new LambdaUpdateWrapper<Question>()
+        boolean ok = questionMapper.update(new LambdaUpdateWrapper<Question>()
                 .set(Question::getIntro, uptReq.getIntro())
                 .eq(Question::getId, uptReq.getId())) > 0;
+        if (ok) {
+            mediaRefs.syncQuestion(questionMapper.selectById(uptReq.getId()));
+        }
+        return ok;
     }
 
     @Override
     public Boolean uptQuestionAnswer(QuestionUptReq uptReq) {
-        return questionMapper.update(new LambdaUpdateWrapper<Question>()
+        boolean ok = questionMapper.update(new LambdaUpdateWrapper<Question>()
                 .set(Question::getAnswer, uptReq.getAnswer())
                 .eq(Question::getId, uptReq.getId())) > 0;
+        if (ok) {
+            mediaRefs.syncQuestion(questionMapper.selectById(uptReq.getId()));
+        }
+        return ok;
     }
 
     @Override
     public Boolean uptQuestionAnalysis(QuestionUptReq uptReq) {
-        return questionMapper.update(new LambdaUpdateWrapper<Question>()
+        boolean ok = questionMapper.update(new LambdaUpdateWrapper<Question>()
                 .set(Question::getAnalysis, uptReq.getAnalysis())
                 .eq(Question::getId, uptReq.getId())) > 0;
+        if (ok) {
+            mediaRefs.syncQuestion(questionMapper.selectById(uptReq.getId()));
+        }
+        return ok;
     }
 
     @Override
     public Integer addQuestion(QuestionUptReq addReq) {
         Question question = PaperConverter.INSTANCE.toQuestion(addReq);
         questionMapper.insert(question);
+        mediaRefs.syncQuestion(questionMapper.selectById(question.getId()));
         return question.getId();
     }
 
     @Override
     public Boolean delQuestion(Integer id) {
-        return questionMapper.deleteById(id) > 0;
+        boolean ok = questionMapper.deleteById(id) > 0;
+        if (ok) {
+            mediaRefs.clearOwner(MediaRefService.OWNER_QUESTION, id);
+        }
+        return ok;
     }
 }

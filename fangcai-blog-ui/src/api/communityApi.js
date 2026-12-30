@@ -19,6 +19,7 @@ export const adminConfigApi = {
 
 export const adminMediaApi = {
     page: (req) => axiosInst.post('/admin/media/page', req, quiet),
+    detail: (id) => axiosInst.get(`/admin/media/${id}`, {}, quiet),
     upload: (file) => {
         const form = new FormData()
         form.append('file', file)

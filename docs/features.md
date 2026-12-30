@@ -18,11 +18,11 @@
 
 | 功能 | 路由 | 页面 | 接口 | 表 | 后台 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 题库管理 | — | `admin/AdminPaperQuestion.vue` | `/paper/question/*`、`/paper/question/full` | `question`、`paper_question` | `/admin/paperQue` | 已上线。每条题目只有「编辑」和「删除」。点「编辑」或「新增题目」后，在同一处改题目名、问题、题型、选项、参考答案和解析，一次保存 |
+| 题库管理 | — | `admin/AdminPaperQuestion.vue` | `/paper/question/*`、`/paper/question/full` | `question`、`paper_question`、`media_file_ref` | `/admin/paperQue` | 已上线。每条题目只有「编辑」和「删除」。点「编辑」或「新增题目」后，在同一处改题目名、问题、题型、选项、参考答案和解析，一次保存。Markdown 可插入文件和视频，保存后写入引用记录 |
 | 真题列表、作答 | `/papers`、`/paperDetail/:id/:questionId?` | `PaperList.vue`、`PaperDetail.vue`、`practice/DailyAgentPanel.vue` | `/paper/public/*`、`/practice/answer`、`/ai/chats/send-stream` | `paper`、`paper_cate`、`question`、`question.exam_subject`、`ai_chat`、`ai_chat_message` | `/admin/paperQue` | 已上线。科目含信息系统项目管理师、系统分析师、系统架构设计师、网络规划设计师、系统规划与管理师。作答页左侧是题目卡，含标题、试卷信息和本题信息两行、题干、选项，底部左侧帮助和设置，右侧上一题和下一题。题目下方整行是「解题助手智能体」，右侧按钮「去分析」。右侧上方是本地微信扫码占位，下方是题号答题卡、分页和交卷，当前题高亮。点「去分析」后留在当前题，右侧打开面板并让出答题卡，向右收起后答题卡重新露出。「解题思路」填入「讲解该题」，「模拟题」填入「生成模拟题」，发送后才请求模型。发送内容去掉首尾空白后，若以「讲解该题」或「生成模拟题」作为明确意图，服务端分别注入讲解或模拟题模板。用户在请求讲解当前这道题时，即使说法和「这道题给我讲解下」不完全一样，也注入真题深度解析模板。其它提问不套这三份模板。面板显示本次技能。回复按段输出，并显示思考用时，可展开收起。面板有对话轮次目录。消息可复制和复制MD，回复还可收藏。未配置模型时面板提示原因 |
 | 每日一练 | `/daily-practice` | `practice/DailyPractice.vue`、`DailyExam.vue`、`DailyAgentPanel.vue`、`PracticeReport.vue` | `/practice/daily`、`/practice/records/{id}/finish`、`/practice/records/{id}/analysis`、`/ai/chats/send` | `practice_record`、`question.knowledge_point`、`ai_chat`、`ai_chat_message` | — | 已上线。作答页含试卷信息、收藏、模式切换、题型与知识点、答题卡和交卷。交卷后显示得分、用时、对错答题卡、知识点分析和解析。可切换练习或考试模式。作答页点「去分析」在右侧打开解题助手智能体，可向右收起。面板显示解题智能体、关联信息和当前试卷、题号、题型、单选或多选、状态。「解题思路」填入「讲解该题」，「模拟题」填入「生成模拟题」，发送后才请求模型。关键字触发规则与试卷作答页相同，面板显示本次技能。回复按段输出，显示思考用时，可展开收起，并有对话轮次目录。消息可复制和复制MD，回复还可收藏。未配置 AI 时，面板、生成分析和学习智能体会提示原因 |
 | 错题、刷题记录 | `/error-questions`、`/paper/records`、`/paper/records/:id` | `practice/ErrorQuestions.vue`、`PracticeRecords.vue` | `/practice/errors`、`/practice/records` | `error_question`、`practice_answer` | — | 已上线。记录卡片的作答时间写成开始至结束，用时右侧显示知识卡片 |
-| 文章编辑 | `/editArticle` | `EditArticle.vue` | `/article/*`、`/admin/media` | `article`、`article_detail`、`media_file` | `/admin/article` | 已上线。编辑器左右对照，显示字数，插图上传到当前文件存储 |
+| 文章编辑 | `/editArticle` | `EditArticle.vue` | `/article/*`、`/admin/media` | `article`、`article_detail`、`media_file`、`media_file_ref` | `/admin/article` | 已上线。编辑器左右对照，显示字数，可插入文件和视频。保存时从 Markdown 解析上传文件引用并写入 `media_file_ref` |
 
 ## 训练营
 
@@ -42,7 +42,7 @@
 | 积分 | `/normal-points`、`/points-records` | `NormalPoints.vue`、`PointsRecords.vue` | `/community/points` | `points_record`、`user_profile` | — | 已上线 |
 | 个人中心 | `/user-profile` | `UserProfile.vue` | `/community/profile` | `user`、`user_profile` | — | 已上线。页签为个人信息、我的收藏。左侧资料卡显示用户编号，VIP 与有效期在同一行，退出登录居中。右侧是基础资料，下方是普通积分、AI 积分和权益兑换。评论、名片、简介、积分等级和思维导图放在更多区域 |
 | 思维导图 | `/mind-map`、`/mind-map/:id` | `MindMapList.vue`、`MindMapEditor.vue` | `/community/mind-maps` | `mind_map`、`knowledge_category` | `/admin/knowledge-category` | 已上线 |
-| 媒体、站点配置 | — | — | `/admin/media`、`/admin/site-config` | `media_file`、`site_config` | `/admin/media`、`/admin/site-config` | 已上线。新上传默认存本地。通用配置可改本地目录，以及 MinIO、OSS 的地址、密钥、Bucket 和可选对外访问地址。后台保存的值优先于环境变量。密钥不回显，留空保存表示不修改。已保存文件仍从原位置读取 |
+| 媒体、站点配置 | — | — | `/admin/media`、`/admin/site-config` | `media_file`、`media_file_ref`、`site_config` | `/admin/media`、`/admin/site-config` | 已上线。新上传默认存本地。文件和视频管理页列出名称、类型、存储方式和引用数量。点进文件可看被哪篇文章或哪道题引用。引用数量大于 0 不能删除。引用为 0 时需确认后逻辑删除记录，并物理删除本地磁盘、MinIO 或 OSS 上的对象。物理删除失败时不把记录标成已删除。通用配置可改本地目录，以及 MinIO、OSS 的地址、密钥、Bucket 和可选对外访问地址。后台保存的值优先于环境变量。密钥不回显，留空保存表示不修改。已保存文件仍从原位置读取 |
 
 ## 论文、AI、海报
 

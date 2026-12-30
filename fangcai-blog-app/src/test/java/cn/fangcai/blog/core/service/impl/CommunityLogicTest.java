@@ -3,6 +3,7 @@ package cn.fangcai.blog.core.service.impl;
 import cn.fangcai.blog.controller.CommunityController;
 import cn.fangcai.blog.controller.admin.CommunityAdminController;
 import cn.fangcai.blog.core.model.req.community.CommunityReq;
+import cn.fangcai.blog.uitls.MediaMarkdown;
 import cn.fangcai.blog.uitls.MediaStorage;
 import cn.fangcai.blog.uitls.MindMapTree;
 import cn.fangcai.blog.uitls.MindMapTree.Node;
@@ -133,6 +134,19 @@ class CommunityLogicTest {
         assertThat(storage.find(outside.getFileName().toString())).isNull();
         storage.delete(name);
         assertThat(storage.find(name)).isNull();
+    }
+
+    @Test
+    void markdownKeepsUploadedFileNames() {
+        String md = "![图](/api/community/public/media/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png)\n"
+                + "[附件](http://127.0.0.1/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.pdf)\n"
+                + "![视频](/cccccccccccccccccccccccccccccccc.mp4)\n"
+                + "![外部](/sample-reader.mp4)";
+        assertThat(MediaMarkdown.storedNames(md)).containsExactly(
+                "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+                "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.pdf",
+                "cccccccccccccccccccccccccccccccc.mp4");
+        assertThat(MediaMarkdown.storedNames("")).isEmpty();
     }
 
     @Test

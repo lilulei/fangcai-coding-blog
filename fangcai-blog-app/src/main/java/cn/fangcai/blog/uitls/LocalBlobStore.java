@@ -48,6 +48,17 @@ public class LocalBlobStore implements ObjectBlobStore {
 
     @Override
     public void delete(String storedName) {
-        storage.delete(storedName);
+        Path path = storage.resolve(storedName);
+        if (path == null) {
+            throw new IllegalArgumentException("存储文件名无效，未能删除本地文件");
+        }
+        try {
+            Files.deleteIfExists(path);
+        } catch (IOException e) {
+            throw new UncheckedIOException("删除本地文件失败", e);
+        }
+        if (Files.exists(path)) {
+            throw new IllegalStateException("本地文件删除后仍在磁盘上");
+        }
     }
 }
