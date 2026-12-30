@@ -31,11 +31,7 @@
             <el-tag v-else type="danger">PDF</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="名称" min-width="180">
-          <template #default="{row}">
-            <el-button link type="primary" data-test="media-name" @click="openDetail(row)">{{ row.name }}</el-button>
-          </template>
-        </el-table-column>
+        <el-table-column prop="name" label="名称" min-width="180"/>
         <el-table-column prop="contentType" label="类型" width="140"/>
         <el-table-column label="存储方式" width="110">
           <template #default="{row}">{{ storageLabel(row.storageType) }}</template>
@@ -50,8 +46,9 @@
         </el-table-column>
         <el-table-column prop="uploader" label="上传人" width="120"/>
         <el-table-column prop="time" label="上传时间" width="170"/>
-        <el-table-column label="操作" width="220" fixed="right">
+        <el-table-column label="操作" width="300" fixed="right">
           <template #default="{row}">
+            <el-button link type="primary" data-test="media-ref-list" @click="openDetail(row)">引用清单</el-button>
             <el-button link type="primary" @click="copy(row)">复制链接</el-button>
             <a class="open" :href="mediaUrl(row.url)" target="_blank" rel="noopener">{{ isImage(row) ? '打开' : '下载' }}</a>
             <el-button v-if="can('media:del')" link type="danger" data-test="media-delete" @click="remove(row)">删除</el-button>
@@ -63,17 +60,18 @@
     </template>
   </AdminBasePage>
 
-  <el-drawer v-model="detailVisible" title="文件引用" size="420px" data-test="media-detail">
+  <el-drawer v-model="detailVisible" title="引用清单" size="520px" data-test="media-detail">
     <template v-if="detail">
       <p><strong>{{ detail.name }}</strong></p>
-      <p>类型：{{ detail.contentType }}</p>
-      <p>存储方式：{{ storageLabel(detail.storageType) }}</p>
-      <p>引用数量：<span data-test="media-detail-count">{{ detail.refCount }}</span></p>
-      <el-table :data="detail.refs || []" empty-text="当前没有引用" border size="small">
-        <el-table-column label="引用方" min-width="160">
-          <template #default="{row}">{{ ownerLabel(row) }}</template>
+      <p>引用数量：<span data-test="media-detail-count">{{ detail.refCount ?? 0 }}</span></p>
+      <el-table :data="detail.refs || []" empty-text="0" border size="small">
+        <el-table-column label="引用方" width="90">
+          <template #default="{row}">{{ row.ownerType === 'question' ? '试题' : '文章' }}</template>
         </el-table-column>
-        <el-table-column label="位置" width="110">
+        <el-table-column label="标题" min-width="180">
+          <template #default="{row}">{{ row.ownerTitle || '—' }}</template>
+        </el-table-column>
+        <el-table-column label="引用位置" width="110">
           <template #default="{row}">{{ fieldLabel(row.field) }}</template>
         </el-table-column>
       </el-table>
@@ -116,10 +114,14 @@ const isVideo = (row) => (row.contentType || '').startsWith('video/')
 const size = (n) => n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(2)} MB`
 const storageLabel = (t) => t === 'minio' ? 'MinIO' : t === 'oss' ? 'OSS' : '本地磁盘'
 const fieldLabel = (f) => ({contentMd: '正文', intro: '问题', answer: '参考答案', analysis: '解析'}[f] || f)
-const ownerLabel = (row) => `${row.ownerType === 'question' ? '试题' : '文章'} #${row.ownerId} ${row.ownerTitle || ''}`
 
 const openDetail = async (row) => {
-  detail.value = await adminMediaApi.detail(row.id)
+  const data = await adminMediaApi.detail(row.id)
+  detail.value = {
+    ...data,
+    refCount: data?.refCount ?? 0,
+    refs: data?.refs || [],
+  }
   detailVisible.value = true
 }
 

@@ -42,7 +42,7 @@
 | 积分 | `/normal-points`、`/points-records` | `NormalPoints.vue`、`PointsRecords.vue` | `/community/points` | `points_record`、`user_profile` | — | 已上线 |
 | 个人中心 | `/user-profile` | `UserProfile.vue` | `/community/profile` | `user`、`user_profile` | — | 已上线。页签为个人信息、我的收藏。左侧资料卡显示用户编号，VIP 与有效期在同一行，退出登录居中。右侧是基础资料，下方是普通积分、AI 积分和权益兑换。评论、名片、简介、积分等级和思维导图放在更多区域 |
 | 思维导图 | `/mind-map`、`/mind-map/:id` | `MindMapList.vue`、`MindMapEditor.vue` | `/community/mind-maps` | `mind_map`、`knowledge_category` | `/admin/knowledge-category` | 已上线 |
-| 媒体、站点配置 | — | — | `/admin/media`、`/admin/site-config` | `media_file`、`media_file_ref`、`site_config` | `/admin/media`、`/admin/site-config` | 已上线。新上传默认存本地。文件和视频管理页列出名称、类型、存储方式和引用数量。点进文件可看被哪篇文章或哪道题引用。引用数量大于 0 不能删除。引用为 0 时需确认后逻辑删除记录，并物理删除本地磁盘、MinIO 或 OSS 上的对象。物理删除失败时不把记录标成已删除。通用配置可改本地目录，以及 MinIO、OSS 的地址、密钥、Bucket 和可选对外访问地址。后台保存的值优先于环境变量。密钥不回显，留空保存表示不修改。已保存文件仍从原位置读取 |
+| 媒体、站点配置 | — | — | `/admin/media`、`/admin/site-config` | `media_file`、`media_file_ref`、`site_config` | `/admin/media`、`/admin/site-config` | 已上线。新上传默认存本地。文件和视频管理页列出名称、类型、存储方式和引用数量。操作列有「引用清单」，点开后列出引用方是文章还是试题、标题和引用位置，并显示引用数量；没有引用时清单显示 0。引用数量大于 0 不能删除。引用为 0 时需确认后逻辑删除记录，并物理删除本地磁盘、MinIO 或 OSS 上的对象。物理删除失败时不把记录标成已删除。通用配置可改本地目录，以及 MinIO、OSS 的地址、密钥、Bucket 和可选对外访问地址。后台保存的值优先于环境变量。密钥不回显，留空保存表示不修改。已保存文件仍从原位置读取 |
 
 ## 论文、AI、海报
 
