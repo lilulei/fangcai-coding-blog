@@ -1,8 +1,8 @@
 <template>
   <BasePage :showRightSidebar="false">
     <template #main-content>
-      <div v-if="courseDetail.id" class="reader-page">
-        <aside class="reader-side">
+      <div v-if="courseDetail.id" class="reader-page" :class="{ 'left-collapsed': !sideOpen, 'right-collapsed': !tocOpen }">
+        <aside v-show="sideOpen" class="reader-side">
           <div class="side-head">
             <div class="reader-cover"/>
             <h3>{{ courseDetail.title }}</h3>
@@ -28,17 +28,17 @@
             <i v-else-if="item.limitType === 1" class="vip-chip">限免</i>
           </button>
         </aside>
-        <article class="reader-main">
+        <article class="reader-main reader-theme-host" id="course-reader-main" :class="themeClass">
           <h1>{{ article.title }}</h1>
           <div class="reader-meta">
             <span>发布于 {{ (article.createTime || '').slice(0, 10) }}</span>
             <span>阅读：{{ article.readCt || 0 }}</span>
             <span>预计：{{ readMinutes }} 分钟</span>
-            <button type="button" class="theme" @click="dark = !dark">主题</button>
+            <ReaderTheme/>
             <span>提问：{{ askCount }}</span>
-            <button type="button" class="theme" @click="toggleFav">{{ fav ? '已收藏' : '收藏' }}</button>
+            <ReaderFav :fav="fav" @toggle="toggleFav"/>
           </div>
-          <div id="course-preview" :class="{dark}">
+          <div id="course-preview">
             <MdPreview :editorId="mdId" :modelValue="article.contentMd || ''" :codeFoldable="false"/>
           </div>
           <div v-if="article.contendIsEnd === false" class="limit">
@@ -60,7 +60,9 @@
           </nav>
           <InteractionPanel v-if="selectedArticleId" :type="1" :target-id="selectedArticleId"/>
         </article>
-        <ArticleToc root="course-preview" :content="article.contentMd"/>
+        <ArticleToc v-show="tocOpen" root="course-preview" :content="article.contentMd"/>
+        <ReaderRails anchor="#course-reader-main" :left-open="sideOpen" :right-open="tocOpen"
+                     @toggle-left="sideOpen = !sideOpen" @toggle-right="tocOpen = !tocOpen"/>
         <AiFloat/>
       </div>
     </template>
@@ -81,6 +83,10 @@ import BasePage from '@/layout/BasePage.vue'
 import InteractionPanel from '@/views/community/InteractionPanel.vue'
 import ArticleToc from '@/components/vue/ArticleToc.vue'
 import AiFloat from '@/components/vue/AiFloat.vue'
+import ReaderRails from '@/components/vue/ReaderRails.vue'
+import ReaderTheme from '@/components/vue/ReaderTheme.vue'
+import ReaderFav from '@/components/vue/ReaderFav.vue'
+import {useReaderTheme} from '@/views/bootcamp/useReaderTheme.js'
 import {userContextStore} from '@/stores/UserContextStore.js'
 import '@/components/css/reader.css'
 
@@ -89,9 +95,11 @@ const userStore = userContextStore()
 const selectedArticleId = ref(0)
 const openAll = ref(true)
 const picked = ref(false)
-const dark = ref(false)
+const {themeClass} = useReaderTheme()
 const fav = ref(false)
 const askCount = ref(0)
+const sideOpen = ref(typeof window === 'undefined' ? true : window.innerWidth > 1100)
+const tocOpen = ref(typeof window === 'undefined' ? true : window.innerWidth > 1100)
 const mdId = 'course-reader-preview'
 const courseDetail = reactive({id: 0, title: '', picture: '', videoUrl: '', details: []})
 const article = reactive({title: '', createTime: '', readCt: 0, contentMd: '', contendIsEnd: true, limitType: 0})
@@ -139,9 +147,13 @@ watch(() => ({idStr: route.params.id, articleIdStr: route.params.articleId}),
 const toggleFav = async () => {
   if (!userStore.isLogin()) return userStore.openLoginDialog()
   const next = !fav.value
-  await communityApi.favorite(1, selectedArticleId.value, next)
   fav.value = next
-  ElMessage.success(next ? '已收藏' : '已取消收藏')
+  try {
+    await communityApi.favorite(1, selectedArticleId.value, next)
+    ElMessage.success(next ? '已收藏' : '已取消收藏')
+  } catch (e) {
+    fav.value = !next
+  }
 }
 </script>
 
@@ -153,6 +165,5 @@ h3 { margin: 0; font-size: 15px; }
 .continue { grid-column: 1 / -1; justify-self: start; border: 0; background: none; color: #409eff; cursor: pointer; padding: 0; font-size: 12px; }
 .theme { border: 0; background: none; color: #409eff; cursor: pointer; }
 .limit { margin-top: 16px; }
-.dark { filter: invert(.92) hue-rotate(180deg); }
 .catalog-item { width: 100%; border: 0; background: none; text-align: left; }
 </style>

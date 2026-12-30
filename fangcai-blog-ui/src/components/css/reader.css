@@ -5,8 +5,16 @@
   align-items: stretch;
   padding: 8px 0 48px;
 }
-.reader-page.side-collapsed {
-  grid-template-columns: auto minmax(0, 1fr) 220px;
+.reader-page.side-collapsed,
+.reader-page.left-collapsed {
+  grid-template-columns: minmax(0, 1fr) 220px;
+}
+.reader-page.right-collapsed {
+  grid-template-columns: 268px minmax(0, 1fr);
+}
+.reader-page.left-collapsed.right-collapsed,
+.reader-page.side-collapsed.right-collapsed {
+  grid-template-columns: minmax(0, 1fr);
 }
 .reader-pager {
   display: flex;
@@ -49,6 +57,41 @@
   --el-button-hover-border-color: #66b1ff;
 }
 .reader-main h1 { margin: 0 0 12px; font-size: 22px; }
+.reader-main.reader-theme { transition: background .15s, color .15s; }
+.theme-color-paper { background: #f7f1e3; color: #3b3328; }
+.theme-color-plain { background: #fff; color: #303133; }
+.theme-color-eye { background: #e7f4e4; color: #243226; }
+.theme-color-night { background: #1f2430; color: #e6e8ee; }
+.theme-color-tech { background: #eaf2ff; color: #1d2b44; }
+.theme-color-salt { background: #e7f6f6; color: #1d3333; }
+.theme-color-fresh { background: #eef8ea; color: #24351f; }
+.theme-color-olive { background: #f4f1e4; color: #333226; }
+.theme-color-snow { background: #f3f7fc; color: #243044; }
+.theme-color-night .reader-meta, .theme-color-night .reader-meta span { color: #b7beca; }
+.reader-main.theme-size-sm .md-editor-preview { font-size: 14px; }
+.reader-main.theme-size-md .md-editor-preview { font-size: 15px; }
+.reader-main.theme-size-lg .md-editor-preview { font-size: 17px; }
+.reader-main.theme-size-xl .md-editor-preview { font-size: 19px; }
+.reader-main.theme-leading-tight .md-editor-preview { line-height: 1.5; }
+.reader-main.theme-leading-normal .md-editor-preview { line-height: 1.8; }
+.reader-main.theme-leading-loose .md-editor-preview { line-height: 2.1; }
+.reader-main.theme-width-narrow .md-editor-preview { max-width: 640px; }
+.reader-main.theme-width-normal .md-editor-preview { max-width: none; }
+.reader-main.theme-width-wide .md-editor-preview { max-width: none; letter-spacing: .01em; }
+.reader-main.theme-font-sans .md-editor-preview { font-family: inherit; }
+.reader-main.theme-font-song .md-editor-preview { font-family: "Songti SC", SimSun, serif; }
+.reader-main.theme-font-hei .md-editor-preview { font-family: "Heiti SC", SimHei, sans-serif; }
+.reader-main.theme-font-kai .md-editor-preview { font-family: KaiTi, STKaiti, serif; }
+.theme-color-night .md-editor-preview { color: #e6e8ee; background: transparent; }
+.theme-color-paper .md-editor,
+.theme-color-plain .md-editor,
+.theme-color-eye .md-editor,
+.theme-color-night .md-editor,
+.theme-color-tech .md-editor,
+.theme-color-salt .md-editor,
+.theme-color-fresh .md-editor,
+.theme-color-olive .md-editor,
+.theme-color-snow .md-editor { background: transparent; }
 .reader-meta {
   display: flex;
   flex-wrap: wrap;

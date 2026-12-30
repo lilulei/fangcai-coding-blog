@@ -37,4 +37,7 @@ public class QuestionDto {
 
     @Schema(description = "题型：0-问答 1-单选 2-多选")
     private Integer questionType;
+
+    @Schema(description = "知识点")
+    private String knowledgePoint;
 }

@@ -1,7 +1,6 @@
 <template>
   <BootcampShell :loading="loading" :error="error" @retry="load()">
-    <div v-if="card" class="reader-page" :class="{ 'side-collapsed': !sideOpen }">
-      <button v-if="!sideOpen" type="button" class="menu-btn" data-test="open-side" aria-label="打开知识详情" @click="sideOpen = true">☰</button>
+    <div v-if="card" class="reader-page" :class="{ 'left-collapsed': !sideOpen, 'right-collapsed': !tocOpen }">
       <aside v-show="sideOpen" class="reader-side" data-test="knowledge-side">
         <div class="side-head">
           <div class="reader-cover"/>
@@ -10,7 +9,7 @@
             <p class="camp"><span class="cate">{{ card.category || '未归类' }}</span></p>
             <p class="camp">
               <span v-if="card.planDate">发布于 {{ card.planDate }}</span>
-              <button type="button" class="theme" data-test="card-fav" @click="toggleFav">{{ fav ? '已收藏' : '收藏' }}</button>
+              <ReaderFav :fav="fav" @toggle="toggleFav"/>
             </p>
           </div>
         </div>
@@ -38,21 +37,19 @@
         </div>
         <el-button class="full" text data-test="back-camp" @click="$router.push(`/bootcamp/${card.bootcampId}`)">返回训练营</el-button>
       </aside>
-      <article id="learn-card-main" class="reader-main">
+      <article id="learn-card-main" class="reader-main" :class="themeClass">
         <h1>{{ card.title }}</h1>
         <div class="reader-meta">
           <span v-if="card.planDate">发布于 {{ card.planDate }}</span>
           <span>阅读：{{ card.articleReadCt ?? '—' }}</span>
           <span v-if="card.estMinutes">预计：{{ card.estMinutes }} 分钟</span>
-          <button type="button" class="theme" @click="dark = !dark">主题</button>
+          <ReaderTheme/>
           <span>提问：{{ askCount }}</span>
-          <button type="button" class="theme" @click="toggleFav">{{ fav ? '已收藏' : '收藏' }}</button>
+          <ReaderFav :fav="fav" @toggle="toggleFav"/>
         </div>
         <AudioBar :src="card.audioUrl" :title="card.title"/>
         <p v-if="card.summary" class="summary">{{ card.summary }}</p>
-        <div :class="{dark}">
-          <MarkdownView id="learn-card-preview" :content="card.content"/>
-        </div>
+        <MarkdownView id="learn-card-preview" :content="card.content"/>
         <nav class="reader-pager">
           <router-link v-if="card.prev" :to="`/learn-card/${card.prev.id}?campId=${card.bootcampId}`">← {{ card.prev.title }}</router-link>
           <span v-else>已是第一篇</span>
@@ -61,7 +58,9 @@
         </nav>
         <InteractionPanel :type="2" :target-id="card.id"/>
       </article>
-      <ArticleToc root="learn-card-preview" :content="card.content"/>
+      <ArticleToc v-show="tocOpen" root="learn-card-preview" :content="card.content"/>
+      <ReaderRails anchor="#learn-card-main" :left-open="sideOpen" :right-open="tocOpen"
+                   @toggle-left="sideOpen = !sideOpen" @toggle-right="tocOpen = !tocOpen"/>
       <AiFloat :prompt="`请讲解知识卡片：${card.title}`"/>
     </div>
   </BootcampShell>
@@ -79,6 +78,10 @@ import InteractionPanel from '@/views/community/InteractionPanel.vue'
 import ArticleToc from '@/components/vue/ArticleToc.vue'
 import AudioBar from '@/components/vue/AudioBar.vue'
 import AiFloat from '@/components/vue/AiFloat.vue'
+import ReaderRails from '@/components/vue/ReaderRails.vue'
+import ReaderTheme from '@/components/vue/ReaderTheme.vue'
+import ReaderFav from '@/components/vue/ReaderFav.vue'
+import {useReaderTheme} from './useReaderTheme.js'
 import {useStudyTimer} from './useStudyTimer.js'
 import {isValidId, useLoader, useReload} from './useBootcamp.js'
 import '@/components/css/reader.css'
@@ -86,10 +89,11 @@ import '@/components/css/reader.css'
 const route = useRoute()
 const router = useRouter()
 const saving = ref(false)
-const dark = ref(false)
+const {themeClass} = useReaderTheme()
 const fav = ref(false)
 const askCount = ref(0)
 const sideOpen = ref(typeof window === 'undefined' ? true : window.innerWidth > 1100)
+const tocOpen = ref(typeof window === 'undefined' ? true : window.innerWidth > 1100)
 const {data: card, loading, error, load} = useLoader(async () => {
   if (!isValidId(route.params.id)) throw new Error('知识卡片不存在或未发布')
   const detail = await bootcampApi.cardDetail(route.params.id)
@@ -131,9 +135,13 @@ const startQuiz = () => {
 const toggleFav = async () => {
   if (!userStore.isLogin()) return userStore.openLoginDialog()
   const next = !fav.value
-  await communityApi.favorite(2, card.value.id, next)
   fav.value = next
-  ElMessage.success(next ? '已收藏' : '已取消收藏')
+  try {
+    await communityApi.favorite(2, card.value.id, next)
+    ElMessage.success(next ? '已收藏' : '已取消收藏')
+  } catch (e) {
+    fav.value = !next
+  }
 }
 const openAnki = async () => {
   if (!card.value.ankiCardId) return ElMessage.info('这张卡片暂无 Anki')
@@ -165,6 +173,4 @@ const openAnki = async () => {
 .pair-actions .el-button { flex: 1; margin: 0; }
 .summary { margin: 0 0 16px; padding: 12px 16px; background: #fff5ec; border-radius: 8px; color: #606266; }
 .theme { border: 0; background: none; color: #409eff; cursor: pointer; }
-.dark { filter: invert(.92) hue-rotate(180deg); }
-.menu-btn { position: sticky; top: 76px; z-index: 3; width: 36px; height: 36px; border: 1px solid #f07c16; border-radius: 8px; background: #fff; cursor: pointer; }
 </style>

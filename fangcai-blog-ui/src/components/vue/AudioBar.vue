@@ -1,8 +1,8 @@
 <template>
-  <div v-if="src" class="audio-bar" data-test="audio-bar">
-    <span>音频：{{ title || '本篇讲解' }}</span>
-    <button type="button" data-test="audio-play" @click="toggle">{{ playing ? '暂停' : '点击播放' }}</button>
-    <audio ref="player" :src="src" preload="none" @ended="playing = false" @pause="playing = false" @play="playing = true"/>
+  <div v-if="src || always" class="audio-bar" data-test="audio-bar">
+    <span>{{ kind }}：{{ title || '本篇讲解' }}</span>
+    <button type="button" data-test="audio-play" :disabled="!src" @click="toggle">{{ !src ? '暂无内容' : playing ? '暂停' : '点击播放' }}</button>
+    <audio v-if="src" ref="player" :src="src" preload="none" @ended="playing = false" @pause="playing = false" @play="playing = true"/>
   </div>
 </template>
 
@@ -10,7 +10,7 @@
 import {ref} from 'vue'
 import {ElMessage} from 'element-plus'
 
-defineProps({src: String, title: String})
+defineProps({src: String, title: String, kind: {type: String, default: '音频'}, always: Boolean})
 const player = ref()
 const playing = ref(false)
 const toggle = async () => {

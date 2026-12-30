@@ -167,7 +167,7 @@ public class PaperServiceImpl implements IPaperService {
     public QuestionRes getQuestion(Integer questionId) {
         Question question = questionMapper.selectOne(new LambdaQueryWrapper<Question>()
                 .select(Question::getId, Question::getName, Question::getIntro, Question::getReadCt,
-                        Question::getQuestionType, Question::getChoiceOptions)
+                        Question::getQuestionType, Question::getChoiceOptions, Question::getKnowledgePoint)
                 .eq(Question::getId, questionId));
         return PracticeAdminService.withChoice(question, false);
     }
