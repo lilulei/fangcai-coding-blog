@@ -29,6 +29,7 @@ class CommunitySupport {
     static final int ARTICLE = 1;
     static final int LEARN_CARD = 2;
     static final int QUESTION = 3;
+    static final int AI_CHAT = 4;
 
     record Key(int type, int id) {
     }
@@ -42,19 +43,24 @@ class CommunitySupport {
     private final QuestionMapper questionMapper;
     private final PaperMapper paperMapper;
     private final PaperQuestionMapper paperQuestionMapper;
+    private final cn.fangcai.blog.core.mapper.AiChatMapper aiChatMapper;
 
     static Key key(Integer type, Integer id) {
-        if (type == null || id == null || type < ARTICLE || type > QUESTION) {
+        if (type == null || id == null || type < ARTICLE || type > AI_CHAT) {
             throw new FcBusinessException(BlogErrorCodeEnum.COMMUNITY_TARGET_NOT_FOUND);
         }
         return new Key(type, id);
     }
 
     static Integer checkType(Integer type) {
-        if (type != null && (type < ARTICLE || type > QUESTION)) {
+        if (type != null && (type < ARTICLE || type > AI_CHAT)) {
             throw badRequest("内容类型无效");
         }
         return type;
+    }
+
+    cn.fangcai.blog.core.model.entity.AiChat chatOf(int id) {
+        return aiChatMapper.selectById(id);
     }
 
     Target require(Key key) {
@@ -127,6 +133,13 @@ class CommunitySupport {
                                     "/paperDetail/" + paperOf.get(q.getId()) + "/" + q.getId(), 0));
                 }
             }
+        }
+
+        Set<Integer> chatIds = byType.get(AI_CHAT);
+        if (chatIds != null) {
+            aiChatMapper.selectList(Wrappers.<cn.fangcai.blog.core.model.entity.AiChat>lambdaQuery()
+                            .in(cn.fangcai.blog.core.model.entity.AiChat::getId, chatIds))
+                    .forEach(c -> put(out, AI_CHAT, c.getId(), c.getTitle(), "/ai-chat/" + c.getId(), 1));
         }
         return out;
     }

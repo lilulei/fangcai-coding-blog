@@ -66,6 +66,13 @@ public class BootcampStudyController {
         return FcResult.SUCCESS(bootcampService.punchStats(id, me()));
     }
 
+    @Operation(summary = "打卡动态")
+    @GetMapping("/{id}/punch-feed")
+    public FcResult<BootcampRes.PunchFeed> punchFeed(@PathVariable Integer id,
+                                                     @RequestParam(defaultValue = "false") boolean mine) {
+        return FcResult.SUCCESS(bootcampService.punchFeed(id, me(), mine));
+    }
+
     @Operation(summary = "今日打卡")
     @PostMapping("/{id}/punch")
     public FcResult<BootcampRes.PunchStats> punch(@PathVariable Integer id,
@@ -81,8 +88,9 @@ public class BootcampStudyController {
 
     @Operation(summary = "Anki 待复习队列")
     @GetMapping("/{id}/anki-queue")
-    public FcResult<BootcampRes.AnkiQueue> ankiQueue(@PathVariable Integer id) {
-        return FcResult.SUCCESS(bootcampService.ankiQueue(id, me()));
+    public FcResult<BootcampRes.AnkiQueue> ankiQueue(@PathVariable Integer id,
+                                                    @RequestParam(required = false) Integer learnCardId) {
+        return FcResult.SUCCESS(bootcampService.ankiQueue(id, me(), learnCardId));
     }
 
     @Operation(summary = "提交 Anki 复习评分")

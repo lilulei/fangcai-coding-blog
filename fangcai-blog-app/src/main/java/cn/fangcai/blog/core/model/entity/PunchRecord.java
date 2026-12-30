@@ -32,4 +32,13 @@ public class PunchRecord extends BaseEntity {
 
     /** 打卡心得 */
     private String note;
+
+    /** 关联的知识卡片ID */
+    private Integer learnCardId;
+
+    /** 难度 */
+    private String difficulty;
+
+    /** 打卡动态摘要 */
+    private String summary;
 }

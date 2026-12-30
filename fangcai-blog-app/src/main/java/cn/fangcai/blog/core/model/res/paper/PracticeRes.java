@@ -18,7 +18,8 @@ public final class PracticeRes {
      */
     public record Record(Integer id, int mode, Integer paperId, Integer cateId, String cateName, String title,
                          int totalCount, int answeredCount, int correctCount, int wrongCount, int status,
-                         LocalDateTime startTime, LocalDateTime lastActiveTime, LocalDateTime finishTime) {
+                         LocalDateTime startTime, LocalDateTime lastActiveTime, LocalDateTime finishTime,
+                         int examMode, Integer durationSeconds) {
     }
 
     /**
@@ -48,10 +49,22 @@ public final class PracticeRes {
     public record Daily(LocalDate date, Integer cateId, int streakDays, Detail detail) {
     }
 
+    /**
+     * @param status preparing / pending / doing / done
+     */
+    public record DailyHistory(LocalDate date, String title, String status, Integer firstAccuracy,
+                               LocalDateTime finishTime, Integer recordId) {
+    }
+
+    public record DailyOverview(LocalDate date, String weekday, String status, Integer cateId,
+                                int balance, int punchDays, Integer avgAccuracy, int streakDays,
+                                List<DailyHistory> history) {
+    }
+
     public record ErrorItem(Integer questionId, String name, String intro, int questionType, List<String> options,
                             String correctAnswer, String analysis, String lastAnswer, int wrongCount,
                             LocalDateTime lastWrongTime, boolean mastered, Integer cateId, String cateName,
-                            Integer paperId, String paperName) {
+                            Integer paperId, String paperName, int correctCount, int importance) {
     }
 
     public record Stats(int recordCount, int answeredCount, int correctCount, int wrongCount,

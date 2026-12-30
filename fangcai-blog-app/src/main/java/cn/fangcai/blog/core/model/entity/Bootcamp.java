@@ -27,6 +27,33 @@ public class Bootcamp extends BaseEntityWithDel {
     /** 简介 */
     private String summary;
 
+    /** 封面图地址，为空时前台用本地色块 */
+    private String picture;
+
+    /** 考期标签 */
+    private String examTag;
+
+    /** 科目标签 */
+    private String subjectTag;
+
+    /** 营类型 */
+    private String campType;
+
+    /** 训练营开始日期 */
+    private LocalDate startDate;
+
+    /** 训练营结束日期 */
+    private LocalDate endDate;
+
+    /** Anki 是否仅 VIP 可用：0-否 1-是 */
+    private Integer ankiVipOnly;
+
+    /** 每天最多引入的新 Anki 卡片数 */
+    private Integer ankiNewLimit;
+
+    /** 每天最多复习的到期 Anki 卡片数 */
+    private Integer ankiReviewLimit;
+
     /** 关联的教程ID */
     private Integer courseId;
 

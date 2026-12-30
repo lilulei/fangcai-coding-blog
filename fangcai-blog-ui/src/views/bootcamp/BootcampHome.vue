@@ -9,19 +9,19 @@
             <template v-if="camp.examDaysLeft > 0">距离考试仅<b>{{ camp.examDaysLeft }}</b>天</template>
             <template v-else>{{ countdownText(camp.examDaysLeft) }}</template>
           </span>
-          <div class="bc-actions extra">
+          <div class="extra-actions">
             <el-button v-if="!camp.joined" type="primary" size="small" :loading="joining" @click="join">加入训练营</el-button>
-            <el-button size="small" @click="router.push({path: '/poster', query: {type: 'bootcamp', id: camp.id}})">生成海报</el-button>
+            <el-button size="small" text @click="router.push({path: '/poster', query: {type: 'bootcamp', id: camp.id}})">生成海报</el-button>
           </div>
         </div>
 
         <nav class="ua-tiles" aria-label="训练营入口">
-          <router-link to="/bootcamps" class="ua-tile ua-orange">
+          <router-link to="/bootcamps?forceList=1" class="ua-tile ua-orange">
             <b>切换训练营</b><small>返回训练营列表，切换考试科目</small>
           </router-link>
-          <router-link :to="{path: '/anki-review', query: {bootcampId: camp.id}}" class="ua-tile ua-purple" data-test="anki-entry">
+          <button type="button" class="ua-tile ua-purple" data-test="anki-entry" @click="openAnki">
             <b>Anki复习</b><small>{{ ankiText }}</small>
-          </router-link>
+          </button>
           <button type="button" class="ua-tile ua-green" @click="openPunch">
             <b>打卡记录</b><small>{{ punchText }}</small>
           </button>
@@ -36,8 +36,9 @@
             <el-input v-model="keyword" class="search" placeholder="搜索知识卡片..." aria-label="搜索知识卡片"
                       maxlength="100" clearable :prefix-icon="Search" @input="debouncedSearch"/>
             <div class="ua-filters views" role="group" aria-label="视图切换">
-              <el-button v-for="(name, k) in VIEWS" :key="k" size="small" :type="view === k ? 'primary' : ''"
-                         :aria-pressed="view === k" @click="view = k">{{ name }}</el-button>
+              <el-button size="small" :type="view === 'card' ? 'primary' : ''" @click="view = 'card'">卡片视图</el-button>
+              <el-button size="small" :type="view === 'tutorial' ? 'primary' : ''"
+                         @click="router.push(`/bootcamp/${camp.id}/tutorial`)">教程视图</el-button>
             </div>
           </div>
 
@@ -46,41 +47,27 @@
               <template #extra><el-button @click="loadCards()">重试</el-button></template>
             </el-result>
             <template v-else-if="cards">
-              <template v-if="view === 'card'">
-                <el-empty v-if="!cards.length" :image-size="80" :description="emptyText">
-                  <el-button v-if="filter !== 'all' && camp.cardCount" @click="setFilter('all')">查看全部卡片</el-button>
-                </el-empty>
-                <div v-else class="ua-grid">
-                  <router-link v-for="c in cards" :key="c.id" :to="`/learn-card/${c.id}`" class="ua-card"
-                               :title="c.summary" data-test="learn-card">
-                    <strong class="title">{{ c.title }}</strong>
-                    <span v-if="c.planDate" class="date">{{ monthDay(c.planDate) }}</span>
-                    <div class="meta">
-                      <span class="cate">{{ c.category || '未归类' }}</span>
-                      <span v-if="c.estMinutes" class="est">预计：{{ c.estMinutes }}分钟</span>
-                    </div>
-                    <div :class="['state', stateOf(c)]">
-                      <span><i/>{{ STATES[stateOf(c)][0] }}</span>
-                      <b>{{ STATES[stateOf(c)][1] }}</b>
-                    </div>
-                  </router-link>
-                </div>
-              </template>
-              <template v-else>
-                <el-empty v-if="!groups.length" :image-size="80"
-                          :description="keyword.trim() || filter === 'learned' ? emptyText : '该训练营暂无教程内容'"/>
-                <div v-for="g in groups" :key="g.id ?? 'other'" class="group">
-                  <div class="bc-head group-head">
-                    <h3>{{ g.title }}</h3>
-                    <router-link v-if="g.id" :to="`/bootcamp/${camp.id}/tutorial/${g.id}`" class="read">阅读教程 →</router-link>
+              <el-empty v-if="!cards.length" :image-size="80" :description="emptyText">
+                <el-button v-if="filter !== 'all' && camp.cardCount" @click="setFilter('all')">查看全部卡片</el-button>
+              </el-empty>
+              <div v-else class="ua-grid">
+                <article v-for="c in cards" :key="c.id" class="ua-card" :title="c.summary" data-test="learn-card">
+                  <strong class="title">{{ c.title }}</strong>
+                  <span v-if="c.planDate" class="date">{{ monthDay(c.planDate) }}</span>
+                  <div class="meta">
+                    <span class="cate">{{ c.category || '未归类' }}</span>
+                    <span v-if="c.estMinutes" class="est">预计：{{ c.estMinutes }}分钟</span>
                   </div>
-                  <router-link v-for="c in g.cards" :key="c.id" :to="`/learn-card/${c.id}`" class="row bc-link">
-                    <span>{{ c.title }}</span>
-                    <el-tag :type="STATES[stateOf(c)][2]" size="small">{{ STATES[stateOf(c)][0] }}</el-tag>
-                  </router-link>
-                  <div v-if="!g.cards.length" class="bc-muted">本节暂无符合条件的卡片</div>
-                </div>
-              </template>
+                  <div :class="['state', stateOf(c)]">
+                    <span><i/>{{ STATES[stateOf(c)][0] }}</span>
+                    <span class="ops">
+                      <button type="button" @click="goCard(c)">{{ STATES[stateOf(c)][1] }}</button>
+                      <button v-if="stateOf(c) === 'done'" type="button" @click="openPunch">立即打卡</button>
+                      <button type="button" @click="goCard(c)">查看详情</button>
+                    </span>
+                  </div>
+                </article>
+              </div>
             </template>
           </div>
         </section>
@@ -129,25 +116,10 @@
         <p class="motto">每天进步一点，时间会给出答案</p>
       </aside>
 
-      <el-dialog v-model="punchVisible" title="打卡记录" width="min(520px, 92vw)">
-        <template v-if="data.punch">
-          <div class="bc-stats bar">
-            <div><strong>{{ data.punch.totalDays }}</strong><span>累计天数</span></div>
-            <div><strong>{{ data.punch.currentStreak }}</strong><span>连续天数</span></div>
-            <div><strong>{{ data.punch.longestStreak }}</strong><span>最长连续</span></div>
-          </div>
-          <el-input v-model="note" type="textarea" :rows="2" maxlength="200" show-word-limit
-                    placeholder="写一句今天的学习心得（选填）" aria-label="打卡心得"/>
-          <el-button class="full punch-btn" type="warning" :loading="punching" @click="punch">
-            {{ data.punch.punchedToday ? '更新今日心得' : '今日打卡' }}
-          </el-button>
-          <el-empty v-if="!data.punch.records.length" :image-size="60" description="还没有打卡记录"/>
-          <ul v-else class="records">
-            <li v-for="r in data.punch.records" :key="r.punchDate">
-              <strong>{{ r.punchDate }}</strong>
-              <span :class="{'bc-muted': !r.note}">{{ r.note || '未填写心得' }}</span>
-            </li>
-          </ul>
+      <el-dialog v-model="ankiDenied" title="提示" width="min(420px, 92vw)">
+        <p>Anki卡片需通过指定渠道开通，若有需要可联系站点管理员</p>
+        <template #footer>
+          <el-button type="primary" @click="ankiDenied = false">确定</el-button>
         </template>
       </el-dialog>
     </div>
@@ -158,15 +130,14 @@
 import {computed, onBeforeUnmount, ref} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import {ElMessage} from 'element-plus'
-import {Search} from '@element-plus/icons-vue'
+import {Search, Calendar, EditPen, DataAnalysis, Collection} from '@element-plus/icons-vue'
 import bootcampApi from '@/api/bootcampApi.js'
 import BootcampShell from './BootcampShell.vue'
 import {countdownText, isValidId, monthDay, useLoader, useReload} from './useBootcamp.js'
 import '@/components/css/ui-align.css'
 
 const FILTERS = {unlearned: '未学完', learned: '已学完', all: '全部'}
-const VIEWS = {card: '卡片视图', tutorial: '教程视图'}
-const STATES = {new: ['未开始', '开始学习', 'info'], doing: ['学习中', '继续学习', 'warning'], done: ['已学完', '去复习', 'success']}
+const STATES = {new: ['未开始', '开始学习'], doing: ['学习中', '继续学习'], done: ['学习完成', '查看详情']}
 const stateOf = (c) => c.learned ? 'done' : c.started ? 'doing' : 'new'
 
 const route = useRoute()
@@ -175,9 +146,7 @@ const filter = ref('unlearned')
 const view = ref('card')
 const keyword = ref('')
 const joining = ref(false)
-const punchVisible = ref(false)
-const punching = ref(false)
-const note = ref('')
+const ankiDenied = ref(false)
 
 const {data, loading, error, load} = useLoader(async () => {
   const id = route.params.id
@@ -208,7 +177,6 @@ onBeforeUnmount(() => clearTimeout(timer))
 let lastId
 const userStore = useReload(() => {
   clearTimeout(timer)
-  punchVisible.value = false
   if (lastId !== route.params.id) {
     lastId = route.params.id
     filter.value = 'unlearned'
@@ -251,23 +219,13 @@ const learnRows = computed(() => {
 const ankiRows = computed(() => {
   const a = data.value.anki
   return [
+    {label: '今日待复习', value: a.dueCount, unit: '张', tip: `到期复习 ${a.dueCount} 张；另有新卡片 ${a.newCount} 张，今日已复习 ${a.reviewedToday} 张`},
+    {label: '今日新卡片', value: a.newCount, unit: '张', tip: '尚未开始间隔复习的卡片'},
     {label: '已学习Anki卡片', value: a.learnedCount, unit: '张', tip: `今日已复习 ${a.reviewedToday} 张`},
     {label: '已掌握Anki卡片', value: a.masteredCount, unit: '张'},
     {label: 'Anki卡片掌握率', value: a.masteryRate, unit: '%', tip: '已掌握 / 已学习'},
     {label: 'Anki卡片学习进度', value: a.progressRate, unit: '%', tip: `已学习 / 总数（共 ${a.total} 张）`},
   ]
-})
-
-const groups = computed(() => {
-  const list = cards.value || []
-  // 默认筛选下仍保留没有卡片的教程章节，保证教程入口可达
-  const keepEmpty = filter.value !== 'learned' && !keyword.value.trim()
-  const result = data.value.tutorial.articles
-      .map(a => ({...a, cards: list.filter(c => c.articleId === a.id)}))
-      .filter(g => g.cards.length || keepEmpty)
-  const others = list.filter(c => !c.articleId)
-  if (others.length) result.push({id: null, title: '未关联教程的卡片', cards: others})
-  return result
 })
 
 const join = async () => {
@@ -284,25 +242,18 @@ const join = async () => {
   }
 }
 
-const openPunch = () => {
-  if (!userStore.isLogin() || !data.value.punch) return userStore.openLoginDialog()
-  note.value = data.value.punch.punchedToday ? data.value.punch.records[0].note : ''
-  punchVisible.value = true
-}
-
-const punch = async () => {
-  punching.value = true
-  const target = data.value
-  try {
-    const updated = target.punch.punchedToday
-    target.punch = await bootcampApi.punch(target.camp.id, note.value.trim())
-    target.camp.joined = true
-    ElMessage.success(updated ? '心得已更新' : '打卡成功')
-  } catch (e) {
-    // 拦截器已提示
-  } finally {
-    punching.value = false
+const goCard = (c) => router.push(`/learn-card/${c.id}?campId=${camp.value.id}`)
+const openAnki = () => {
+  if (!userStore.isLogin()) return userStore.openLoginDialog()
+  if (camp.value.ankiAllowed === false) {
+    ankiDenied.value = true
+    return
   }
+  router.push({path: '/anki-review', query: {bootcampId: camp.value.id}})
+}
+const openPunch = () => {
+  if (!userStore.isLogin()) return userStore.openLoginDialog()
+  router.push({path: '/learn-community', query: {campId: camp.value.id}})
 }
 </script>
 
@@ -313,246 +264,40 @@ const punch = async () => {
   gap: 28px;
   align-items: start;
 }
-
-h1 {
-  margin: 0;
-  font-size: 18px;
-}
-
-.extra {
-  margin-left: auto;
-}
-
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 20px;
-}
-
-.search {
-  width: 180px;
-  max-width: 100%;
-}
-
-.views {
-  margin-left: auto;
-}
-
-.cards-body {
-  min-height: 160px;
-}
-
-.title {
-  min-height: 40px;
-  margin-bottom: 8px;
-  font-size: 14px;
-  line-height: 20px;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.date {
-  align-self: flex-start;
-  padding: 2px 7px;
-  border-radius: 4px;
-  background: #ecf5ff;
-  color: #409eff;
-  font-size: 12px;
-}
-
-.meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: 14px 0 20px;
-  font-size: 12px;
-}
-
-.est {
-  padding: 1px 6px;
-  border: 1px solid #e9e9eb;
-  border-radius: 4px;
-  background: #f4f4f5;
-  color: #909399;
-  font-size: 11px;
-}
-
-.state {
-  display: flex;
-  justify-content: space-between;
-  margin-top: auto;
-  font-size: 12px;
-}
-
-.state i {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-right: 10px;
-  border-radius: 50%;
-  background: #909399;
-}
-
-.state b { color: #409eff; }
+h1 { margin: 0; font-size: 18px; }
+.extra-actions { margin-left: auto; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 20px; }
+.search { width: 180px; max-width: 100%; }
+.views { margin-left: auto; }
+.cards-body { min-height: 160px; }
+.title { min-height: 40px; margin-bottom: 8px; font-size: 14px; line-height: 20px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.date { align-self: flex-start; padding: 2px 7px; border-radius: 4px; background: #ecf5ff; color: #409eff; font-size: 12px; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0 20px; font-size: 12px; }
+.est { padding: 1px 6px; border: 1px solid #e9e9eb; border-radius: 4px; background: #f4f4f5; color: #909399; font-size: 11px; }
+.state { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-top: auto; font-size: 12px; gap: 6px; }
+.state > span:first-child { white-space: nowrap; }
+.state i { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #909399; }
+.ops { display: flex; flex-wrap: wrap; gap: 6px; }
+.ops button { border: 0; background: none; color: #409eff; cursor: pointer; white-space: nowrap; }
 .state.doing i { background: #409eff; }
-.state.doing b { color: #f59a23; }
+.state.doing .ops button { color: #f59a23; }
 .state.done i { background: #67c23a; }
-.state.done b { color: #67c23a; }
-
-.row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 4px;
-  border-top: 1px solid #f0f2f5;
-  font-size: 14px;
-  text-align: left;
-}
-
-.group {
-  padding: 16px;
-  margin-bottom: 12px;
-  border-radius: 10px;
-  background: #fff;
-}
-
-.group-head {
-  margin-bottom: 10px;
-}
-
-.group-head h3 {
-  margin: 0;
-  font-size: 15px;
-}
-
-.read {
-  color: #409eff;
-  font-size: 14px;
-  text-decoration: none;
-}
-
-.side {
-  padding: 8px 20px 20px;
-  border: 1px solid #e4e7ed;
-  border-radius: 10px;
-  background: #fff;
-  text-align: center;
-}
-
-.side h2 {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 4px;
-  margin: 24px 0 16px;
-  font-size: 14px;
-  color: #303133;
-}
-
-.side .row {
-  font-size: 13px;
-}
-
-.today-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  padding: 22px 8px 26px;
-  border: 1px solid #e4e7ed;
-  border-radius: 8px;
-  font-size: 12px;
-}
-
-.today-empty span {
-  color: #a8abb2;
-}
-
-.today-sum {
-  margin-bottom: 8px;
-}
-
-.stat {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 4px;
-  margin-bottom: 14px;
-  padding: 9px 8px;
-  border-left: 3px solid #409eff;
-  border-radius: 8px;
-  background: #f5f7fa;
-  color: #606266;
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.stat strong {
-  color: #409eff;
-  font-size: 17px;
-}
-
-.stat small {
-  margin-left: 3px;
-  color: #a8abb2;
-}
-
-.motto {
-  margin: 26px 0 0;
-  color: #a8abb2;
-  font-size: 12px;
-  font-style: italic;
-}
-
-.bar {
-  margin-bottom: 16px;
-}
-
-.full {
-  width: 100%;
-}
-
-.punch-btn {
-  margin: 12px 0;
-}
-
-.records {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  max-height: 300px;
-  overflow-y: auto;
-}
-
-.records li {
-  display: flex;
-  gap: 14px;
-  padding: 10px 0;
-  border-top: 1px solid #f0f2f5;
-  overflow-wrap: anywhere;
-}
-
-.records strong {
-  flex-shrink: 0;
-}
-
+.state.done .ops button { color: #67c23a; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 4px; border-top: 1px solid #f0f2f5; font-size: 14px; text-align: left; }
+.side { padding: 8px 20px 20px; border: 1px solid #e4e7ed; border-radius: 10px; background: #fff; text-align: center; }
+.side h2 { display: flex; justify-content: center; align-items: center; gap: 4px; margin: 24px 0 16px; font-size: 14px; color: #303133; }
+.side .row { font-size: 13px; }
+.today-empty { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 22px 8px 26px; border: 1px solid #e4e7ed; border-radius: 8px; font-size: 12px; }
+.today-empty span { color: #a8abb2; }
+.today-sum { margin-bottom: 8px; }
+.stat { display: flex; justify-content: space-between; align-items: center; gap: 4px; margin-bottom: 14px; padding: 9px 8px; border-left: 3px solid #409eff; border-radius: 8px; background: #f5f7fa; color: #606266; font-size: 12px; white-space: nowrap; }
+.stat strong { color: #409eff; font-size: 17px; }
+.stat small { margin-left: 3px; color: #a8abb2; }
+.motto { margin: 26px 0 0; color: #a8abb2; font-size: 12px; font-style: italic; }
+.full { width: 100%; }
 @media (max-width: 900px) {
-  .columns {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .views {
-    margin-left: 0;
-  }
-
-  .title {
-    min-height: 0;
-  }
+  .columns { grid-template-columns: minmax(0, 1fr); }
+  .views { margin-left: 0; }
+  .title { min-height: 0; }
 }
 </style>

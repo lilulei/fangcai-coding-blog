@@ -88,11 +88,11 @@
             <el-input-number v-model="form.orderNum" :min="0" :max="99999" :value-on-clear="999"/>
             <span class="hint inline">数字越小越靠前</span>
           </el-form-item>
-          <el-form-item label="Anki 问题" prop="ankiFront">
-            <el-input v-model="form.ankiFront" maxlength="500" placeholder="选填，与答案一起填写后加入 Anki 复习"/>
+          <el-form-item label="Anki 正面" prop="ankiFront">
+            <el-input v-model="form.ankiFront" maxlength="500" placeholder="选填，与背面一起填写后加入间隔复习"/>
           </el-form-item>
-          <el-form-item label="Anki 答案" prop="ankiBack">
-            <el-input v-model="form.ankiBack" type="textarea" :rows="3" maxlength="5000" placeholder="选填"/>
+          <el-form-item label="Anki 背面" prop="ankiBack">
+            <el-input v-model="form.ankiBack" type="textarea" :rows="3" maxlength="5000" placeholder="选填，复习时翻开后显示"/>
           </el-form-item>
         </el-form>
         <template #footer>
@@ -136,8 +136,8 @@ const rules = {
   bootcampId: [{required: true, message: '请选择所属训练营', trigger: 'change'}],
   title: required('请输入卡片标题'),
   content: required('请输入卡片正文'),
-  ankiFront: pair('ankiBack', '请填写 Anki 问题'),
-  ankiBack: pair('ankiFront', '请填写 Anki 答案'),
+  ankiFront: pair('ankiBack', '请填写 Anki 正面'),
+  ankiBack: pair('ankiFront', '请填写 Anki 背面'),
 }
 
 const loadArticles = async (bootcampId) => {

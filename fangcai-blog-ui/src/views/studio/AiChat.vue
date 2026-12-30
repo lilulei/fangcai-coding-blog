@@ -33,11 +33,31 @@
           </div>
         </aside>
 
-        <section v-if="!chat && !started" class="landing" data-test="ai-landing">
+        <section v-if="!chat && !started && !picking" class="landing" data-test="ai-landing">
           <span class="badge">AI</span>
           <h2>还没有可恢复的会话</h2>
           <p>选择一个智能体场景即可开始新的对话。</p>
           <el-button type="primary" @click="picking = true">选择场景开始</el-button>
+        </section>
+        <section v-else-if="!chat && picking" class="wall" data-test="ai-scenes">
+          <h2>选择一个 AI 场景开始新会话</h2>
+          <p class="bc-muted">已选场景会显示在上方。需要上下文或当前权限不够的场景暂不可用。</p>
+          <div class="scene-grid">
+            <button v-for="s in scenes" :key="s.id ?? 'general'" type="button" data-test="skill"
+                    :class="{disabled: s.available === false}" :disabled="s.available === false" @click="choose(s)">
+              <div class="tags">
+                <el-tag size="small" :type="s.accessLevel === 2 ? 'danger' : s.accessLevel === 1 ? 'warning' : 'info'">
+                  {{ ACCESS[s.accessLevel] || '登录' }}
+                </el-tag>
+                <el-tag size="small" :type="s.needContext ? 'warning' : 'success'">
+                  {{ s.needContext ? '需上下文' : '可直接新建' }}
+                </el-tag>
+              </div>
+              <b>{{ s.title }}</b>
+              <small>{{ s.description }}</small>
+              <em v-if="s.exampleQuery">{{ s.exampleQuery }}</em>
+            </button>
+          </div>
         </section>
 
         <section v-else class="bc-panel main">
@@ -83,16 +103,6 @@
         </section>
       </div>
 
-      <el-dialog v-model="picking" title="选择智能体场景" width="min(640px, 94vw)">
-        <div class="skills">
-          <button v-for="s in scenes" :key="s.id ?? 'general'" type="button" data-test="skill" @click="choose(s)">
-            <b>{{ s.title }}</b>
-            <small>{{ s.description }}</small>
-            <em v-if="status.models.length">{{ sceneCost(s) }}</em>
-          </button>
-        </div>
-      </el-dialog>
-
       <el-dialog v-model="usageVisible" title="消费记录" width="min(560px, 94vw)">
         <div v-loading="usageLoading" class="usage" data-test="ai-usage">
           <el-result v-if="usageError" icon="warning" :sub-title="usageError">
@@ -124,7 +134,9 @@ import {aiApi} from '@/api/studioApi.js'
 import StudioShell from './StudioShell.vue'
 import {attempt, confirmAction, isValidId, shortTime, useAuthReload, useLoader} from './useStudio.js'
 
-const GENERAL = {id: null, title: '通用问答', description: '不限定场景，直接提出你的学习问题', modelId: null}
+const GENERAL = {id: null, title: '通用问答', description: '不限定场景，直接提出你的学习问题', modelId: null,
+  accessLevel: 0, needContext: false, exampleQuery: '用一句话解释一个基础概念。', available: true}
+const ACCESS = {0: '登录', 1: 'VIP', 2: 'SVIP'}
 const USAGE_SIZE = 8
 const route = useRoute()
 const router = useRouter()
@@ -201,6 +213,7 @@ const open = (id) => {
   router.push(id ? `/ai-chat/${id}` : '/ai-chat')
 }
 const choose = (s) => {
+  if (s.available === false) return
   picking.value = false
   started.value = true
   skillId.value = s.id
@@ -258,9 +271,7 @@ const usagePage = ref(1)
 const {data: usage, loading: usageLoading, error: usageError, load: loadUsage} = useLoader(() =>
     aiApi.usage({page: usagePage.value, pageSize: USAGE_SIZE}))
 const openUsage = () => {
-  usagePage.value = 1
-  usageVisible.value = true
-  loadUsage()
+  router.push('/points-records?type=ai')
 }
 const goUsage = (p) => {
   usagePage.value = p
@@ -381,6 +392,15 @@ const goUsage = (p) => {
   width: 220px;
 }
 
+.wall h2 { margin: 0 0 8px; font-size: 18px; }
+.scene-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+.scene-grid button {
+  display: flex; flex-direction: column; gap: 8px; min-height: 180px; padding: 16px;
+  border: 1px solid #e8eaee; border-radius: 12px; background: #fff; text-align: left; cursor: pointer; color: inherit;
+}
+.scene-grid button.disabled { opacity: .55; cursor: not-allowed; }
+.scene-grid .tags { display: flex; gap: 6px; }
+.scene-grid small, .scene-grid em { color: #8492a6; font-size: 12px; font-style: normal; }
 .landing {
   padding: 22vh 0 80px;
   text-align: center;
@@ -498,6 +518,7 @@ const goUsage = (p) => {
     display: none;
   }
 
+  .scene-grid { grid-template-columns: 1fr; }
   .landing {
     padding: 40px 0;
   }

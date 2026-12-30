@@ -2,7 +2,7 @@
   <BasePage :showRightSidebar="false">
     <template #main-content>
       <div :class="['bc-page cm-wrap', {wide}]" v-loading="loading">
-        <nav class="cm-nav" aria-label="个人中心导航">
+        <nav v-if="!plain" class="cm-nav" aria-label="个人中心导航">
           <router-link v-for="item in userEntries" :key="item.path" :to="item.path"
                        :class="{active: active === item.path}">
             <el-icon><component :is="item.icon"/></el-icon>
@@ -33,7 +33,7 @@ import {unreadCount} from '@/stores/unreadStore.js'
 import '@/views/bootcamp/bootcamp.css'
 import './community.css'
 
-defineProps({loading: Boolean, error: String, wide: Boolean, back: String})
+defineProps({loading: Boolean, error: String, wide: Boolean, back: String, plain: Boolean})
 defineEmits(['retry'])
 
 const route = useRoute()

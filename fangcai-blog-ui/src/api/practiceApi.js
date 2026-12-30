@@ -20,6 +20,7 @@ export default {
 
     current: (paperId) => axiosInst.get(`${base}/paper/${paperId}/current`, {}, quiet),
     activePapers: () => axiosInst.get(`${base}/papers/active`, {}, quiet),
+    dailyOverview: (params) => axiosInst.get(`${base}/daily`, params, quiet),
     daily: (cateId) => axiosInst.post(`${base}/daily`, {}, {...quiet, params: {cateId}}),
     answer: (req) => axiosInst.post(`${base}/answer`, req),
     stats: (cateId) => axiosInst.get(`${base}/stats`, {cateId}, quiet),

@@ -1,57 +1,81 @@
 <template>
   <BootcampShell :loading="loading" :error="error" @retry="load()">
-    <div v-if="card" class="wrap">
-      <router-link :to="`/bootcamp/${card.bootcampId}`" class="bc-back">← 返回 {{ card.bootcampTitle }}</router-link>
-      <article class="bc-panel">
-        <div class="bc-head">
-          <h1>{{ card.title }}</h1>
-          <el-tag :type="card.learned ? 'success' : 'info'">{{ card.learned ? '已学完' : '未学完' }}</el-tag>
-        </div>
-        <div class="bc-actions bc-muted card-meta">
+    <div v-if="card" class="reader-page">
+      <aside class="reader-side">
+        <h2>{{ card.title }}</h2>
+        <div class="tags">
           <span>{{ card.category || '未归类' }}</span>
-          <span v-if="card.planDate">计划 {{ card.planDate }}</span>
-          <span v-if="card.estMinutes">预计 {{ card.estMinutes }} 分钟</span>
+          <span v-if="card.planDate">{{ card.planDate }}</span>
+        </div>
+        <button type="button" class="explain" @click="scrollMain">知识详解</button>
+        <div class="progress">
+          <div class="bar"><i :style="{width: card.readPercent + '%'}"/></div>
+          <span>已读 {{ card.readPercent }}%</span>
+        </div>
+        <router-link v-for="c in card.siblings" :key="c.id" :to="`/learn-card/${c.id}?campId=${card.bootcampId}`"
+                     :class="['catalog-item', {active: c.id === card.id}]">
+          <span>{{ c.title }}</span>
+          <small>{{ c.learned ? '100%' : c.started ? '进行中' : '0%' }}</small>
+        </router-link>
+        <el-button class="full" :type="card.learned ? 'success' : 'warning'" :loading="saving"
+                   @click="mark(!card.learned)">
+          {{ card.learned ? '已完成学习并打卡' : '标记为已学完' }}
+        </el-button>
+        <el-button class="full" @click="redo">重做题目</el-button>
+        <el-button class="full" @click="openAnki">
+          {{ card.ankiStatus }}
+          <span v-if="card.ankiDueCount"> · 待复习 {{ card.ankiDueCount }}</span>
+        </el-button>
+        <el-button class="full" text @click="$router.push(`/bootcamp/${card.bootcampId}`)">返回训练营</el-button>
+        <div class="stats">
+          <div><strong>{{ card.firstAccuracy == null ? '—' : card.firstAccuracy + '%' }}</strong><span>首次正确率</span></div>
+          <div><strong>{{ card.firstScore || '—' }}</strong><span>首次得分</span></div>
+          <div><strong>{{ minutes }}</strong><span>学习时长</span></div>
+          <div><strong>{{ card.practiceCount }}</strong><span>练习次数</span></div>
+        </div>
+      </aside>
+      <article id="learn-card-main" class="reader-main">
+        <h1>{{ card.title }}</h1>
+        <div class="reader-meta">
+          <span v-if="card.planDate">发布于 {{ card.planDate }}</span>
+          <span v-if="card.estMinutes">预计：{{ card.estMinutes }} 分钟</span>
+          <span>{{ card.bootcampTitle }}</span>
         </div>
         <p v-if="card.summary" class="summary">{{ card.summary }}</p>
         <MarkdownView id="learn-card-preview" :content="card.content"/>
-
         <p v-if="card.articleId">
-          <router-link :to="`/bootcamp/${card.bootcampId}/tutorial/${card.articleId}`" class="related">
-            相关教程：{{ card.articleTitle }} →
-          </router-link>
+          <router-link :to="`/bootcamp/${card.bootcampId}/tutorial/${card.articleId}`">相关教程：{{ card.articleTitle }} →</router-link>
         </p>
-
-        <div class="footer bc-actions">
-          <el-button v-if="!card.learned" type="primary" :loading="saving" @click="mark(true)">标记为已学完</el-button>
-          <template v-else>
-            <el-button :loading="saving" @click="mark(false)">标记为未学完</el-button>
-            <span class="bc-muted">学完于 {{ card.learnedTime }}</span>
-          </template>
-        </div>
+        <nav class="pager">
+          <router-link v-if="card.prev" :to="`/learn-card/${card.prev.id}?campId=${card.bootcampId}`">← {{ card.prev.title }}</router-link>
+          <span v-else class="bc-muted">已是第一张</span>
+          <router-link v-if="card.next" :to="`/learn-card/${card.next.id}?campId=${card.bootcampId}`">{{ card.next.title }} →</router-link>
+          <span v-else class="bc-muted">已是最后一张</span>
+        </nav>
+        <InteractionPanel :type="2" :target-id="card.id"/>
       </article>
-      <nav class="pager">
-        <router-link v-if="card.prev" :to="`/learn-card/${card.prev.id}`" class="bc-link">← {{ card.prev.title }}</router-link>
-        <span v-else class="bc-muted">已是第一张</span>
-        <router-link v-if="card.next" :to="`/learn-card/${card.next.id}`" class="bc-link">{{ card.next.title }} →</router-link>
-        <span v-else class="bc-muted">已是最后一张</span>
-      </nav>
-      <InteractionPanel :type="2" :target-id="card.id"/>
+      <ArticleToc root="learn-card-main" :content="card.content"/>
+      <AiFloat/>
     </div>
   </BootcampShell>
 </template>
 
 <script setup>
-import {ref} from 'vue'
-import {useRoute} from 'vue-router'
+import {computed, ref} from 'vue'
+import {useRoute, useRouter} from 'vue-router'
 import {ElMessage} from 'element-plus'
 import bootcampApi from '@/api/bootcampApi.js'
 import BootcampShell from './BootcampShell.vue'
 import MarkdownView from './MarkdownView.vue'
 import InteractionPanel from '@/views/community/InteractionPanel.vue'
+import ArticleToc from '@/components/vue/ArticleToc.vue'
+import AiFloat from '@/components/vue/AiFloat.vue'
 import {useStudyTimer} from './useStudyTimer.js'
 import {isValidId, useLoader, useReload} from './useBootcamp.js'
+import '@/components/css/reader.css'
 
 const route = useRoute()
+const router = useRouter()
 const saving = ref(false)
 const {data: card, loading, error, load} = useLoader(async () => {
   if (!isValidId(route.params.id)) throw new Error('知识卡片不存在或未发布')
@@ -63,64 +87,52 @@ const userStore = useReload(() => {
   window.scrollTo(0, 0)
   load()
 }, () => [route.params.id])
-
 useStudyTimer(() => userStore.isLogin() ? card.value?.bootcampId : null)
 
+const minutes = computed(() => card.value?.studySeconds ? `${(card.value.studySeconds / 60).toFixed(1)}分钟` : '0分钟')
+const scrollMain = () => document.getElementById('learn-card-main')?.scrollIntoView({behavior: 'smooth'})
 const mark = async (learned) => {
   if (!userStore.isLogin()) return userStore.openLoginDialog()
   saving.value = true
   try {
     await bootcampApi.markLearned(card.value.id, learned)
     ElMessage.success(learned ? '已标记为学完' : '已标记为未学完')
-    await load({keep: true})
+    if (learned) router.push({path: '/learn-community', query: {campId: card.value.bootcampId}})
+    else await load({keep: true})
   } catch (e) {
     // 拦截器已提示
   } finally {
     saving.value = false
   }
 }
+const redo = () => ElMessage.info('本卡片暂无配套题目，可继续阅读知识详解')
+const openAnki = async () => {
+  if (!userStore.isLogin()) return userStore.openLoginDialog()
+  try {
+    const camp = await bootcampApi.detail(card.value.bootcampId)
+    if (camp.ankiAllowed === false) {
+      ElMessage.warning('Anki卡片需通过指定渠道开通，若有需要可联系站点管理员')
+      return
+    }
+    router.push({path: '/anki-review', query: {bootcampId: card.value.bootcampId, learnCardId: card.value.id}})
+  } catch (e) {
+    // 拦截器已提示
+  }
+}
 </script>
 
 <style scoped>
-.card-meta {
-  margin-bottom: 12px;
-}
-
-.wrap {
-  max-width: 860px;
-  margin: 0 auto;
-}
-
-h1 {
-  margin: 0;
-  font-size: 24px;
-  overflow-wrap: anywhere;
-}
-
-.summary {
-  margin: 0 0 20px;
-  padding: 12px 16px;
-  background: #fff5ec;
-  border-radius: 8px;
-  color: #606266;
-}
-
-.related {
-  color: #f07c16;
-  text-decoration: none;
-  font-size: 14px;
-}
-
-.footer {
-  margin-top: 24px;
-  padding-top: 20px;
-  border-top: 1px solid #f0f2f5;
-}
-
-.pager {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  font-size: 14px;
-}
+h2 { margin: 0 0 8px; font-size: 16px; }
+.tags { display: flex; gap: 6px; margin-bottom: 10px; }
+.tags span { padding: 2px 6px; border-radius: 4px; background: #ecf5ff; color: #409eff; font-size: 12px; }
+.explain { width: 100%; margin-bottom: 10px; padding: 8px; border: 0; border-radius: 6px; background: #fff1e3; color: #d9650b; cursor: pointer; }
+.progress { margin-bottom: 10px; font-size: 12px; color: #909399; }
+.bar { height: 6px; margin-bottom: 4px; border-radius: 99px; background: #ebeef5; }
+.bar i { display: block; height: 100%; border-radius: 99px; background: #409eff; }
+.full { width: 100%; margin: 8px 0 0; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.stats div { padding: 8px; border-radius: 8px; background: #f5f7fa; text-align: center; }
+.stats span { display: block; color: #909399; font-size: 12px; }
+.summary { margin: 0 0 16px; padding: 12px 16px; background: #fff5ec; border-radius: 8px; color: #606266; }
+.pager { display: flex; justify-content: space-between; gap: 16px; margin: 20px 0; font-size: 14px; }
 </style>

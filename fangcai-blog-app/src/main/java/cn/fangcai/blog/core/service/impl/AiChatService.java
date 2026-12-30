@@ -42,18 +42,26 @@ public class AiChatService {
     private final AiClient client;
     private final TransactionTemplate tx;
     private final PointsService points;
+    private final cn.fangcai.blog.core.mapper.UserMapper userMapper;
     private final Set<Integer> running = ConcurrentHashMap.newKeySet();
 
     public StudioRes.AiStatus status(Integer userId) {
         Map<Integer, AiModel> models = config.models();
+        boolean vip = CommunitySupport.isVip(userMapper.selectById(requireUser(userId)));
         List<StudioRes.Skill> skills = config.skills(config.prompts(AiConfigService.CHAT), models).values().stream()
-                .map(s -> new StudioRes.Skill(s.getId(), s.getName(), s.getDescription(), s.getPlaceholder(), s.getModelId()))
+                .map(s -> {
+                    int level = s.getAccessLevel() == null ? 0 : s.getAccessLevel();
+                    boolean need = s.getNeedContext() != null && s.getNeedContext() == 1;
+                    boolean available = !need && (level <= 0 || vip);
+                    return new StudioRes.Skill(s.getId(), s.getName(), s.getDescription(), s.getPlaceholder(), s.getModelId(),
+                            level, need, s.getExampleQuery() == null ? "" : s.getExampleQuery(), available);
+                })
                 .toList();
         List<StudioRes.ChatModel> options = models.values().stream()
                 .map(m -> new StudioRes.ChatModel(m.getId(), m.getName(), AiConfigService.cost(m))).toList();
         IntSummaryStatistics costs = options.stream().mapToInt(StudioRes.ChatModel::pointsCost).summaryStatistics();
         return new StudioRes.AiStatus(client.configured(), client.configured() && !models.isEmpty(), options, skills,
-                config.dailyLimit(), usedToday(requireUser(userId)), points.balance(userId),
+                config.dailyLimit(), usedToday(requireUser(userId)), points.aiBalance(userId),
                 options.isEmpty() ? 0 : costs.getMin(), options.isEmpty() ? 0 : costs.getMax());
     }
 
@@ -121,6 +129,15 @@ public class AiChatService {
         AiSkill skill = skillId == null ? null : config.skills(prompts, models).get(skillId);
         if (skillId != null && skill == null) {
             throw badRequest("该技能已下线，请新建一个对话");
+        }
+        if (skill != null) {
+            int level = skill.getAccessLevel() == null ? 0 : skill.getAccessLevel();
+            if (skill.getNeedContext() != null && skill.getNeedContext() == 1) {
+                throw badRequest("该场景需要先选择上下文，请从对应页面进入");
+            }
+            if (level > 0 && !CommunitySupport.isVip(userMapper.selectById(userId))) {
+                throw badRequest("该场景需要会员权限");
+            }
         }
         Integer modelId = skill != null && skill.getModelId() != null ? skill.getModelId() : req.getModelId();
         if (modelId == null && chat != null && models.containsKey(chat.getModelId())) {

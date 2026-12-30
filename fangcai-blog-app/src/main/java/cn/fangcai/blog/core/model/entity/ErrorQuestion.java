@@ -25,6 +25,8 @@ public class ErrorQuestion extends BaseEntity {
     private Integer paperId;
     private Integer paperCateId;
     private Integer wrongCount;
+    private Integer correctCount;
+    private Integer importance;
     private String lastAnswer;
     private LocalDateTime lastWrongTime;
     private Integer mastered;

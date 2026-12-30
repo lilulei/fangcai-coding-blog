@@ -2,6 +2,8 @@
 
 > 本文基于仓库当前代码（`revision = 1.2.20250408`）整理，用于快速理解工程结构与跑通本地环境。若与代码不一致，以代码为准。
 
+功能清单、修改记录和新增模块约定见 [docs/index.md](docs/index.md)。
+
 ## 一、项目速览
 
 一个**前后端分离的个人技术博客 / 知识付费站点**，包含前台展示、后台管理、微信生态接入、VIP 阅读限制与题库刷题等能力。
@@ -99,26 +101,17 @@ fangcai-coding-blog
 │  ├─ seed-ai-thesis-dev.sql        论文与 AI 本地测试数据（可选，勿用于生产）
 │  ├─ upgrade-ui-align.sql          已有数据库的界面对齐增量升级（可重复执行）
 │  ├─ seed-ui-align-dev.sql         界面对齐本地测试数据（可选，勿用于生产）
+│  ├─ upgrade-ui-parity.sql         已有数据库的界面补全与 Anki 每日额度升级（可重复执行）
+│  ├─ seed-ui-parity-dev.sql        界面补全与 Anki 多状态本地测试数据（可选，勿用于生产）
 │  └─ migration.md                  按版本记录的结构变更与补丁 SQL
+├─ docs/                            功能清单、修改记录、新增模块约定
+├─ AGENTS.md                        改功能时要同步更新文档
 └─ LICENSE
 ```
 
 ## 四、功能与模块对应
 
-| 业务域 | 前台页面 | 后台页面 | 后端入口 |
-| --- | --- | --- | --- |
-| 文章 | `Article.vue`、`Home.vue`、`EditArticle.vue` | `AdminArticle.vue` | `ArticlePublicController`、`admin/ArticleController` |
-| 教程/专栏 | `CourseList.vue`、`Course.vue` | `AdminCourse.vue` | `/article/public/course/*`、`admin/CourseController` |
-| 网站导航 | `FcWebsite.vue` | `AdminWebsite.vue` | `WebsitePublicController`、`admin/WebsiteController` |
-| 题库刷题 | `PaperList.vue`、`PaperDetail.vue`、`practice/*`（每日一练、错题、刷题记录） | `AdminPaperQuestion.vue` | `PaperPublicController`、`PracticeController`、`admin/PaperController` |
-| 训练营 | `bootcamp/*`（列表、首页、教程、卡片详情、Anki 复习） | `AdminBootcamp.vue`、`AdminLearnCard.vue` | `BootcampPublicController`、`BootcampStudyController`、`admin/BootcampAdminController`、`admin/LearnCardAdminController` |
-| 站点公共能力 | `community/*`（评论、收藏、站内信、积分、个人中心、思维导图） | `AdminComment.vue`、`AdminKnowledgeCategory.vue`、`AdminMedia.vue`、`AdminSiteConfig.vue` | `CommunityPublicController`、`CommunityController`、`admin/CommunityAdminController` |
-| 论文、AI、海报 | `studio/*`（论文、项目背景、批阅记录、AI 对话、海报生成） | `AdminThesis.vue`、`AdminAiModel.vue`、`AdminAiPrompt.vue`、`AdminAiSkill.vue`、`AdminAiGrading.vue` | `ThesisController`、`AiController`、`admin/StudioAdminController` |
-| 登录/用户 | 登录弹窗、微信扫码 | `AdminUser.vue` | `LoginController`、`rbac/UserController` |
-| 权限（RBAC） | 按 `authCodeSet` 动态显示按钮 | 菜单/角色管理接口 | `rbac/MenuController`、`rbac/RoleController` |
-| 日志 | — | `AdminLogs.vue` | `admin/LogRecordController` |
-| 微信 | 扫码登录、公众号关键词回复 | 微信配置接口 | `WechatController`、`admin/ConfigController` |
-| VIP | VIP 挂件、兑换、阅读限制 | 用户 VIP 管理 | `user/exchangeVip/{token}`、`VipToken*` |
+见 [docs/features.md](docs/features.md)。
 
 ## 五、启动前必须知道的关键约定
 
@@ -152,7 +145,7 @@ fangcai-coding-blog
 
 7. **本地微信登录测试（默认关闭）**：后端启动时追加 `-Dblog-app-config.dev-wx-login-enabled=true`，前端开发环境的登录弹窗会出现「获取测试验证码」。该功能只在唯一激活的 profile 为 `dev` 且请求来自本机时可用，只能登录 `dev-wx-mock-<标识>` 测试账号。生产环境（`prod`）下即使打开开关也不会注册该接口，前端生产构建也不包含该入口。
 
-8. **扩展路由与后台菜单**：在 `fangcai-blog-ui/src/router/modules/` 新建模块文件即可自动注册，字段说明见同目录 `core.js`。`adminRoutes` 自动要求登录并生成后台菜单，`meta.authCode` 需与后端 `@FcCheckAuth` 一致。
+8. **扩展路由与后台菜单**：见 [docs/module-conventions.md](docs/module-conventions.md)。
 
 9. **训练营模块**：列表、详情、卡片和教程公开访问；学习统计、打卡和 Anki 复习需要登录，且只读写当前用户的数据。训练营教程复用已有教程（`course`），在后台关联；每张知识卡片可在编辑时配置一张 Anki 卡片。新建内容默认未发布。日期按东八区计算。
 
@@ -189,9 +182,11 @@ mysql -uroot -p fangcai_blog < upgrade/seed-practice-dev.sql   # 可选：刷题
 mysql -uroot -p fangcai_blog < upgrade/seed-community-dev.sql  # 可选：站点公共能力本地测试数据
 mysql -uroot -p fangcai_blog < upgrade/seed-ai-thesis-dev.sql  # 可选：论文与 AI 本地测试数据
 mysql -uroot -p fangcai_blog < upgrade/seed-ui-align-dev.sql   # 可选：界面对齐本地测试数据
+mysql -uroot -p fangcai_blog < upgrade/upgrade-ui-parity.sql   # 已有库：界面补全与 Anki 每日额度
+mysql -uroot -p fangcai_blog < upgrade/seed-ui-parity-dev.sql  # 可选：界面补全与 Anki 多状态测试数据
 ```
 
-已有数据库升级训练营模块时执行 `upgrade/upgrade-bootcamp.sql`，升级刷题模块时执行 `upgrade/upgrade-practice.sql`，升级站点公共能力时执行 `upgrade/upgrade-community.sql`，升级论文与 AI 时执行 `upgrade/upgrade-ai-thesis.sql`，之后再执行 `upgrade/upgrade-ui-align.sql`。测试数据中的学习、复习、打卡、刷题、积分和站内信样例属于本地测试用户 `tester`，需开启本地微信登录测试后查看。
+已有数据库升级训练营模块时执行 `upgrade/upgrade-bootcamp.sql`，升级刷题模块时执行 `upgrade/upgrade-practice.sql`，升级站点公共能力时执行 `upgrade/upgrade-community.sql`，升级论文与 AI 时执行 `upgrade/upgrade-ai-thesis.sql`，之后再执行 `upgrade/upgrade-ui-align.sql` 和 `upgrade/upgrade-ui-parity.sql`。测试数据中的学习、复习、打卡、刷题、积分和站内信样例属于本地测试用户 `tester`，需开启本地微信登录测试后查看。
 
 > `upgrade/init-sql.sql` 是初版快照，`init-latest.sql` 已包含它，**不要重复执行**。两个脚本都自带 `SET NAMES utf8mb4`，用命令行导入不会出现中文乱码。
 

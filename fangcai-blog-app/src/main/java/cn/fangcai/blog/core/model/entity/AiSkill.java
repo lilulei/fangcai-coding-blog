@@ -31,6 +31,15 @@ public class AiSkill extends BaseEntityWithDel {
     /** 输入提示 */
     private String placeholder;
 
+    /** 权限：0-登录 1-VIP 2-SVIP */
+    private Integer accessLevel;
+
+    /** 是否需要先选上下文 */
+    private Integer needContext;
+
+    /** 示例问句 */
+    private String exampleQuery;
+
     /** 状态：0-未发布，1-已发布 */
     private Integer status;
 

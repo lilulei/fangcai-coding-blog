@@ -41,6 +41,13 @@ public class PracticeController {
         return FcResult.SUCCESS(practiceService.activePapers(me()));
     }
 
+    @Operation(summary = "每日一练首页，不自动出题")
+    @GetMapping("/daily")
+    public FcResult<PracticeRes.DailyOverview> dailyOverview(@RequestParam(required = false) Integer cateId,
+                                                             @RequestParam(required = false) String month) {
+        return FcResult.SUCCESS(practiceService.dailyOverview(cateId, me(), month));
+    }
+
     @Operation(summary = "获取或生成今天的每日一练")
     @PostMapping("/daily")
     public FcResult<PracticeRes.Daily> daily(@RequestParam(required = false) Integer cateId) {
@@ -64,9 +71,10 @@ public class PracticeController {
     public FcResult<FcPageRes<PracticeRes.Record>> records(@RequestParam(required = false) Integer mode,
                                                            @RequestParam(required = false) Integer cateId,
                                                            @RequestParam(required = false) Integer paperId,
+                                                           @RequestParam(required = false) Integer examMode,
                                                            @RequestParam(required = false) Integer page,
                                                            @RequestParam(required = false) Integer pageSize) {
-        return FcResult.SUCCESS(practiceService.pageRecords(me(), mode, cateId, paperId, page, pageSize));
+        return FcResult.SUCCESS(practiceService.pageRecords(me(), mode, cateId, paperId, examMode, page, pageSize));
     }
 
     @Operation(summary = "刷题记录详情")

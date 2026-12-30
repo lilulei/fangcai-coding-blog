@@ -283,6 +283,12 @@ public class CommunityService {
         Key key = key(type, id);
         if (on) {
             support.require(key);
+            if (key.type() == AI_CHAT) {
+                var chat = support.chatOf(key.id());
+                if (chat == null || !userId.equals(chat.getUserId())) {
+                    throw new FcBusinessException(BlogErrorCodeEnum.COMMUNITY_TARGET_NOT_FOUND);
+                }
+            }
             favoriteMapper.add(userId, key.type(), key.id(), now());
         } else {
             // 已下线的内容也允许取消收藏
@@ -300,6 +306,12 @@ public class CommunityService {
                 .map(f -> new Key(f.getTargetType(), f.getTargetId())).toList());
         return pageRes(p, p.getRecords().stream().map(f -> {
             Target t = targets.get(new Key(f.getTargetType(), f.getTargetId()));
+            if (f.getTargetType() == AI_CHAT) {
+                var chat = support.chatOf(f.getTargetId());
+                if (chat == null || !userId.equals(chat.getUserId())) {
+                    t = null;
+                }
+            }
             return new CommunityRes.Favorite(f.getTargetType(), f.getTargetId(), t == null ? null : t.title(),
                     t == null ? null : t.link(), f.getFavoriteTime());
         }).toList());

@@ -48,7 +48,8 @@ public class ProfileService {
                 mindMapMapper.selectCount(Wrappers.<MindMap>lambdaQuery().eq(MindMap::getUserId, userId)),
                 db.learnRecordMapper.selectCount(Wrappers.<LearnRecord>lambdaQuery()
                         .eq(LearnRecord::getUserId, userId).eq(LearnRecord::getLearned, 1)),
-                punchDays, practice.stats(userId, null).answeredCount());
+                punchDays, practice.stats(userId, null).answeredCount(),
+                points.balance(userId), points.aiBalance(userId));
     }
 
     @Transactional

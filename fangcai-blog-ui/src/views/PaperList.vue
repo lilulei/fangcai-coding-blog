@@ -11,11 +11,11 @@
       <div v-else v-loading="loading" class="paper-main ua-theme">
         <!-- 科目切换与考试倒计时 -->
         <div v-if="allPaperList.length" class="ua-top">
-          <el-radio-group :model-value="activeCategory" class="subjects" aria-label="科目切换" @change="changeCategory">
-            <el-radio-button v-for="cate in allPaperList" :key="cate.cateId" :value="cate.cateId">
-              {{ cate.cateName }}
-            </el-radio-button>
-          </el-radio-group>
+          <div class="subjects" role="group" aria-label="科目切换">
+            <el-button v-for="cate in allPaperList" :key="cate.cateId" size="small"
+                       :type="activeCategory === cate.cateId ? 'primary' : ''" plain
+                       @click="changeCategory(cate.cateId)">{{ cate.cateName }}</el-button>
+          </div>
           <span v-if="hasExam" class="ua-pill" data-test="countdown" :title="`考试日期：${activeCate.examDate}`">
             <template v-if="activeCate.examDaysLeft > 0">距离考试仅<b>{{ activeCate.examDaysLeft }}</b>天</template>
             <template v-else>{{ countdownText(activeCate.examDaysLeft) }}</template>
@@ -42,8 +42,9 @@
             <small>可以切换其他类型或科目看看</small>
           </div>
           <div v-else class="ua-grid">
-            <a v-for="p in papers" :key="p.id" :href="paperHref(p)" target="_blank" rel="noopener" class="ua-card"
-               data-test="paper-card">
+            <!-- cards -->
+            <a v-for="p in papers" :key="p.id" href="#" class="ua-card" data-test="paper-card"
+               @click.prevent="openPaper(p)">
               <h4 class="site-name" :title="p.name">{{ p.name }}</h4>
               <div class="line">
                 <span class="category-tag">{{ PAPER_TYPES[typeOf(p)] }}</span>
@@ -59,27 +60,19 @@
           </div>
         </template>
       </div>
-    </template>
-    <template v-slot:right-top-sidebar-dynamic>
-      <slot name="right-sidebar-dynamic">
-        <!-- 第一板块：固定内容 -->
-        <div class="advertising-class">
-          <h4 class="">扫码即可联系方才</h4>
-          <img src="https://fangcaicoding.cn/oss/fc_private.jpg" alt="QR Code"  class="qr-code"
-               style="border-radius: 5px"/>
-        </div>
-      </slot>
-    </template>
-    <template v-slot:right-sidebar-dynamic>
-      <slot name="right-sidebar-dynamic">
-        <!-- 第一板块：固定内容 -->
-        <div class="advertising-class">
-          <h4 class="flashing-text">助你一次性拿下架构</h4>
-          <img src="https://fangcaicoding.cn/oss/rk-v.jpg" alt="QR Code" @click="commonApi.clickToRk()" class="qr-code"
-               style="border-radius: 5px"/>
-          <p>方才的微信号：fangcaicoding</p>
-        </div>
-      </slot>
+      <el-dialog v-model="modeVisible" title="选择刷题模式" width="min(420px, 92vw)" align-center>
+        <button type="button" :class="['mode', {on: examMode === 0}]" @click="examMode = 0">
+          <b>练习模式</b>
+          <small>适合学习，答完一题立即给出答案</small>
+        </button>
+        <button type="button" :class="['mode', {on: examMode === 1}]" @click="examMode = 1">
+          <b>考试模式</b>
+          <small>适合自测，交卷后才查看分数和答案</small>
+        </button>
+        <template #footer>
+          <el-button type="primary" @click="startPaper">开始</el-button>
+        </template>
+      </el-dialog>
     </template>
   </BasePage>
 </template>
@@ -89,7 +82,6 @@ import {computed, onBeforeUnmount, onMounted, ref, watch} from "vue";
 import {useRoute} from "vue-router";
 import practiceApi from "@/api/practiceApi.js";
 import router from "@/router/index.js";
-import commonApi from "@/api/commonApi.js";
 import {userContextStore} from "@/stores/UserContextStore.js";
 import {accuracy, countdownText, PAPER_TYPES, withCate} from "@/views/practice/usePractice.js";
 import "@/components/css/ui-align.css";
@@ -104,6 +96,9 @@ const loading = ref(true);
 const loadError = ref('');
 const stats = ref(null);
 const active = ref({});
+const modeVisible = ref(false);
+const examMode = ref(0);
+const pendingPaper = ref(null);
 
 const typeOf = (p) => PAPER_TYPES[p.paperType] ? p.paperType : 1;
 const activeCate = computed(() => cateList.value.find(c => c.id === activeCategory.value));
@@ -141,10 +136,29 @@ const listPublicAll = async () => {
 };
 
 // 继续刷题时直接打开第一道未作答的题
-const paperHref = (p) => router.resolve({
+const paperQuery = (p, mode) => ({
   name: 'paperDetail',
   params: {id: p.id, questionId: active.value[p.id]?.nextQuestionId || undefined},
-}).href;
+  query: {examMode: mode},
+});
+const openPaper = (p) => {
+  if (active.value[p.id]) {
+    router.push(paperQuery(p, 0));
+    return;
+  }
+  if (!userStore.isLogin()) {
+    userStore.openLoginDialog();
+    return;
+  }
+  pendingPaper.value = p;
+  examMode.value = 0;
+  modeVisible.value = true;
+};
+const startPaper = () => {
+  if (!pendingPaper.value) return;
+  modeVisible.value = false;
+  router.push(paperQuery(pendingPaper.value, examMode.value));
+};
 
 const syncQuery = () => router.replace({path: '/papers', query: {cateId: activeCategory.value, type: paperType.value}});
 const changeCategory = (cateId) => {
@@ -191,8 +205,25 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisible
 }
 
 .subjects {
+  display: flex;
   flex-wrap: wrap;
+  gap: 8px;
 }
+.mode {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 12px;
+  border: 1px solid #e4e7ed;
+  border-radius: 8px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+.mode.on { border-color: #409eff; background: #ecf5ff; }
+.mode small { color: #909399; }
 
 .types {
   margin-bottom: 22px;

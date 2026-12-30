@@ -18,6 +18,9 @@ public class ArticlePageReq extends PageReq {
     @Schema(description = "文章标题")
     private String title;
 
+    @Schema(description = "摘要关键词，语义搜索时与标题一起匹配")
+    private String summary;
+
     @Schema(description = "文章状态 0-未发布 1-已发布")
     private Byte status;
 

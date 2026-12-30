@@ -121,6 +121,65 @@ public class PracticeService {
                 r == null ? null : toDetail(r));
     }
 
+    /** 每日一练首页：不自动生成当天试卷 */
+    public PracticeRes.DailyOverview dailyOverview(Integer cateId, Integer userId, String month) {
+        requireUser(userId);
+        if (cateId != null) {
+            requireCate(cateId);
+        }
+        LocalDate today = today();
+        String key = "daily:" + today + ":" + (cateId == null ? 0 : cateId);
+        PracticeRecord current = findByKey(userId, key, false);
+        List<Integer> pool = choicePool(cateId);
+        String status = pool.isEmpty() && current == null ? "preparing"
+                : current == null ? "pending"
+                : current.getStatus() == FINISHED ? "done" : "doing";
+        String[] week = {"一", "二", "三", "四", "五", "六", "日"};
+        String weekday = "周" + week[today.getDayOfWeek().getValue() - 1];
+        LocalDate monthStart;
+        try {
+            monthStart = month == null || month.isBlank() ? today.withDayOfMonth(1)
+                    : LocalDate.parse(month.length() == 7 ? month + "-01" : month).withDayOfMonth(1);
+        } catch (Exception e) {
+            throw badRequest("月份格式无效");
+        }
+        LocalDate monthEnd = monthStart.plusMonths(1);
+        List<PracticeRecord> monthRecords = recordMapper.selectList(Wrappers.<PracticeRecord>lambdaQuery()
+                .eq(PracticeRecord::getUserId, userId).eq(PracticeRecord::getMode, MODE_DAILY)
+                .eq(cateId != null, PracticeRecord::getPaperCateId, cateId)
+                .ge(PracticeRecord::getStartTime, monthStart.atStartOfDay())
+                .lt(PracticeRecord::getStartTime, monthEnd.atStartOfDay())
+                .orderByDesc(PracticeRecord::getStartTime));
+        Map<LocalDate, PracticeRecord> byDay = new LinkedHashMap<>();
+        monthRecords.forEach(r -> byDay.putIfAbsent(r.getStartTime().toLocalDate(), r));
+        List<PracticeRes.DailyHistory> history = new ArrayList<>();
+        for (LocalDate d = monthEnd.minusDays(1); !d.isBefore(monthStart); d = d.minusDays(1)) {
+            if (d.isAfter(today)) {
+                continue;
+            }
+            PracticeRecord rec = byDay.get(d);
+            if (d.equals(today) && rec == null && current != null) {
+                rec = current;
+            }
+            String st = rec == null ? (d.equals(today) ? status : "pending")
+                    : rec.getStatus() == FINISHED ? "done" : "doing";
+            Integer acc = rec == null || rec.getAnsweredCount() == 0 ? null
+                    : Math.round(rec.getCorrectCount() * 100f / rec.getAnsweredCount());
+            history.add(new PracticeRes.DailyHistory(d,
+                    rec == null ? "示例每日一练-" + d.toString().replace("-", "").substring(2) : rec.getTitle(),
+                    st, acc, rec == null ? null : rec.getFinishTime(), rec == null ? null : rec.getId()));
+        }
+        List<PracticeRecord> finished = recordMapper.selectList(Wrappers.<PracticeRecord>lambdaQuery()
+                .eq(PracticeRecord::getUserId, userId).eq(PracticeRecord::getMode, MODE_DAILY)
+                .eq(PracticeRecord::getStatus, FINISHED));
+        int answered = finished.stream().mapToInt(PracticeRecord::getAnsweredCount).sum();
+        int correct = finished.stream().mapToInt(PracticeRecord::getCorrectCount).sum();
+        Integer avg = answered == 0 ? null : Math.round(correct * 100f / answered);
+        int punchDays = finishedDailyDates(userId).size();
+        return new PracticeRes.DailyOverview(today, weekday, status, cateId, points.balance(userId),
+                punchDays, avg, dailyStreak(finishedDailyDates(userId), today), history);
+    }
+
     /** 优先抽取没做过的题，不够时再从做过的题里补 */
     static List<Integer> pickDaily(List<Integer> candidates, Set<Integer> seen, long seed, int size) {
         List<Integer> shuffled = new ArrayList<>(new TreeSet<>(candidates));
@@ -218,10 +277,11 @@ public class PracticeService {
         if (a.getResult() == ChoiceGrader.WRONG) {
             Paper source = sources.get(qid);
             errorMapper.recordWrong(userId, qid, source.getId(), source.getPaperCateId(), a.getUserAnswer(), now);
-        } else if (a.getResult() == ChoiceGrader.CORRECT && r.getMode() == MODE_RETRY) {
+        } else if (a.getResult() == ChoiceGrader.CORRECT) {
             errorMapper.update(null, Wrappers.<ErrorQuestion>lambdaUpdate()
                     .eq(ErrorQuestion::getUserId, userId).eq(ErrorQuestion::getQuestionId, qid)
-                    .set(ErrorQuestion::getMastered, 1));
+                    .setSql("correct_count = correct_count + 1")
+                    .set(r.getMode() == MODE_RETRY, ErrorQuestion::getMastered, 1));
         }
 
         answered.add(qid);
@@ -259,6 +319,9 @@ public class PracticeService {
         }
         r = newRecord(userId, MODE_PAPER, paper.getId(), paper.getPaperCateId(), paper.getName(),
                 paperQuestionIds(paper.getId()), key);
+        if (req.getExamMode() != null && req.getExamMode() == 1) {
+            r.setExamMode(1);
+        }
         try {
             recordMapper.insert(r);
             return r;
@@ -311,6 +374,11 @@ public class PracticeService {
 
     public FcPageRes<PracticeRes.Record> pageRecords(Integer userId, Integer mode, Integer cateId,
                                                      Integer paperId, Integer page, Integer pageSize) {
+        return pageRecords(userId, mode, cateId, paperId, null, page, pageSize);
+    }
+
+    public FcPageRes<PracticeRes.Record> pageRecords(Integer userId, Integer mode, Integer cateId,
+                                                     Integer paperId, Integer examMode, Integer page, Integer pageSize) {
         requireUser(userId);
         Page<PracticeRecord> p = recordMapper.selectPage(page(page, pageSize), Wrappers.<PracticeRecord>lambdaQuery()
                 .eq(PracticeRecord::getUserId, userId)
@@ -318,6 +386,7 @@ public class PracticeService {
                 .eq(mode != null, PracticeRecord::getMode, mode)
                 .eq(cateId != null, PracticeRecord::getPaperCateId, cateId)
                 .eq(paperId != null, PracticeRecord::getPaperId, paperId)
+                .eq(examMode != null, PracticeRecord::getExamMode, examMode)
                 .orderByDesc(PracticeRecord::getLastActiveTime, PracticeRecord::getId));
         Map<Integer, String> names = cateNames();
         return new FcPageRes<>((int) p.getCurrent(), (int) p.getSize(), p.getTotal(),
@@ -362,7 +431,9 @@ public class PracticeService {
             items.add(new PracticeRes.ErrorItem(q.getId(), q.getName(), q.getIntro(), q.getQuestionType(),
                     ChoiceGrader.parseOptions(q.getChoiceOptions()), q.getChoiceAnswer(), q.getAnalysis(),
                     e.getLastAnswer(), e.getWrongCount(), e.getLastWrongTime(), e.getMastered() == 1,
-                    e.getPaperCateId(), names.get(e.getPaperCateId()), paper.getId(), paper.getName()));
+                    e.getPaperCateId(), names.get(e.getPaperCateId()), paper.getId(), paper.getName(),
+                    e.getCorrectCount() == null ? 0 : e.getCorrectCount(),
+                    e.getImportance() == null ? 1 : e.getImportance()));
         }
         return new FcPageRes<>((int) p.getCurrent(), (int) p.getSize(), p.getTotal(), items);
     }
@@ -537,6 +608,7 @@ public class PracticeService {
         PracticeRecord r = new PracticeRecord();
         r.setUserId(userId);
         r.setMode(mode);
+        r.setExamMode(0);
         r.setPaperId(paperId);
         r.setPaperCateId(cateId);
         r.setTitle(title.length() > 160 ? title.substring(0, 160) : title);
@@ -585,10 +657,13 @@ public class PracticeService {
     }
 
     private static PracticeRes.Record toRecord(PracticeRecord r, Map<Integer, String> names) {
+        Integer seconds = r.getStartTime() == null || r.getLastActiveTime() == null ? null
+                : (int) java.time.Duration.between(r.getStartTime(),
+                r.getFinishTime() == null ? r.getLastActiveTime() : r.getFinishTime()).getSeconds();
         return new PracticeRes.Record(r.getId(), r.getMode(), r.getPaperId(), r.getPaperCateId(),
                 names.get(r.getPaperCateId()), r.getTitle(), r.getTotalCount(), r.getAnsweredCount(),
                 r.getCorrectCount(), r.getWrongCount(), r.getStatus(), r.getStartTime(), r.getLastActiveTime(),
-                r.getFinishTime());
+                r.getFinishTime(), r.getExamMode() == null ? 0 : r.getExamMode(), seconds);
     }
 
     private static int typeOf(Question q) {

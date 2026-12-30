@@ -35,4 +35,19 @@ public class LearnRecord extends BaseEntity {
 
     /** 学完时间 */
     private LocalDateTime learnedTime;
+
+    /** 阅读进度百分数 */
+    private Integer readPercent;
+
+    /** 首次正确率百分数 */
+    private Integer firstAccuracy;
+
+    /** 首次得分 */
+    private String firstScore;
+
+    /** 本卡片学习时长（秒） */
+    private Integer studySeconds;
+
+    /** 练习次数 */
+    private Integer practiceCount;
 }

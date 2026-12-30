@@ -44,8 +44,8 @@
       <div class="header-right">
         <div class="right-item" @click="openSearch" @keyup.ctrl.k="openSearch">
           <el-input
-              style="width: 150px"
-              size="default"
+              style="width: 96px"
+              size="small"
               placeholder="搜索 ctrl+k"
               :suffix-icon="Search"
           />
@@ -120,7 +120,7 @@
   </aside>
 
   <footer class="footer-container">
-    <p>2024 © 方才coding. All rights reserved. <a
+    <p>{{ year }} © 方才coding. All rights reserved. <a
         href="https://beian.miit.gov.cn"
         target="_blank"
         rel="noopener noreferrer"
@@ -134,8 +134,12 @@
 
 
   <!--  搜索对话框-->
-  <el-dialog v-model="showSearchDialog" class="search-dialog-class" :show-close="false" @opened="openSearch">
-    <!--     使用 ref 绑定 el-input -->
+  <el-dialog v-model="showSearchDialog" class="search-dialog-class" width="min(560px, 92vw)" align-center
+             :show-close="false" @opened="focusSearch">
+    <div class="search-tabs">
+      <button type="button" :class="{active: searchMode === 'keyword'}" @click="setSearchMode('keyword')">关键词</button>
+      <button type="button" :class="{active: searchMode === 'semantic'}" @click="setSearchMode('semantic')">语义</button>
+    </div>
     <el-input
         ref="searchInput"
         class="search-input"
@@ -144,9 +148,9 @@
         placeholder="请输入搜索内容"
         :prefix-icon="Search"
         @input="performSearch"
-        style="margin-bottom: 10px;"
     />
-    <div v-if="searchResults.length">
+    <p v-if="!searchStr.trim()" class="search-hint">输入关键词或一句描述开始搜索</p>
+    <div v-else-if="searchResults.length">
       <p v-for="(item, index) in searchResults"
          :key="index"
          class="search-result"
@@ -154,9 +158,7 @@
       >
         {{ index + 1 }}. {{ item.title }}</p>
     </div>
-    <div v-else>
-      <p style="padding-left: 15px">没有搜索结果...</p>
-    </div>
+    <p v-else class="search-hint">没有搜索结果...</p>
   </el-dialog>
 
   <!-- 登录弹窗 -->
@@ -398,18 +400,25 @@ const clickAdvertise = () => {
   window.open("https://gitee.com/fangcaicoding/fangcai-coding-blog", '_blank');
 }
 
+const year = new Date().getFullYear();
 const showSearchDialog = ref(false);
 const searchStr = ref('');
 const searchResults = ref([]);
 const searchInput = ref(null);
+const searchMode = ref('keyword');
+
+const focusSearch = () => {
+  nextTick(() => searchInput.value?.focus());
+};
 
 const openSearch = () => {
   showSearchDialog.value = true;
-  // 保证在对话框完全打开后聚焦，在 DOM 更新完成后执行的代码
-  nextTick(() => {
-    // 通过 ref 直接调用 el-input 实例的方法
-    searchInput.value.focus();
-  });
+  focusSearch();
+};
+
+const setSearchMode = (mode) => {
+  searchMode.value = mode;
+  performSearch();
 };
 
 const performSearch = async () => {
@@ -418,11 +427,9 @@ const performSearch = async () => {
     searchResults.value = [];
     return;
   }
-  const pagePublicArticle = await articleApi.pagePublicArticle({
-    page: 1,
-    pageSize: 50,
-    title: trimmedQuery
-  });
+  const req = {page: 1, pageSize: 50, title: trimmedQuery};
+  if (searchMode.value === 'semantic') req.summary = trimmedQuery;
+  const pagePublicArticle = await articleApi.pagePublicArticle(req);
   searchResults.value = pagePublicArticle.records;
 };
 
@@ -694,6 +701,31 @@ const handleKeydown = (event) => {
   display: flex;
   align-items: center;
   position: relative;
+}
+
+.search-tabs {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.search-tabs button {
+  border: 0;
+  background: none;
+  padding: 4px 0 8px;
+  color: #606266;
+  cursor: pointer;
+}
+
+.search-tabs button.active {
+  color: #409eff;
+  border-bottom: 2px solid #409eff;
+}
+
+.search-hint {
+  margin: 16px 0 0;
+  color: #909399;
+  font-size: 13px;
 }
 
 .user-nickname {

@@ -160,8 +160,7 @@
         <!-- 第一板块：固定内容 -->
         <div class="advertising-class">
           <h4 class="flashing-text">点击图片即可查看详情</h4>
-          <img src="https://fangcaicoding.cn/oss/rk-v.jpg" alt="QR Code" @click="commonApi.clickToRk()" class="qr-code"
-               style="border-radius: 5px"/>
+          <img src="/blog_msg.png" alt="" class="qr-code" style="border-radius: 5px"/>
           <p>方才的微信号：fangcaicoding</p>
         </div>
       </slot>
@@ -291,6 +290,7 @@ const submitAnswer = async (answer) => {
       paperId: paperDetail.value.id,
       questionId: q.questionId,
       answer,
+      examMode: Number(route.query.examMode) === 1 ? 1 : 0,
     });
     if (seq !== practiceSeq) return;
     record.value = res.record;

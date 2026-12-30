@@ -1,114 +1,132 @@
 <template>
-  <StudioShell :loading="loading" :error="error" @retry="load()">
-    <div v-if="data" class="bc-panel">
-      <div class="bc-head">
-        <h2>项目背景 <span class="bc-muted">整理可复用的项目经历，仅自己和批阅人可见</span></h2>
-        <el-button type="primary" @click="open()">新建项目</el-button>
-      </div>
-      <el-empty v-if="!data.length" description="还没有项目背景">
-        <el-button type="primary" @click="open()">添加第一个项目</el-button>
-      </el-empty>
-      <div class="grid">
-        <article v-for="p in data" :key="p.id" class="card" data-test="project-item">
-          <div class="cm-title">{{ p.name }}</div>
-          <div class="cm-meta bc-muted">
-            <el-tag v-if="p.roleName" size="small" type="warning">{{ p.roleName }}</el-tag>
-            <span v-if="p.period">{{ p.period }}</span>
-          </div>
-          <p :class="['cm-text', 'desc', {'bc-muted': !p.summary}]">{{ p.summary || '暂未填写项目背景' }}</p>
-          <div class="cm-meta bc-muted">关联 {{ p.thesisCount }} 篇论文 · {{ shortTime(p.editTime) }}</div>
-          <div class="bc-actions">
-            <el-button size="small" type="primary" plain @click="$router.push({path: '/thesis', query: {projectId: p.id}})">用它写论文</el-button>
-            <el-button size="small" @click="open(p)">编辑</el-button>
-            <el-button link type="danger" size="small" @click="remove(p)">删除</el-button>
-          </div>
-        </article>
+  <StudioShell :loading="loading" :error="error" wide plain @retry="load()">
+    <div v-if="data" class="editor">
+      <div class="top">
+        <div>
+          <h1>我的项目</h1>
+          <p>维护项目功能、业务场景、技术约束和参考资料。便于在论文写作中作为 AI 输入素材，进行有效的学习。</p>
+          <small v-if="form.editTime" class="bc-muted">最近更新：{{ shortTime(form.editTime) }}</small>
+        </div>
+        <div class="bc-actions">
+          <el-button @click="$router.push('/thesis')">返回论文写作</el-button>
+          <el-button type="primary" :disabled="!form.name.trim()" :loading="saving" @click="save">保存项目</el-button>
+        </div>
       </div>
 
-      <el-dialog v-model="visible" :title="form.id ? '编辑项目' : '新建项目'" width="min(560px, 92vw)" :close-on-click-modal="false">
-        <el-form label-position="top">
-          <el-form-item label="项目名称" required><el-input v-model="form.name" maxlength="100"/></el-form-item>
-          <div class="pair">
-            <el-form-item label="担任角色"><el-input v-model="form.roleName" maxlength="64" placeholder="例如：项目经理"/></el-form-item>
-            <el-form-item label="项目周期"><el-input v-model="form.period" maxlength="64" placeholder="例如：2025 年 3 月至 9 月"/></el-form-item>
+      <section class="helper">
+        <div>
+          <b>AI 项目素材助手</b>
+          <p>先填写项目名称和内容，再把整理后的经历交给论文提纲场景使用。</p>
+        </div>
+        <el-button type="primary" round @click="goGenerate">去生成</el-button>
+      </section>
+
+      <div class="picker" v-if="data.length">
+        <el-select :model-value="form.id" placeholder="选择已有项目" clearable @change="select">
+          <el-option v-for="p in data" :key="p.id" :label="p.name" :value="p.id"/>
+        </el-select>
+        <el-button @click="blank">新建项目</el-button>
+        <el-button v-if="form.id" type="danger" plain @click="remove">删除</el-button>
+      </div>
+
+      <el-form label-position="top">
+        <el-form-item label="项目名">
+          <el-input v-model="form.name" maxlength="100" show-word-limit/>
+        </el-form-item>
+        <div class="pair">
+          <el-form-item label="担任角色"><el-input v-model="form.roleName" maxlength="64" placeholder="选填"/></el-form-item>
+          <el-form-item label="项目周期"><el-input v-model="form.period" maxlength="64" placeholder="选填"/></el-form-item>
+        </div>
+        <el-form-item>
+          <template #label>
+            项目内容
+            <span class="count">{{ words }} / 3000</span>
+          </template>
+          <el-radio-group v-model="mode" size="small" class="mode">
+            <el-radio-button value="title">标题</el-radio-button>
+            <el-radio-button value="edit">正文</el-radio-button>
+            <el-radio-button value="preview">预览</el-radio-button>
+          </el-radio-group>
+          <el-input v-if="mode === 'title'" v-model="form.name" maxlength="100"/>
+          <el-input v-else-if="mode === 'edit'" v-model="form.summary" type="textarea" :rows="16" maxlength="3000"
+                    placeholder="请填写你的项目功能说明、业务场景说明、关键模块介绍等内容"/>
+          <div v-else class="preview">
+            <MarkdownView id="thesis-project-preview" :content="form.summary || '暂无内容'"/>
           </div>
-          <el-form-item label="项目背景与职责">
-            <el-input v-model="form.summary" type="textarea" :rows="7" maxlength="3000" show-word-limit
-                      placeholder="项目目标、规模、技术栈和你负责的工作"/>
-          </el-form-item>
-        </el-form>
-        <template #footer>
-          <el-button @click="visible = false">取消</el-button>
-          <el-button type="primary" :disabled="!form.name.trim()" :loading="saving" @click="save">保存</el-button>
-        </template>
-      </el-dialog>
+        </el-form-item>
+      </el-form>
     </div>
   </StudioShell>
 </template>
 
 <script setup>
-import {ref} from 'vue'
+import {computed, ref} from 'vue'
+import {useRouter} from 'vue-router'
 import {ElMessage} from 'element-plus'
 import {thesisApi} from '@/api/studioApi.js'
 import StudioShell from './StudioShell.vue'
-import {attempt, confirmAction, shortTime, useAuthReload, useLoader} from './useStudio.js'
+import MarkdownView from '@/views/bootcamp/MarkdownView.vue'
+import {attempt, confirmAction, countWords, shortTime, useAuthReload, useLoader} from './useStudio.js'
 
-const {data, loading, error, load} = useLoader(() => thesisApi.projects())
-useAuthReload(() => load())
-
-const visible = ref(false)
+const router = useRouter()
+const mode = ref('edit')
 const saving = ref(false)
-const blank = () => ({id: null, name: '', roleName: '', period: '', summary: ''})
-const form = ref(blank())
-const open = (p) => {
-  form.value = p ? {...p} : blank()
-  visible.value = true
+const empty = () => ({id: null, name: '', roleName: '', period: '', summary: '', editTime: null})
+const form = ref(empty())
+const {data, loading, error, load} = useLoader(async () => {
+  const list = await thesisApi.projects()
+  if (list.length && !form.value.id) form.value = {...list[0]}
+  return list
+})
+useAuthReload(() => load())
+const words = computed(() => countWords(form.value.summary))
+const blank = () => {
+  form.value = empty()
+  mode.value = 'edit'
+}
+const select = (id) => {
+  const p = data.value.find(x => x.id === id)
+  form.value = p ? {...p} : empty()
 }
 const save = async () => {
   saving.value = true
   const f = form.value
-  if (await attempt(() => f.id ? thesisApi.updateProject(f) : thesisApi.createProject(f))) {
+  const ok = await attempt(async () => {
+    if (f.id) await thesisApi.updateProject(f)
+    else form.value.id = await thesisApi.createProject(f)
+  })
+  if (ok) {
     ElMessage.success('项目已保存')
-    visible.value = false
-    load({keep: true})
+    await load({keep: true})
+    if (form.value.id) select(form.value.id)
   }
   saving.value = false
 }
-const remove = async (p) => {
-  const hint = p.thesisCount ? `关联的 ${p.thesisCount} 篇论文会保留，但不再关联该项目。` : ''
-  if (!await confirmAction(`确定删除项目「${p.name}」吗？${hint}`)) return
-  if (await attempt(() => thesisApi.deleteProject(p.id))) {
+const remove = async () => {
+  if (!form.value.id) return
+  if (!await confirmAction(`确定删除项目「${form.value.name}」吗？`)) return
+  if (await attempt(() => thesisApi.deleteProject(form.value.id))) {
     ElMessage.success('已删除')
-    load({keep: true})
+    blank()
+    await load({keep: true})
   }
 }
+const goGenerate = () => router.push('/ai-chat')
 </script>
 
 <style scoped>
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
-  gap: 16px;
-}
-
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 16px;
-  border: 1px solid #e8eaee;
-  border-radius: 10px;
-}
-
-.desc {
-  flex: 1;
-  max-height: 170px;
-  overflow: auto;
-}
-
-.pair {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 0 12px;
+.editor { background: #fff; border-radius: 12px; padding: 24px; }
+.top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.top h1 { margin: 0 0 8px; font-size: 22px; }
+.top p { margin: 0 0 6px; color: #606266; }
+.helper { display: flex; justify-content: space-between; gap: 16px; align-items: center; margin: 20px 0; padding: 16px 18px; border-radius: 12px; background: #eef4ff; }
+.helper p { margin: 6px 0 0; color: #606266; font-size: 13px; }
+.picker { display: flex; gap: 8px; margin-bottom: 16px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.count { margin-left: 8px; color: #909399; font-weight: 400; }
+.mode { margin-bottom: 10px; }
+.preview { min-height: 280px; padding: 12px; border: 1px solid #ebeef5; border-radius: 8px; }
+@media (max-width: 720px) {
+  .top, .helper, .picker, .pair { display: flex; flex-direction: column; }
 }
 </style>

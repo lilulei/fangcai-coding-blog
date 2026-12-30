@@ -24,6 +24,10 @@ public final class PracticeReq {
         @NotBlank(message = "答案不能为空")
         @Size(max = 5000, message = "答案不能超过 5000 字")
         private String answer;
+        /** 首次作答时记录练习/考试模式：0-练习 1-考试 */
+        @Min(value = 0, message = "作答模式无效")
+        @Max(value = 1, message = "作答模式无效")
+        private Integer examMode;
     }
 
     @Data

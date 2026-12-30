@@ -1,5 +1,11 @@
 # 升级记录
 
+## 界面补全
+
+1. 新增字段：训练营封面、考期/科目/营类型、起止日期、Anki 是否仅 VIP、每天新卡上限、每天复习上限；学习记录阅读进度与题目统计；打卡动态摘要、难度和关联卡片；普通积分与 AI 积分分账；错题正确次数和重要级别；AI 场景权限、是否需要上下文和示例问句；试卷作答模式。
+2. 已有数据库在完成 `upgrade-ui-align.sql` 后、启动新版本前执行 `upgrade/upgrade-ui-parity.sql`（可重复执行）。本地可再执行 `upgrade/seed-ui-parity-dev.sql`。
+3. Anki 每日额度使用 `bootcamp.anki_new_limit`、`anki_review_limit`。队列和评分行为见 [功能清单](../docs/features.md)。
+
 ## 界面对齐
 
 1. 新增字段：`paper.paper_type`（试卷类型，已有试卷默认为综合知识）；`learn_card.category`、`plan_date`、`est_minutes`；`bootcamp_user.study_seconds`、`study_tick_time`；`ai_model.points_cost`（每轮对话积分，默认 1）。

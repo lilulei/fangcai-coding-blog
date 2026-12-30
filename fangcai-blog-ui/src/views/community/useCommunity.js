@@ -3,8 +3,8 @@ import {ElMessageBox} from 'element-plus'
 export {isValidId, percent, useLoader} from '@/views/bootcamp/useBootcamp.js'
 export {useAuthReload} from '@/views/practice/usePractice.js'
 
-export const TARGET = {article: 1, card: 2, question: 3}
-export const TARGET_NAMES = {1: '文章', 2: '知识卡片', 3: '题目'}
+export const TARGET = {article: 1, card: 2, question: 3, chat: 4}
+export const TARGET_NAMES = {1: '文章', 2: '知识卡片', 3: '题目', 4: 'AI会话'}
 export const COMMENT_STATUS = {0: ['待审核', 'warning'], 1: ['已公开', 'success'], 2: ['已隐藏', 'info']}
 export const MESSAGE_TYPES = {1: '系统通知', 2: '评论回复'}
 export const POINT_RULES = {

@@ -1,59 +1,56 @@
 <template>
-  <PracticeShell :loading="loading" :error="error" @retry="load()">
+  <PracticeShell :loading="loading" :error="error" crumb="刷题记录" @retry="load()">
     <template v-if="data">
-      <div class="bc-panel">
-        <div class="bc-head">
-          <h2>刷题记录</h2>
-          <div class="bc-actions">
-            <el-tag v-if="data.paperId" closable size="large" @close="router.replace('/paper/records')">
-              仅看：{{ data.list.records[0]?.title || '指定试卷' }}
-            </el-tag>
-            <template v-else>
-              <CatePicker :model-value="data.cateId" :cates="data.cates"
-                          @update:model-value="id => router.replace(withCate('/paper/records', id))"/>
-              <el-select v-model="mode" class="mode" aria-label="练习方式" @change="reload(1)">
-                <el-option label="全部方式" :value="0"/>
-                <el-option v-for="(name, key) in MODE_NAMES" :key="key" :label="name" :value="Number(key)"/>
-              </el-select>
-            </template>
-          </div>
-        </div>
-        <div v-if="!data.paperId" class="bc-stats pr-stats">
-          <div><strong data-test="record-count">{{ data.stats.recordCount }}</strong><span>练习次数</span></div>
-          <div><strong>{{ data.stats.answeredCount }}</strong><span>累计作答</span></div>
-          <div><strong>{{ accuracy(data.stats) }}</strong><span>正确率</span></div>
-          <div><strong>{{ data.stats.pendingErrors }}</strong><span>待复习错题</span></div>
-        </div>
+      <div class="filters">
+        <label>应用 <el-select v-model="app" disabled placeholder="题库名称" style="width:140px"><el-option label="软考真题" value="paper"/></el-select></label>
+        <label>科目
+          <el-select :model-value="data.cateId" clearable placeholder="全部" style="width:140px"
+                     @change="id => router.replace(withCate('/paper/records', id))">
+            <el-option v-for="c in data.cates" :key="c.id" :label="c.name" :value="c.id"/>
+          </el-select>
+        </label>
+        <label>类型
+          <el-select v-model="mode" style="width:140px" @change="reload(1)">
+            <el-option label="全部" :value="0"/>
+            <el-option v-for="(name, key) in MODE_NAMES" :key="key" :label="name" :value="Number(key)"/>
+          </el-select>
+        </label>
+        <label>是否考试
+          <el-select v-model="examMode" style="width:120px">
+            <el-option label="全部" :value="-1"/>
+            <el-option label="练习" :value="0"/>
+            <el-option label="考试" :value="1"/>
+          </el-select>
+        </label>
+        <el-button type="primary" @click="reload(1)">查询</el-button>
+        <el-button @click="reset">重置</el-button>
       </div>
-
-      <div class="bc-panel">
-        <el-empty v-if="!data.list.records.length" description="暂无刷题记录">
-          <el-button type="primary" @click="router.push(data.paperId ? `/paperDetail/${data.paperId}` : '/papers')">
-            去刷题
-          </el-button>
-        </el-empty>
-        <router-link v-for="r in data.list.records" :key="r.id" :to="`/paper/records/${r.id}`"
-                     class="row" data-test="record-item">
-          <div class="main">
-            <div class="pr-title">{{ r.title }}</div>
-            <div class="pr-meta bc-muted">
-              <el-tag size="small" type="info">{{ MODE_NAMES[r.mode] }}</el-tag>
-              <el-tag size="small" :type="r.status === 1 ? 'success' : 'warning'">
-                {{ r.status === 1 ? '已完成' : '进行中' }}
-              </el-tag>
-              <span>{{ r.cateName || '全部科目' }}</span>
-              <span>{{ r.lastActiveTime }}</span>
-            </div>
+      <el-empty v-if="!data.list.records.length" description="暂无刷题记录"/>
+      <div v-else class="grid">
+        <article v-for="r in data.list.records" :key="r.id" class="card" data-test="record-item">
+          <div class="top">
+            <b>{{ r.title }}</b>
+            <el-tag size="small" :type="r.examMode === 1 ? 'danger' : 'info'">{{ r.examMode === 1 ? '考试' : '练习' }}</el-tag>
+            <el-tag size="small" :type="r.status === 1 ? 'success' : 'warning'">{{ r.status === 1 ? '已完成' : '未完成' }}</el-tag>
           </div>
-          <div class="score">
-            <b>{{ accuracy(r) }}</b>
-            <span class="bc-muted">已答 {{ r.answeredCount }}/{{ r.totalCount }} · 对 {{ r.correctCount }} 错 {{ r.wrongCount }}</span>
+          <div class="time">开始时间 {{ r.startTime }}</div>
+          <div class="time">{{ r.finishTime ? `结束时间 ${r.finishTime}` : '进行中' }}</div>
+          <div class="nums">
+            <span>答题 {{ r.answeredCount }}/{{ r.totalCount }}</span>
+            <span>得分 {{ r.correctCount }}/{{ (r.correctCount || 0) + (r.wrongCount || 0) || r.totalCount }}</span>
           </div>
-        </router-link>
-        <el-pagination v-if="data.list.total > PAGE_SIZE" class="pr-pager" layout="prev, pager, next"
-                       :current-page="page" :page-size="PAGE_SIZE" :total="data.list.total"
-                       @current-change="reload"/>
+          <div class="nums">
+            <span>{{ r.cateName || '全部科目' }}</span>
+            <span>用时 {{ duration(r.durationSeconds) }}</span>
+          </div>
+          <div class="ops">
+            <el-button link type="primary" @click="$router.push(`/paper/records/${r.id}`)">查看</el-button>
+            <el-button link @click="share(r)">分享</el-button>
+          </div>
+        </article>
       </div>
+      <el-pagination v-if="data.list.total > PAGE_SIZE" class="pager" layout="prev, pager, next"
+                     :current-page="page" :page-size="PAGE_SIZE" :total="data.list.total" @current-change="reload"/>
     </template>
   </PracticeShell>
 </template>
@@ -61,15 +58,17 @@
 <script setup>
 import {ref} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
+import {ElMessage} from 'element-plus'
 import practiceApi from '@/api/practiceApi.js'
 import PracticeShell from './PracticeShell.vue'
-import CatePicker from './CatePicker.vue'
-import {accuracy, MODE_NAMES, queryId, useAuthReload, useLoader, withCate} from './usePractice.js'
+import {MODE_NAMES, queryId, useAuthReload, useLoader, withCate} from './usePractice.js'
 
-const PAGE_SIZE = 10
+const PAGE_SIZE = 12
 const route = useRoute()
 const router = useRouter()
 const mode = ref(0)
+const examMode = ref(-1)
+const app = ref('paper')
 const page = ref(1)
 
 const {data, loading, error, load} = useLoader(async () => {
@@ -78,8 +77,11 @@ const {data, loading, error, load} = useLoader(async () => {
   const [cates, stats, list] = await Promise.all([
     practiceApi.cates(),
     practiceApi.stats(cateId),
-    practiceApi.records({cateId, paperId, mode: paperId ? undefined : mode.value || undefined,
-      page: page.value, pageSize: PAGE_SIZE}),
+    practiceApi.records({
+      cateId, paperId, mode: paperId ? undefined : mode.value || undefined,
+      examMode: examMode.value < 0 ? undefined : examMode.value,
+      page: page.value, pageSize: PAGE_SIZE,
+    }),
   ])
   return {cateId, paperId, cates, stats, list}
 })
@@ -92,43 +94,31 @@ const reload = (p) => {
   page.value = p
   load({keep: true})
 }
+const reset = () => {
+  mode.value = 0
+  examMode.value = -1
+  page.value = 1
+  router.replace('/paper/records')
+}
+const duration = (s) => !s ? '—' : `${Math.floor(s / 60)}分${s % 60}秒`
+const share = async (r) => {
+  try {
+    await navigator.clipboard.writeText(`${location.origin}/paper/records/${r.id}`)
+    ElMessage.success('记录链接已复制')
+  } catch (e) {
+    ElMessage.info(r.title)
+  }
+}
 </script>
 
 <style scoped>
-.mode {
-  width: 130px;
-}
-
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 20px;
-  padding: 16px 8px;
-  border-bottom: 1px solid #ebeef5;
-  color: inherit;
-  text-decoration: none;
-}
-
-.row:hover {
-  background: #fef8f2;
-}
-
-.main {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.score {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-}
-
-.score b {
-  font-size: 20px;
-}
+.filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; padding: 14px; border-radius: 10px; background: #fff; }
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.card { padding: 14px; border-radius: 10px; background: #fff; }
+.top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+.time, .nums { display: flex; justify-content: space-between; color: #909399; font-size: 12px; margin-bottom: 6px; }
+.ops { display: flex; gap: 8px; }
+.pager { margin-top: 16px; }
+@media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .grid { grid-template-columns: minmax(0, 1fr); } }
 </style>

@@ -9,9 +9,11 @@ export default {
     routes: [
         page('/thesis', 'thesis', '论文写作', () => import('@/views/studio/ThesisList.vue'), {navKey}),
         page('/thesis/projects', 'thesisProjects', '论文项目', () => import('@/views/studio/ThesisProjects.vue'), {navKey}),
+        {path: '/thesis/project', redirect: '/thesis/projects'},
         page('/thesis/reviews', 'thesisReviews', '批阅记录', () => import('@/views/studio/ThesisReviews.vue'), {navKey}),
         page('/thesis/:id', 'thesisDetail', '论文详情', () => import('@/views/studio/ThesisDetail.vue'), {navKey}),
         page('/ai-chat/:id?', 'aiChat', '方才 AI', () => import('@/views/studio/AiChat.vue'), {navKey: '/ai-chat'}),
+        {path: '/ai/chat/:id?', redirect: to => ({path: to.params.id ? `/ai-chat/${to.params.id}` : '/ai-chat', query: to.query})},
         page('/poster', 'poster', '海报生成', () => import('@/views/studio/PosterMaker.vue')),
     ],
     adminRoutes: [

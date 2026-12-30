@@ -42,8 +42,9 @@ export default {
     studyTime: (id, seconds) => axiosInst.post(`${study}/${id}/study-time`, {seconds}, quiet),
     learnStats: (id) => axiosInst.get(`${study}/${id}/learn-stats`, {}, quiet),
     punchStats: (id) => axiosInst.get(`${study}/${id}/punch-stats`, {}, quiet),
+    punchFeed: (id, mine) => axiosInst.get(`${study}/${id}/punch-feed`, {mine}, quiet),
     punch: (id, note) => axiosInst.post(`${study}/${id}/punch`, {note}),
     ankiStats: (id) => axiosInst.get(`${study}/${id}/anki-stats`, {}, quiet),
-    ankiQueue: (id) => axiosInst.get(`${study}/${id}/anki-queue`, {}, quiet),
+    ankiQueue: (id, params) => axiosInst.get(`${study}/${id}/anki-queue`, params, quiet),
     review: (ankiCardId, rating) => axiosInst.post(`${study}/anki-review`, {ankiCardId, rating}),
 }

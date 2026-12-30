@@ -65,6 +65,7 @@ public class PointsService {
     private final PointsRecordMapper mapper;
     private final SiteConfigService config;
     private final MessageService messages;
+    private final cn.fangcai.blog.core.mapper.UserProfileMapper profileMapper;
 
     /** 0 起始的等级下标 */
     static int levelIndex(int total) {
@@ -115,6 +116,7 @@ public class PointsService {
         r.setRuleCode(rule.code);
         r.setBizKey(bizKey);
         r.setPoints(points);
+        r.setPointsKind(1);
         r.setRemark(PlainText.abbreviate(remark, 200));
         r.setAwardDate(date);
         r.setAwardTime(now);
@@ -148,13 +150,21 @@ public class PointsService {
         return mapper.balance(requireUser(userId));
     }
 
+    public int aiBalance(Integer userId) {
+        requireUser(userId);
+        var profile = profileMapper.selectOne(Wrappers.<cn.fangcai.blog.core.model.entity.UserProfile>lambdaQuery()
+                .eq(cn.fangcai.blog.core.model.entity.UserProfile::getUserId, userId));
+        int granted = profile == null || profile.getAiPoints() == null ? 0 : profile.getAiPoints();
+        return granted;
+    }
+
     void requireBalance(Integer userId, int cost) {
-        if (cost > 0 && balance(userId) < cost) {
-            throw badRequest("积分不足，本轮对话需要 " + cost + " 积分");
+        if (cost > 0 && aiBalance(userId) < cost) {
+            throw badRequest("AI 积分不足，本轮对话需要 " + cost + " 积分");
         }
     }
 
-    /** 在调用方事务内扣减积分；锁住用户行后重新检查余额 */
+    /** 在调用方事务内扣减 AI 积分；锁住用户行后重新检查余额 */
     void spend(Integer userId, int cost, String bizKey, String remark) {
         if (cost <= 0) {
             return;
@@ -163,12 +173,16 @@ public class PointsService {
             throw badRequest("用户不存在");
         }
         requireBalance(userId, cost);
+        if (profileMapper.addAiPoints(userId, -cost) == 0) {
+            throw badRequest("AI 积分不足，本轮对话需要 " + cost + " 积分");
+        }
         LocalDateTime now = now();
         PointsRecord r = new PointsRecord();
         r.setUserId(userId);
         r.setRuleCode(AI_CHAT);
         r.setBizKey(bizKey);
         r.setPoints(-cost);
+        r.setPointsKind(2);
         r.setRemark(PlainText.abbreviate(remark, 200));
         r.setAwardDate(now.toLocalDate());
         r.setAwardTime(now);
@@ -198,23 +212,38 @@ public class PointsService {
         return new CommunityRes.Points(total, todays.stream().mapToInt(PointsRecord::getPoints).filter(v -> v > 0).sum(),
                 level + 1, levelName(total), level + 1 < LEVEL_POINTS.length ? LEVEL_POINTS[level + 1] : null,
                 PracticeService.dailyStreak(checkins, today), counts.containsKey(Rule.CHECKIN.code),
-                rules, records(userId, null, 1, 5).getRecords(), balance(userId));
+                rules, records(userId, null, 1, 5).getRecords(), balance(userId), aiBalance(userId));
     }
 
     public FcPageRes<CommunityRes.PointsItem> records(Integer userId, String ruleCode, Integer page, Integer size) {
+        return records(userId, ruleCode, null, page, size);
+    }
+
+    public FcPageRes<CommunityRes.PointsItem> records(Integer userId, String ruleCode, Integer kind, Integer page, Integer size) {
         requireUser(userId);
         String code = trim(ruleCode);
-        if (!code.isEmpty() && Rule.of(code) == null && !AI_CHAT.equals(code)) {
+        if (!code.isEmpty() && Rule.of(code) == null && !AI_CHAT.equals(code) && !"ai_grant".equals(code)) {
             throw badRequest("积分类型无效");
+        }
+        if (kind != null && kind != 1 && kind != 2) {
+            throw badRequest("积分种类无效");
         }
         Page<PointsRecord> p = mapper.selectPage(page(page, size), Wrappers.<PointsRecord>lambdaQuery()
                 .eq(PointsRecord::getUserId, userId)
                 .eq(!code.isEmpty(), PointsRecord::getRuleCode, code)
+                .eq(kind != null, PointsRecord::getPointsKind, kind)
                 .orderByDesc(PointsRecord::getAwardTime, PointsRecord::getId));
-        return pageRes(p, p.getRecords().stream().map(r -> {
+        int running = kind != null && kind == 2 ? aiBalance(userId) : balance(userId);
+        List<CommunityRes.PointsItem> items = new ArrayList<>();
+        for (PointsRecord r : p.getRecords()) {
             Rule rule = Rule.of(r.getRuleCode());
-            return new CommunityRes.PointsItem(r.getId(), r.getRuleCode(), rule != null ? rule.label : AI_CHAT.equals(r.getRuleCode()) ? "AI 对话" : "其他",
-                    r.getPoints(), r.getRemark(), r.getAwardTime());
-        }).toList());
+            String name = rule != null ? rule.label : AI_CHAT.equals(r.getRuleCode()) ? "AI 对话"
+                    : "ai_grant".equals(r.getRuleCode()) ? "AI 积分发放" : "其他";
+            items.add(new CommunityRes.PointsItem(r.getId(), r.getRuleCode(), name,
+                    r.getPoints(), r.getRemark(), r.getAwardTime(),
+                    r.getPointsKind() == null ? 1 : r.getPointsKind(), running));
+            running -= r.getPoints();
+        }
+        return pageRes(p, items);
     }
 }

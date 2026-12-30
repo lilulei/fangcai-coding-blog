@@ -34,6 +34,7 @@ public class BootcampService {
 
     private final BootcampSupport db;
     private final PointsService points;
+    private final cn.fangcai.blog.core.mapper.UserMapper userMapper;
 
     // ---------- 公开查询 ----------
 
@@ -71,14 +72,18 @@ public class BootcampService {
             }
         }
         LocalDate today = today();
+        boolean vip = userId != null && CommunitySupport.isVip(userMapper.selectById(userId));
         return bootcamps.stream().map(b -> {
             BootcampUser member = joined.get(b.getId());
             Long daysLeft = b.getExamDate() == null ? null : ChronoUnit.DAYS.between(today, b.getExamDate());
+            boolean ankiAllowed = b.getAnkiVipOnly() == null || b.getAnkiVipOnly() == 0 || vip;
             return new BootcampRes.Bootcamp(b.getId(), b.getTitle(), b.getSummary(), b.getExamName(),
                     b.getExamDate(), daysLeft, b.getDailyCardCount(),
                     cardCounts.getOrDefault(b.getId(), 0), memberCounts.getOrDefault(b.getId(), 0),
                     member != null, learnedCounts.getOrDefault(b.getId(), 0),
-                    member == null ? null : member.getLastActiveTime());
+                    member == null ? null : member.getLastActiveTime(),
+                    trim(b.getPicture()), trim(b.getExamTag()), trim(b.getSubjectTag()), trim(b.getCampType()),
+                    b.getStartDate(), b.getEndDate(), ankiAllowed);
         }).toList();
     }
 
@@ -148,11 +153,51 @@ public class BootcampService {
         }
         BootcampRes.Option article = card.getArticleId() == null ? null : db.publicArticles(bootcamp).stream()
                 .filter(a -> a.id().equals(card.getArticleId())).findFirst().orElse(null);
+        LearnRecord rec = userId == null ? null : db.learnRecordMapper.selectOne(Wrappers.<LearnRecord>lambdaQuery()
+                .eq(LearnRecord::getUserId, userId).eq(LearnRecord::getLearnCardId, cardId));
+        Set<Integer> started = startedCards(userId, bootcamp.getId());
+        List<BootcampRes.Card> siblingCards = siblings.stream()
+                .map(c -> toCard(c, learned, started, articleIds(bootcamp))).toList();
+        String ankiStatus = "未加入复习";
+        Integer ankiCardId = null;
+        boolean ankiDue = false;
+        String ankiState = "none";
+        int ankiDueCount = 0;
+        int ankiNewCount = 0;
+        AnkiCard anki = db.ankiCardMapper.selectOne(Wrappers.<AnkiCard>lambdaQuery()
+                .eq(AnkiCard::getLearnCardId, cardId).last("LIMIT 1"));
+        if (anki != null) {
+            ankiCardId = anki.getId();
+            if (userId != null) {
+                AnkiProgress p = db.ankiProgressMapper.selectOne(Wrappers.<AnkiProgress>lambdaQuery()
+                        .eq(AnkiProgress::getUserId, userId).eq(AnkiProgress::getAnkiCardId, anki.getId()));
+                ankiState = ankiStateOf(p);
+                ankiDue = p == null || p.getDueDate() == null || !p.getDueDate().isAfter(today());
+                ankiStatus = switch (ankiState) {
+                    case "new" -> "新卡片，开始复习";
+                    case "learning" -> ankiDue ? "学习中，今日待复习" : "学习中";
+                    case "mastered" -> ankiDue ? "已掌握，今日待复习" : "已掌握Anki卡片";
+                    default -> ankiDue ? "今日待复习" : "复习中";
+                };
+                BootcampRes.AnkiStats stats = calcAnkiStats(availableAnkiCards(bootcamp.getId()),
+                        progressMap(userId, bootcamp.getId()), today());
+                ankiDueCount = stats.dueCount();
+                ankiNewCount = stats.newCount();
+            } else {
+                ankiState = "new";
+                ankiStatus = "登录后开始复习";
+            }
+        }
         return new BootcampRes.CardDetail(card.getId(), bootcamp.getId(), bootcamp.getTitle(),
                 article == null ? null : article.id(), article == null ? null : article.title(),
                 card.getTitle(), card.getSummary(), card.getContent(),
                 learned.containsKey(cardId), learned.get(cardId), prev, next,
-                trim(card.getCategory()), card.getPlanDate(), card.getEstMinutes());
+                trim(card.getCategory()), card.getPlanDate(), card.getEstMinutes(),
+                rec == null || rec.getReadPercent() == null ? (learned.containsKey(cardId) ? 100 : 0) : rec.getReadPercent(),
+                rec == null ? null : rec.getFirstAccuracy(), rec == null ? null : rec.getFirstScore(),
+                rec == null || rec.getStudySeconds() == null ? 0 : rec.getStudySeconds(),
+                rec == null || rec.getPracticeCount() == null ? 0 : rec.getPracticeCount(),
+                siblingCards, ankiStatus, ankiCardId, ankiDue, ankiState, ankiDueCount, ankiNewCount);
     }
 
     public BootcampRes.Tutorial tutorial(Integer bootcampId) {
@@ -235,6 +280,10 @@ public class BootcampService {
         LocalDateTime now = now();
         db.bootcampUserMapper.touch(userId, bootcampId, now);
         db.punchRecordMapper.upsert(userId, bootcampId, now.toLocalDate(), trim(note));
+        db.punchRecordMapper.update(null, Wrappers.<PunchRecord>lambdaUpdate()
+                .eq(PunchRecord::getUserId, userId).eq(PunchRecord::getBootcampId, bootcampId)
+                .eq(PunchRecord::getPunchDate, now.toLocalDate())
+                .set(PunchRecord::getSummary, trim(note)));
         points.awardDaily(userId, PointsService.Rule.PUNCH, "在「" + bootcamp.getTitle() + "」打卡");
         return punchStats(bootcampId, userId);
     }
@@ -275,6 +324,52 @@ public class BootcampService {
         return new BootcampRes.PunchStats(records.size(), alive ? firstRun : 0, longest, punchedToday, items);
     }
 
+    public BootcampRes.PunchFeed punchFeed(Integer bootcampId, Integer userId, boolean mine) {
+        requireUser(userId);
+        Bootcamp bootcamp = db.requirePublished(bootcampId);
+        var q = Wrappers.<PunchRecord>lambdaQuery().eq(PunchRecord::getBootcampId, bootcampId)
+                .eq(mine, PunchRecord::getUserId, userId).orderByDesc(PunchRecord::getPunchDate, PunchRecord::getId)
+                .last("LIMIT 50");
+        List<PunchRecord> records = db.punchRecordMapper.selectList(q);
+        Map<Integer, User> users = new HashMap<>();
+        Set<Integer> uids = records.stream().map(PunchRecord::getUserId).collect(Collectors.toSet());
+        if (!uids.isEmpty()) {
+            userMapper.selectList(Wrappers.<User>lambdaQuery().in(User::getId, uids))
+                    .forEach(u -> users.put(u.getId(), u));
+        }
+        Map<Integer, LearnCard> cards = new HashMap<>();
+        Set<Integer> cardIds = records.stream().map(PunchRecord::getLearnCardId).filter(Objects::nonNull).collect(Collectors.toSet());
+        if (!cardIds.isEmpty()) {
+            db.learnCardMapper.selectList(Wrappers.<LearnCard>lambdaQuery().in(LearnCard::getId, cardIds))
+                    .forEach(c -> cards.put(c.getId(), c));
+        }
+        List<BootcampRes.PunchFeedItem> items = records.stream().map(r -> {
+            User u = users.get(r.getUserId());
+            LearnCard c = r.getLearnCardId() == null ? null : cards.get(r.getLearnCardId());
+            LearnRecord rec = r.getLearnCardId() == null ? null : db.learnRecordMapper.selectOne(
+                    Wrappers.<LearnRecord>lambdaQuery().eq(LearnRecord::getUserId, r.getUserId())
+                            .eq(LearnRecord::getLearnCardId, r.getLearnCardId()));
+            String summary = trim(r.getSummary()).isEmpty() ? trim(r.getNote()) : r.getSummary();
+            return new BootcampRes.PunchFeedItem(r.getId(), r.getUserId(),
+                    u == null ? "学员" : u.getNickName(), u == null ? "学" : u.getAvatarStr(),
+                    r.getPunchDate(), r.getCreateTime(), summary, r.getNote(), trim(r.getDifficulty()),
+                    r.getLearnCardId(), c == null ? null : c.getTitle(), bootcamp.getTitle(),
+                    rec == null ? null : rec.getFirstAccuracy(), rec == null ? null : rec.getFirstScore(),
+                    rec == null ? null : rec.getStudySeconds(), rec == null ? null : rec.getPracticeCount());
+        }).toList();
+        Map<Integer, Long> counts = db.punchRecordMapper.selectList(Wrappers.<PunchRecord>lambdaQuery()
+                        .eq(PunchRecord::getBootcampId, bootcampId))
+                .stream().collect(Collectors.groupingBy(PunchRecord::getUserId, Collectors.counting()));
+        List<BootcampRes.PunchRank> ranking = counts.entrySet().stream()
+                .sorted((a, b) -> Long.compare(b.getValue(), a.getValue())).limit(7)
+                .map(e -> {
+                    User u = users.computeIfAbsent(e.getKey(), userMapper::selectById);
+                    return new BootcampRes.PunchRank(e.getKey(), u == null ? "学员" : u.getNickName(),
+                            u == null ? "学" : u.getAvatarStr(), e.getValue().intValue());
+                }).toList();
+        return new BootcampRes.PunchFeed(bootcampId, bootcamp.getTitle(), items, ranking, learnStats(bootcampId, userId));
+    }
+
     // ---------- Anki ----------
 
     public BootcampRes.AnkiStats ankiStats(Integer bootcampId, Integer userId) {
@@ -284,20 +379,79 @@ public class BootcampService {
     }
 
     public BootcampRes.AnkiQueue ankiQueue(Integer bootcampId, Integer userId) {
+        return ankiQueue(bootcampId, userId, null);
+    }
+
+    public BootcampRes.AnkiQueue ankiQueue(Integer bootcampId, Integer userId, Integer learnCardId) {
         requireUser(userId);
         Bootcamp bootcamp = db.requirePublished(bootcampId);
+        requireAnkiAccess(bootcamp, userId);
         List<AnkiCard> cards = availableAnkiCards(bootcampId);
         Map<Integer, AnkiProgress> progress = progressMap(userId, bootcampId);
         LocalDate today = today();
+        int newLimit = limitOf(bootcamp.getAnkiNewLimit(), 10);
+        int reviewLimit = limitOf(bootcamp.getAnkiReviewLimit(), 50);
+        int newUsed = 0;
+        int reviewUsed = 0;
+        int learningDue = 0;
+        int reviewDue = 0;
+        for (AnkiProgress p : progress.values()) {
+            if (p.getCreateTime() != null && p.getCreateTime().toLocalDate().equals(today)) {
+                newUsed++;
+            }
+            // 当天新引入的卡片不占用复习额度
+            if (isOn(p.getLastReviewTime(), today) && p.getIntervalDays() != null && p.getIntervalDays() > 0
+                    && (p.getCreateTime() == null || !p.getCreateTime().toLocalDate().equals(today))) {
+                reviewUsed++;
+            }
+        }
+        List<BootcampRes.AnkiItem> learning = new ArrayList<>();
+        List<BootcampRes.AnkiItem> review = new ArrayList<>();
+        List<BootcampRes.AnkiItem> fresh = new ArrayList<>();
+        for (AnkiCard c : cards) {
+            AnkiProgress p = progress.get(c.getId());
+            if (p == null) {
+                fresh.add(toAnkiItem(c, null, "new"));
+                continue;
+            }
+            if (p.getDueDate() != null && p.getDueDate().isAfter(today)) {
+                continue;
+            }
+            if (p.getIntervalDays() == null || p.getIntervalDays() == 0) {
+                learningDue++;
+                learning.add(toAnkiItem(c, p, "learning"));
+            } else {
+                reviewDue++;
+                review.add(toAnkiItem(c, p, "review"));
+            }
+        }
+        int newRemaining = Math.max(0, newLimit - newUsed);
+        int reviewRemaining = Math.max(0, reviewLimit - reviewUsed);
         List<BootcampRes.AnkiItem> queue = new ArrayList<>();
-        cards.stream()
-                .filter(c -> progress.containsKey(c.getId()) && !progress.get(c.getId()).getDueDate().isAfter(today))
-                .sorted(Comparator.comparing(c -> progress.get(c.getId()).getDueDate()))
-                .forEach(c -> queue.add(toAnkiItem(c, progress.get(c.getId()))));
-        cards.stream().filter(c -> !progress.containsKey(c.getId()))
-                .forEach(c -> queue.add(toAnkiItem(c, null)));
+        queue.addAll(learning);
+        queue.addAll(review.stream().limit(reviewRemaining).toList());
+        queue.addAll(fresh.stream().limit(newRemaining).toList());
+        if (learnCardId != null) {
+            boolean present = queue.stream().anyMatch(i -> learnCardId.equals(i.learnCardId()));
+            if (!present) {
+                for (AnkiCard c : cards) {
+                    if (!learnCardId.equals(c.getLearnCardId())) {
+                        continue;
+                    }
+                    AnkiProgress p = progress.get(c.getId());
+                    if (p != null && p.getDueDate() != null && p.getDueDate().isAfter(today)) {
+                        break;
+                    }
+                    String q = p == null ? "new" : (p.getIntervalDays() == null || p.getIntervalDays() == 0 ? "learning" : "review");
+                    queue.add(0, toAnkiItem(c, p, q));
+                    break;
+                }
+            }
+            queue.sort(Comparator.comparing((BootcampRes.AnkiItem i) -> !learnCardId.equals(i.learnCardId())));
+        }
         return new BootcampRes.AnkiQueue(bootcampId, bootcamp.getTitle(), calcAnkiStats(cards, progress, today),
-                queue.stream().limit(ANKI_QUEUE_LIMIT).toList());
+                queue.stream().limit(ANKI_QUEUE_LIMIT).toList(), newLimit, reviewLimit, newRemaining, reviewRemaining,
+                learningDue, reviewDue);
     }
 
     @Transactional
@@ -305,7 +459,8 @@ public class BootcampService {
         requireUser(userId);
         AnkiCard card = requireAnkiCard(ankiCardId);
         Integer bootcampId = card.getBootcampId();
-        db.requirePublished(bootcampId);
+        Bootcamp bootcamp = db.requirePublished(bootcampId);
+        requireAnkiAccess(bootcamp, userId);
         if (card.getLearnCardId() != null) {
             LearnCard linked = db.learnCardMapper.selectById(card.getLearnCardId());
             if (linked == null || !Objects.equals(linked.getStatus(), PUBLISHED)) {
@@ -354,6 +509,13 @@ public class BootcampService {
         db.bootcampUserMapper.touch(userId, bootcampId, now);
         return new BootcampRes.AnkiResult(ankiCardId, next.intervalDays(), p.getDueDate(),
                 next.intervalDays() == 0 ? toAnkiItem(card, p) : null);
+    }
+
+    private void requireAnkiAccess(Bootcamp bootcamp, Integer userId) {
+        if (bootcamp.getAnkiVipOnly() != null && bootcamp.getAnkiVipOnly() == 1
+                && !CommunitySupport.isVip(userMapper.selectById(userId))) {
+            throw badRequest("Anki卡片需通过指定渠道开通，若有需要可联系站点管理员");
+        }
     }
 
     private AnkiCard requireAnkiCard(Integer id) {
@@ -414,10 +576,31 @@ public class BootcampService {
     }
 
     private static BootcampRes.AnkiItem toAnkiItem(AnkiCard c, AnkiProgress p) {
+        return toAnkiItem(c, p, p == null ? "new" : (p.getIntervalDays() == null || p.getIntervalDays() == 0 ? "learning" : "review"));
+    }
+
+    private static BootcampRes.AnkiItem toAnkiItem(AnkiCard c, AnkiProgress p, String queue) {
         AnkiScheduler.State s = state(p);
         List<Integer> intervals = IntStream.rangeClosed(AnkiScheduler.AGAIN, AnkiScheduler.EASY)
                 .mapToObj(r -> AnkiScheduler.next(s, r).intervalDays()).toList();
-        return new BootcampRes.AnkiItem(c.getId(), c.getLearnCardId(), c.getFront(), c.getBack(), p == null, intervals);
+        return new BootcampRes.AnkiItem(c.getId(), c.getLearnCardId(), c.getFront(), c.getBack(), p == null, intervals, queue);
+    }
+
+    private static String ankiStateOf(AnkiProgress p) {
+        if (p == null) {
+            return "new";
+        }
+        if (p.getIntervalDays() != null && p.getIntervalDays() >= AnkiScheduler.MASTERED_DAYS) {
+            return "mastered";
+        }
+        if (p.getIntervalDays() == null || p.getIntervalDays() == 0) {
+            return "learning";
+        }
+        return "review";
+    }
+
+    private static int limitOf(Integer value, int fallback) {
+        return value == null || value < 1 ? fallback : value;
     }
 
     // ---------- helpers ----------

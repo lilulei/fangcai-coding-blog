@@ -49,7 +49,8 @@ public final class StudioRes {
 
     // ---------- AI 对话 ----------
 
-    public record Skill(Integer id, String title, String description, String placeholder, Integer modelId) {
+    public record Skill(Integer id, String title, String description, String placeholder, Integer modelId,
+                        int accessLevel, boolean needContext, String exampleQuery, boolean available) {
     }
 
     /** @param pointsCost 每轮对话扣减的积分 */

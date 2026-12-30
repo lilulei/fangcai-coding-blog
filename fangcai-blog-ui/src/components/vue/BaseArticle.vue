@@ -121,7 +121,7 @@
       center
   >
     <div style="text-align: center;">
-      <img src="https://fangcaicoding.cn/oss/fagncai_vip.png" alt="个人二维码" style="height: 200px;"/>
+      <img src="/blog_msg.png" alt="" style="height: 200px;"/>
       <p style="margin-top: 15px; font-size: 16px; color: #606266;">请扫码添加微信，备注<span
           style="font-weight: bold; color: #409EFF;">VIP</span>付费开通</p>
       <p style="margin-top: 5px; font-size: 14px; color: #909399;">开通VIP后可享受全站文章无限制阅读</p>

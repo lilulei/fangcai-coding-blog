@@ -33,6 +33,12 @@ export default {
             component: () => import('@/views/bootcamp/AnkiReview.vue'),
             meta: {title: 'Anki 复习', navKey, requiresAuth: true}
         },
+        {
+            path: '/learn-community',
+            name: 'learnCommunity',
+            component: () => import('@/views/bootcamp/PunchFeed.vue'),
+            meta: {title: '打卡动态', navKey, requiresAuth: true}
+        },
     ],
     adminRoutes: [
         {

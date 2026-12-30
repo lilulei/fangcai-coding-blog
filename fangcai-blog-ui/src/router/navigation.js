@@ -5,7 +5,7 @@ export const navItems = [
     {path: '/', title: '首页'},
     {path: '/courses', title: '教程'},
     {path: '/papers', title: '软考真题'},
-    {path: '/bootcamps', title: '训练营', to: '/bootcamps?resume=1'},
+    {path: '/bootcamps', title: '训练营', to: '/bootcamps?forceList=1'},
     {path: '/thesis', title: '论文写作'},
     {path: '/ai-chat', title: '方才 AI'},
     {path: '/website', title: '资源'},
@@ -23,7 +23,7 @@ export const userEntries = [
 ]
 
 export const homeEntries = [
-    {path: '/bootcamps?resume=1', title: '训练营', icon: 'Flag', color: '#d9650b', bg: '#fff1e3'},
+    {path: '/bootcamps?forceList=1', title: '训练营', icon: 'Flag', color: '#d9650b', bg: '#fff1e3'},
     {path: '/courses', title: '教程专栏', icon: 'Reading', color: '#4a7fd4', bg: '#eaf1fc'},
     {path: '/papers', title: '软考真题', icon: 'Document', color: '#2f8f8f', bg: '#e6f4f4'},
     {path: '/daily-practice', title: '每日刷题', icon: 'Calendar', color: '#4c9a4c', bg: '#eaf5ea'},

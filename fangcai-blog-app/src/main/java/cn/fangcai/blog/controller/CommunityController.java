@@ -117,9 +117,10 @@ public class CommunityController {
     @Operation(summary = "积分记录")
     @GetMapping("/points/records")
     public FcResult<FcPageRes<CommunityRes.PointsItem>> pointsRecords(@RequestParam(required = false) String rule,
+                                                                      @RequestParam(required = false) Integer kind,
                                                                       @RequestParam(required = false) Integer page,
                                                                       @RequestParam(required = false) Integer pageSize) {
-        return FcResult.SUCCESS(points.records(me(), rule, page, pageSize));
+        return FcResult.SUCCESS(points.records(me(), rule, kind, page, pageSize));
     }
 
     @Operation(summary = "个人中心")

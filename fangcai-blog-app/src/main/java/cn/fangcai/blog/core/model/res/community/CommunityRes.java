@@ -49,17 +49,19 @@ public final class CommunityRes {
     }
 
     public record Points(int total, int today, int level, String levelName, Integer nextLevelPoints,
-                         int checkinStreak, boolean checkedIn, List<PointsRule> rules, List<PointsItem> recent, int balance) {
+                         int checkinStreak, boolean checkedIn, List<PointsRule> rules, List<PointsItem> recent, int balance,
+                         int aiBalance) {
     }
 
     public record PointsItem(Integer id, String ruleCode, String ruleName, int points, String remark,
-                             LocalDateTime time) {
+                             LocalDateTime time, int pointsKind, int balanceAfter) {
     }
 
     public record Profile(Integer id, String loginName, String nickName, String avatar, String avatarStr,
                           String bio, boolean vip, LocalDateTime vipEndTime, LocalDateTime createTime,
                           int points, String levelName, long favorites, long comments, long unreadMessages,
-                          long mindMaps, long learnedCards, long punchDays, int answeredQuestions) {
+                          long mindMaps, long learnedCards, long punchDays, int answeredQuestions,
+                          int balance, int aiPoints) {
     }
 
     public record Category(Integer id, String title, String description) {

@@ -114,7 +114,19 @@ public class ArticleServiceImpl implements IArticleService {
             excludeArticleIdList = courseService.listArticleIdById(excludeCourseId);
         }
         Page<Article> page = articleRepository.lambdaQuery()
-                .like(StrUtil.isNotBlank(pageReq.getTitle()), Article::getTitle, pageReq.getTitle())
+                .and(StrUtil.isNotBlank(pageReq.getTitle()) || StrUtil.isNotBlank(pageReq.getSummary()), w -> {
+                    boolean title = StrUtil.isNotBlank(pageReq.getTitle());
+                    boolean summary = StrUtil.isNotBlank(pageReq.getSummary());
+                    if (title) {
+                        w.like(Article::getTitle, pageReq.getTitle());
+                    }
+                    if (title && summary) {
+                        w.or();
+                    }
+                    if (summary) {
+                        w.like(Article::getSummary, pageReq.getSummary());
+                    }
+                })
                 .eq(!Objects.isNull(pageReq.getStatus()), Article::getStatus, pageReq.getStatus())
                 .eq(!Objects.isNull(pageReq.getLimitType()), Article::getLimitType, pageReq.getLimitType())
                 .notIn(CollUtil.isNotEmpty(excludeArticleIdList), Article::getId, excludeArticleIdList)
