@@ -83,12 +83,14 @@ fangcai-coding-blog
 │     ├─ layout/                    BasePage（前台）、AdminBasePage（后台侧边菜单，由路由生成）
 │     ├─ router/                    路由守卫、导航配置，modules/ 下按模块注册前台与后台路由
 │     ├─ stores/                    UserContextStore（Pinia + localStorage 持久化，权限码集合）
-│     └─ views/                     前台：Home、Article、Course、CourseList、PaperList、PaperDetail、FcWebsite、EditArticle
-│                                  后台：admin/AdminArticle、AdminCourse、AdminWebsite、AdminLogs、AdminPaperQuestion、AdminUser
+│     └─ views/                     前台：Home、Article、Course、CourseList、PaperList、PaperDetail、FcWebsite、EditArticle、bootcamp/*
+│                                  后台：admin/AdminArticle、AdminCourse、AdminWebsite、AdminLogs、AdminPaperQuestion、AdminUser、AdminBootcamp、AdminLearnCard
 ├─ upgrade/                         SQL 与升级记录
 │  ├─ init-sql.sql                  初版建表 DDL（历史快照）
-│  ├─ init-latest.sql               最新建表 DDL（无数据，20 张表，与实体一致）
+│  ├─ init-latest.sql               最新建表 DDL（无数据，27 张表，与实体一致）
 │  ├─ init-data.sql                 基础数据：菜单/权限、角色、角色-菜单、友链分类
+│  ├─ upgrade-bootcamp.sql          已有数据库的训练营增量升级（可重复执行）
+│  ├─ seed-bootcamp-dev.sql         训练营本地测试数据（可选，勿用于生产）
 │  └─ migration.md                  按版本记录的结构变更与补丁 SQL
 └─ LICENSE
 ```
@@ -101,6 +103,7 @@ fangcai-coding-blog
 | 教程/专栏 | `CourseList.vue`、`Course.vue` | `AdminCourse.vue` | `/article/public/course/*`、`admin/CourseController` |
 | 网站导航 | `FcWebsite.vue` | `AdminWebsite.vue` | `WebsitePublicController`、`admin/WebsiteController` |
 | 题库刷题 | `PaperList.vue`、`PaperDetail.vue` | `AdminPaperQuestion.vue` | `PaperPublicController`、`admin/PaperController` |
+| 训练营 | `bootcamp/*`（列表、首页、教程、卡片详情、Anki 复习） | `AdminBootcamp.vue`、`AdminLearnCard.vue` | `BootcampPublicController`、`BootcampStudyController`、`admin/BootcampAdminController`、`admin/LearnCardAdminController` |
 | 登录/用户 | 登录弹窗、微信扫码 | `AdminUser.vue` | `LoginController`、`rbac/UserController` |
 | 权限（RBAC） | 按 `authCodeSet` 动态显示按钮 | 菜单/角色管理接口 | `rbac/MenuController`、`rbac/RoleController` |
 | 日志 | — | `AdminLogs.vue` | `admin/LogRecordController` |
@@ -141,6 +144,8 @@ fangcai-coding-blog
 
 8. **扩展路由与后台菜单**：在 `fangcai-blog-ui/src/router/modules/` 新建模块文件即可自动注册，字段说明见同目录 `core.js`。`adminRoutes` 自动要求登录并生成后台菜单，`meta.authCode` 需与后端 `@FcCheckAuth` 一致。
 
+9. **训练营模块**：列表、详情、卡片和教程公开访问；学习统计、打卡和 Anki 复习需要登录，且只读写当前用户的数据。训练营教程复用已有教程（`course`），在后台关联；每张知识卡片可在编辑时配置一张 Anki 卡片。新建内容默认未发布。日期按东八区计算。
+
 ## 六、本地启动教程
 
 ### 1. 环境准备
@@ -163,9 +168,12 @@ CREATE DATABASE `fangcai_blog` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_gen
 按顺序执行脚本（建议用 Navicat / DataGrip / `mysql` 命令行，注意文件为 UTF-8）：
 
 ```bash
-mysql -uroot -p fangcai_blog < upgrade/init-latest.sql   # 建表（20 张）
+mysql -uroot -p fangcai_blog < upgrade/init-latest.sql   # 建表（27 张）
 mysql -uroot -p fangcai_blog < upgrade/init-data.sql     # 菜单/权限/角色/友链分类
+mysql -uroot -p fangcai_blog < upgrade/seed-bootcamp-dev.sql   # 可选：训练营本地测试数据
 ```
+
+已有数据库升级训练营模块时执行 `upgrade/upgrade-bootcamp.sql`。测试数据中的学习、复习和打卡样例属于本地测试用户 `tester`，需开启本地微信登录测试后查看。
 
 > `upgrade/init-sql.sql` 是初版快照，`init-latest.sql` 已包含它，**不要重复执行**。两个脚本都自带 `SET NAMES utf8mb4`，用命令行导入不会出现中文乱码。
 
@@ -232,7 +240,7 @@ npm run dev
 访问 `http://127.0.0.1:8173`。
 
 - 前台：首页文章列表、`/courses` 教程、`/papers` 刷题、`/bootcamps` 训练营、`/website` 资源
-- 后台：`/admin`（跳到第一个有权限的菜单）、`/admin/article`、`/admin/course`、`/admin/website`、`/admin/logs`、`/admin/paperQue`、`/admin/user`
+- 后台：`/admin`（跳到第一个有权限的菜单）、`/admin/article`、`/admin/course`、`/admin/website`、`/admin/logs`、`/admin/paperQue`、`/admin/user`、`/admin/bootcamp`、`/admin/learn-card`
 - 接口文档：`http://127.0.0.1:7000/api/doc.html`
 
 ### 5. 启动验证清单

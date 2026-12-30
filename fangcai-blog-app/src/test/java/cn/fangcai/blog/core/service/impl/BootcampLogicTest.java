@@ -1,0 +1,125 @@
+package cn.fangcai.blog.core.service.impl;
+
+import cn.fangcai.blog.controller.BootcampStudyController;
+import cn.fangcai.blog.controller.admin.BootcampAdminController;
+import cn.fangcai.blog.controller.admin.LearnCardAdminController;
+import cn.fangcai.blog.core.model.entity.AnkiCard;
+import cn.fangcai.blog.core.model.entity.AnkiProgress;
+import cn.fangcai.blog.core.model.entity.PunchRecord;
+import cn.fangcai.blog.core.model.res.bootcamp.BootcampRes;
+import cn.fangcai.blog.uitls.AnkiScheduler;
+import cn.fangcai.starter.auth.ano.FcCheckAuth;
+import cn.fangcai.starter.auth.ano.FcNotCheckLogin;
+import org.junit.jupiter.api.Test;
+import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.springframework.web.bind.annotation.RequestMapping;
+
+import java.lang.reflect.Method;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class BootcampLogicTest {
+
+    private static final LocalDate TODAY = LocalDate.of(2026, 6, 15);
+
+    @Test
+    void ankiIntervalsGrowWithRating() {
+        AnkiScheduler.State s = AnkiScheduler.State.NEW;
+        for (int i = 0; i < 6; i++) {
+            int hard = AnkiScheduler.next(s, AnkiScheduler.HARD).intervalDays();
+            int good = AnkiScheduler.next(s, AnkiScheduler.GOOD).intervalDays();
+            int easy = AnkiScheduler.next(s, AnkiScheduler.EASY).intervalDays();
+            assertThat(AnkiScheduler.next(s, AnkiScheduler.AGAIN).intervalDays()).isZero();
+            assertThat(hard).isPositive().isLessThan(good);
+            assertThat(good).isLessThan(easy);
+            s = AnkiScheduler.next(s, AnkiScheduler.GOOD);
+        }
+    }
+
+    @Test
+    void forgettingResetsRepetitionsAndKeepsEaseFloor() {
+        AnkiScheduler.State s = AnkiScheduler.next(new AnkiScheduler.State(5, 40, 135), AnkiScheduler.AGAIN);
+        assertThat(s).isEqualTo(new AnkiScheduler.State(0, 0, 130));
+    }
+
+    @Test
+    void punchStreaks() {
+        BootcampRes.PunchStats stats = BootcampService.calcPunchStats(punches(0, 1, 4, 5, 6), TODAY);
+        assertThat(stats.totalDays()).isEqualTo(5);
+        assertThat(stats.currentStreak()).isEqualTo(2);
+        assertThat(stats.longestStreak()).isEqualTo(3);
+        assertThat(stats.punchedToday()).isTrue();
+
+        assertThat(BootcampService.calcPunchStats(punches(1, 2), TODAY).currentStreak()).isEqualTo(2);
+        assertThat(BootcampService.calcPunchStats(punches(2, 3), TODAY).currentStreak()).isZero();
+        assertThat(BootcampService.calcPunchStats(List.of(), TODAY).currentStreak()).isZero();
+    }
+
+    @Test
+    void ankiStatsCountOnlyAvailableCards() {
+        List<AnkiCard> cards = List.of(card(1), card(2), card(3));
+        Map<Integer, AnkiProgress> progress = Map.of(
+                2, progress(TODAY.minusDays(1), 3, TODAY.minusDays(4)),
+                3, progress(TODAY.plusDays(30), 30, TODAY),
+                9, progress(TODAY, 1, TODAY));
+        assertThat(BootcampService.calcAnkiStats(cards, progress, TODAY))
+                .isEqualTo(new BootcampRes.AnkiStats(3, 1, 1, 1, 1, 1));
+    }
+
+    @Test
+    void adminEndpointsRequireSeededAuthCodes() throws Exception {
+        for (String script : List.of("../upgrade/init-data.sql", "../upgrade/upgrade-bootcamp.sql")) {
+            String sql = Files.readString(Path.of(script));
+            for (Class<?> c : List.of(BootcampAdminController.class, LearnCardAdminController.class)) {
+                for (Method m : endpoints(c)) {
+                    FcCheckAuth auth = m.getAnnotation(FcCheckAuth.class);
+                    assertThat(auth).as(m.getName()).isNotNull();
+                    for (String code : auth.values()) {
+                        assertThat(sql).contains("'" + code + "'");
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void studyEndpointsRequireLogin() {
+        for (Class<?> c : List.of(BootcampStudyController.class, BootcampAdminController.class, LearnCardAdminController.class)) {
+            assertThat(c.isAnnotationPresent(FcNotCheckLogin.class)).isFalse();
+            assertThat(endpoints(c)).isNotEmpty().noneMatch(m -> m.isAnnotationPresent(FcNotCheckLogin.class));
+        }
+    }
+
+    private static List<Method> endpoints(Class<?> c) {
+        return Arrays.stream(c.getDeclaredMethods())
+                .filter(m -> AnnotatedElementUtils.hasAnnotation(m, RequestMapping.class)).toList();
+    }
+
+    private static List<PunchRecord> punches(int... daysAgo) {
+        return Arrays.stream(daysAgo).mapToObj(d -> {
+            PunchRecord r = new PunchRecord();
+            r.setPunchDate(TODAY.minusDays(d));
+            return r;
+        }).toList();
+    }
+
+    private static AnkiCard card(int id) {
+        AnkiCard c = new AnkiCard();
+        c.setId(id);
+        return c;
+    }
+
+    private static AnkiProgress progress(LocalDate due, int interval, LocalDate last) {
+        AnkiProgress p = new AnkiProgress();
+        p.setDueDate(due);
+        p.setIntervalDays(interval);
+        p.setLastReviewTime(last.atTime(10, 0));
+        return p;
+    }
+}

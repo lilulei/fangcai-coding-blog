@@ -1,0 +1,103 @@
+.bc-page {
+    --el-color-primary: #f07c16;
+    --el-color-primary-light-3: #f5a35c;
+    --el-color-primary-light-5: #f8be8b;
+    --el-color-primary-light-7: #fbd8b9;
+    --el-color-primary-light-8: #fce5d0;
+    --el-color-primary-light-9: #fef2e8;
+    --el-color-primary-dark-2: #c06312;
+    padding: 12px 0 32px;
+    min-height: calc(100vh - 160px);
+    color: #1f2d3d;
+}
+
+.bc-panel {
+    background: #fff;
+    border: 1px solid #e8eaee;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 16px;
+    min-width: 0;
+}
+
+.bc-panel h2, .bc-panel h3 {
+    margin: 0;
+    font-size: 17px;
+}
+
+.bc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.bc-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.bc-actions .el-button + .el-button {
+    margin-left: 0;
+}
+
+.bc-muted {
+    color: #8492a6;
+    font-size: 13px;
+}
+
+.bc-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.bc-link:hover {
+    color: #f07c16;
+}
+
+.bc-back {
+    display: inline-block;
+    margin-bottom: 12px;
+    color: #606266;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.bc-back:hover {
+    color: #f07c16;
+}
+
+.bc-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px 8px;
+    text-align: center;
+}
+
+.bc-stats strong {
+    display: block;
+    font-size: 22px;
+    line-height: 1.4;
+}
+
+.bc-stats span {
+    color: #8492a6;
+    font-size: 12px;
+}
+
+@media (max-width: 1220px) {
+    .bc-page {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+}
+
+@media (max-width: 768px) {
+    .bc-panel {
+        padding: 14px;
+    }
+}

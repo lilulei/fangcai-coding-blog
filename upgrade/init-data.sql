@@ -139,3 +139,37 @@ VALUES (1, 1, '推荐', 1, '2024-10-18 16:46:56', '2024-10-20 23:41:49', 0),
        (3, 1, '工具网站', 4, '2024-10-18 16:47:18', '2024-10-20 23:43:41', 0),
        (4, 1, '前端', 3, '2024-10-20 23:20:05', '2024-10-20 23:20:05', 0),
        (5, 1, '友链交换', 999, '2024-10-20 23:42:31', '2024-10-20 23:42:31', 0);
+
+-- -------------------------------------------------------------
+-- 训练营模块权限（可重复执行），授予超级管理员
+-- -------------------------------------------------------------
+INSERT INTO menu (name, menu_type, order_num, route_key, menu_key, auth_code_list, is_enabled, operator, is_uk_deleted)
+SELECT t.name, t.menu_type, t.order_num, t.route_key, t.menu_key, JSON_ARRAY(t.menu_key), 1, 1, 0
+FROM (
+    SELECT '训练营管理' AS name, 2 AS menu_type, 41 AS order_num, '/admin/bootcamp' AS route_key, 'bootcamp:page' AS menu_key
+    UNION ALL
+    SELECT '新增训练营' AS name, 3 AS menu_type, 42 AS order_num, '/admin/bootcamp' AS route_key, 'bootcamp:add' AS menu_key
+    UNION ALL
+    SELECT '编辑训练营' AS name, 3 AS menu_type, 43 AS order_num, '/admin/bootcamp' AS route_key, 'bootcamp:edit' AS menu_key
+    UNION ALL
+    SELECT '删除训练营' AS name, 3 AS menu_type, 44 AS order_num, '/admin/bootcamp/{id}' AS route_key, 'bootcamp:del' AS menu_key
+    UNION ALL
+    SELECT '发布训练营' AS name, 3 AS menu_type, 45 AS order_num, '/admin/bootcamp/status/{id}/{status}' AS route_key, 'bootcamp:status' AS menu_key
+    UNION ALL
+    SELECT '知识卡片管理' AS name, 2 AS menu_type, 46 AS order_num, '/admin/learn-card' AS route_key, 'learnCard:page' AS menu_key
+    UNION ALL
+    SELECT '新增知识卡片' AS name, 3 AS menu_type, 47 AS order_num, '/admin/learn-card' AS route_key, 'learnCard:add' AS menu_key
+    UNION ALL
+    SELECT '编辑知识卡片' AS name, 3 AS menu_type, 48 AS order_num, '/admin/learn-card' AS route_key, 'learnCard:edit' AS menu_key
+    UNION ALL
+    SELECT '删除知识卡片' AS name, 3 AS menu_type, 49 AS order_num, '/admin/learn-card/{id}' AS route_key, 'learnCard:del' AS menu_key
+    UNION ALL
+    SELECT '发布知识卡片' AS name, 3 AS menu_type, 50 AS order_num, '/admin/learn-card/status/{id}/{status}' AS route_key, 'learnCard:status' AS menu_key
+) t
+WHERE NOT EXISTS (SELECT 1 FROM menu m WHERE m.menu_key = t.menu_key COLLATE utf8mb4_bin AND m.is_uk_deleted = 0);
+
+INSERT INTO role_menu (role_id, menu_id, operator)
+SELECT 1, m.id, 1 FROM menu m
+WHERE m.is_uk_deleted = 0
+  AND (m.menu_key LIKE 'bootcamp:%' OR m.menu_key LIKE 'learnCard:%')
+  AND NOT EXISTS (SELECT 1 FROM role_menu rm WHERE rm.role_id = 1 AND rm.menu_id = m.id AND rm.is_deleted = 0);

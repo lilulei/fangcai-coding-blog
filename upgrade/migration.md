@@ -1,4 +1,11 @@
 # 升级记录
+
+## 训练营模块
+
+1. 新增训练营、知识卡片、学习记录、Anki 复习与打卡，共 7 张表：`bootcamp`、`bootcamp_user`、`learn_card`、`learn_record`、`anki_card`、`anki_progress`、`punch_record`。
+2. 新增后台权限码 `bootcamp:*`、`learnCard:*`（page / add / edit / del / status），授予超级管理员。
+3. 已有数据库执行 `upgrade/upgrade-bootcamp.sql`（可重复执行）。
+
 ## 1.2.20250405
 1. 实现VIP机制：个人信息vip挂件、文章vip阅读限制、vip兑换功能、以及对应的后台管理；
 

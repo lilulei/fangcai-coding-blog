@@ -32,14 +32,24 @@ public class AuthInterceptor implements HandlerInterceptor {
         if (!(handler instanceof HandlerMethod handlerMethod)) {
             return true;
         }
+        // 不沿用线程上可能残留的上一个请求的身份
+        FcClientContext.clearContext();
+        FcAuthContext.clearContext();
         try {
             FcClientContext.initContext();
             FcAuthContext.initContext();
         } catch (FcBusinessException exception) {
             log.debug("auth context init failed,{}", exception.toString());
         }
-        this.assertIsLogin(handlerMethod);
-        this.assertAuthCode(handlerMethod);
+        try {
+            this.assertIsLogin(handlerMethod);
+            this.assertAuthCode(handlerMethod);
+        } catch (RuntimeException exception) {
+            // preHandle 抛异常时 Spring 不会回调 afterCompletion，需要在这里清理
+            FcClientContext.clearContext();
+            FcAuthContext.clearContext();
+            throw exception;
+        }
         return true;
     }
 
