@@ -2,7 +2,7 @@
   <div class="md-insert" data-test="md-insert">
     <el-button size="small" data-test="insert-video" @click="pickVideo">插入视频</el-button>
     <el-button size="small" data-test="insert-mindmap" @click="insertMind">插入脑图</el-button>
-    <span class="hint">视频写成图片链接，脑图用 mindmap 代码块。阅读页会显示播放器和树。</span>
+    <span class="hint">视频写成图片链接，脑图用 mindmap 代码块。阅读页会显示播放器和脑图。</span>
     <input ref="file" type="file" accept="video/mp4,video/webm,.mp4,.webm" hidden @change="onFile"/>
   </div>
 </template>

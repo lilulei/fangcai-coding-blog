@@ -32,19 +32,19 @@ export function parseMindOutline(source) {
     return root
 }
 
-const renderNode = (node) => {
+const renderBranch = (node, root) => {
     const kids = node.children.length
-        ? `<ul>${node.children.map(renderNode).join('')}</ul>`
+        ? `<div class="md-mind-kids">${node.children.map(child =>
+            `<div class="md-mind-kid">${renderBranch(child, false)}</div>`).join('')}</div>`
         : ''
-    return `<li><span>${escapeHtml(node.text)}</span>${kids}</li>`
+    const tone = root ? ' md-mind-label-root' : ''
+    return `<div class="md-mind-branch"><span class="md-mind-label${tone}">${escapeHtml(node.text)}</span>${kids}</div>`
 }
 
 export function renderMindmap(source) {
     const root = parseMindOutline(source)
     if (!root) return '<p class="md-mindmap-empty">脑图内容为空</p>'
-    return `<div class="md-mindmap" data-test="md-mindmap"><p class="md-mindmap-root">${escapeHtml(root.text)}</p>${
-        root.children.length ? `<ul>${root.children.map(renderNode).join('')}</ul>` : ''
-    }</div>`
+    return `<div class="md-mindmap" data-test="md-mindmap" role="img" aria-label="${escapeHtml(root.text)}">${renderBranch(root, true)}</div>`
 }
 
 const mindSource = (info, content) => {
@@ -56,7 +56,7 @@ const mindSource = (info, content) => {
     return null
 }
 
-/** 阅读页把 mp4 等视频链接显示成播放器，把脑图代码块显示成树。 */
+/** 阅读页把 mp4 等视频链接显示成播放器，把脑图代码块显示成带连线的节点图。 */
 export default function MdMediaPlugin(md) {
     const image = md.renderer.rules.image || ((tokens, idx, options, env, self) => self.renderToken(tokens, idx, options))
     md.renderer.rules.image = (tokens, idx, options, env, self) => {
