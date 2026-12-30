@@ -1,6 +1,8 @@
 package cn.fangcai.blog.controller.admin;
 
 import cn.fangcai.blog.consts.StatusEnum;
+import cn.fangcai.blog.core.model.req.paper.PracticeReq;
+import cn.fangcai.blog.core.service.impl.PracticeAdminService;
 import cn.fangcai.blog.core.model.req.paper.QuestionPageReq;
 import cn.fangcai.blog.core.model.req.paper.QuestionUptReq;
 import cn.fangcai.blog.core.model.res.paper.PaperCateRes;
@@ -34,6 +36,32 @@ public class PaperController {
 
     @Autowired
     private IPaperService paperService;
+
+    @Autowired
+    private PracticeAdminService practiceAdminService;
+
+    @Operation(summary = "获取题目完整内容（含选择题答案）")
+    @GetMapping("/question/{id}")
+    @FcCheckAuth(values = {"question:edit"})
+    public FcResult<QuestionRes> getQuestionForEdit(@PathVariable Integer id) {
+        return FcResult.SUCCESS(practiceAdminService.getQuestion(id));
+    }
+
+    @Operation(summary = "保存题型、选项和正确答案")
+    @PutMapping("/question/choice")
+    @FcCheckAuth(values = {"question:edit"})
+    public FcResult<Boolean> saveChoice(@RequestBody @Validated PracticeReq.ChoiceSave req) {
+        practiceAdminService.saveChoice(req);
+        return FcResult.SUCCESS(true);
+    }
+
+    @Operation(summary = "设置科目的考试日期")
+    @PutMapping("/cate/{id}/exam-date")
+    @FcCheckAuth(values = {"question:edit"})
+    public FcResult<Boolean> saveExamDate(@PathVariable Integer id, @RequestBody PracticeReq.ExamDate req) {
+        practiceAdminService.saveExamDate(id, req.getExamDate());
+        return FcResult.SUCCESS(true);
+    }
 
 
     @Operation(summary = "获取所有的题库-允许cateId为空")

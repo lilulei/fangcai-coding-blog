@@ -49,6 +49,7 @@
         </el-select>
         <div class="button-group">
 
+          <el-button v-if="userCtx.hasAuthCode('question:edit')" icon="Calendar" @click="examVisible = true">考试日期</el-button>
           <el-button type="primary" icon="Plus" @click="editQuestion({})">新增题目</el-button>
         </div>
       </div>
@@ -67,6 +68,9 @@
           </template>
         </el-table-column>
         <el-table-column align="center" prop="nameAlias" label="题目别名" width="150"/>
+        <el-table-column align="center" label="题型" width="100">
+          <template #default="scope">{{ TYPE_NAMES[scope.row.questionType] || TYPE_NAMES[0] }}</template>
+        </el-table-column>
         <el-table-column align="center" prop="id" label="主键" width="80"/>
         <el-table-column align="center" prop="readCt" label="阅读数" width="80"/>
         <el-table-column align="center" prop="createTime" label="创建时间"/>
@@ -75,7 +79,10 @@
           <template #default="scope">
             <el-button link type="primary" @click="editQuestion(scope.row)">编辑题目</el-button>
             <el-button link type="primary" @click="editQuestionCallSon(scope.row.id, 'intro')">编辑问题</el-button>
-            <el-button link type="success" @click="editQuestionCallSon(scope.row.id, 'answer')">编辑答案</el-button>
+            <el-button v-if="userCtx.hasAuthCode('question:edit')" link type="warning"
+                       @click="choiceEditorRef.open(scope.row.id)">题型选项</el-button>
+            <el-button v-if="!isChoice(scope.row.questionType)" link type="success"
+                       @click="editQuestionCallSon(scope.row.id, 'answer')">编辑答案</el-button>
             <el-button link type="success" @click="editQuestionCallSon(scope.row.id, 'analysis')">编辑解析</el-button>
             <el-button link type="danger" @click="delQuestion(scope.row.id)">删除</el-button>
           </template>
@@ -126,6 +133,17 @@
 
   <!-- md内容编辑弹窗 -->
   <question-edit ref="editQuestionSonRef"/>
+  <ChoiceEditor ref="choiceEditorRef" @saved="refresh"/>
+
+  <el-dialog v-model="examVisible" title="设置考试日期" width="min(480px, 94vw)">
+    <el-empty v-if="!cateList.length" description="暂无题库分类"/>
+    <el-form v-else label-width="150px">
+      <el-form-item v-for="c in cateList" :key="c.id" :label="c.name">
+        <el-date-picker :model-value="c.examDate" type="date" value-format="YYYY-MM-DD" placeholder="未设置"
+                        @update:model-value="d => saveExamDate(c, d)"/>
+      </el-form-item>
+    </el-form>
+  </el-dialog>
 
 </template>
 
@@ -138,6 +156,22 @@ import paperAdminApi from "@/api/paperAdminApi.js";
 import paperApi from "@/api/paperApi.js";
 import 'md-editor-v3/lib/style.css';
 import QuestionEdit from "@/components/vue/QuestionEdit.vue";
+import ChoiceEditor from "@/views/practice/ChoiceEditor.vue";
+import {isChoice, TYPE_NAMES} from "@/views/practice/usePractice.js";
+import {practiceAdminApi} from "@/api/practiceApi.js";
+import {userContextStore} from "@/stores/UserContextStore.js";
+
+const userCtx = userContextStore();
+const choiceEditorRef = ref(null);
+const examVisible = ref(false);
+
+const saveExamDate = async (cate, date) => {
+  await practiceAdminApi.saveExamDate(cate.id, date || null);
+  cate.examDate = date || null;
+  ElMessage.success('考试日期已保存');
+}
+
+const refresh = () => searchDto.value.paperId ? getPaperDetail() : loadQuestions(currentPage.value);
 
 const mdDto = ref({
   theme: 'light',
@@ -155,10 +189,7 @@ const searchDto = ref({
   uptQuestionName: ''
 });
 
-const cateList = ref([{
-  id: null,
-  name: ''
-}]);
+const cateList = ref([]);
 const paperList = ref([]);
 
 const listAllCate = async () => {
@@ -172,6 +203,10 @@ const listPaperByCateId = async () => {
 }
 
 const getPaperDetail = async () => {
+  if (!searchDto.value.paperId) {
+    await loadQuestions();
+    return;
+  }
   const res = await paperAdminApi.getPaperDetail(searchDto.value.paperId);
   if (res) {
     questionList.value = res.questionList;

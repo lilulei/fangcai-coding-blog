@@ -1,5 +1,7 @@
 package cn.fangcai.blog.core.model.entity;
 
+import java.time.LocalDate;
+
 import cn.fangcai.blog.core.model.entity.base.BaseEntityWithDel;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
@@ -36,4 +38,8 @@ public class PaperCate extends BaseEntityWithDel {
     private Integer orderNum;
 
 
+
+    @Schema(description = "考试日期")
+    @TableField("exam_date")
+    private LocalDate examDate;
 }

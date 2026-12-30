@@ -1,5 +1,11 @@
 # 升级记录
 
+## 刷题模块
+
+1. `question` 新增 `question_type`、`choice_options`、`choice_answer`，已有题目默认为问答题；`paper_cate` 新增 `exam_date`。
+2. 新增 `practice_record`、`practice_answer`、`error_question` 三张表。后台沿用已有的 `question:*` 权限。
+3. 已有数据库执行 `upgrade/upgrade-practice.sql`（可重复执行）。
+
 ## 训练营模块
 
 1. 新增训练营、知识卡片、学习记录、Anki 复习与打卡，共 7 张表：`bootcamp`、`bootcamp_user`、`learn_card`、`learn_record`、`anki_card`、`anki_progress`、`punch_record`。

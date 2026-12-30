@@ -1,5 +1,11 @@
 package cn.fangcai.blog.core.service.impl;
 
+import cn.fangcai.blog.uitls.ChoiceGrader;
+
+import java.time.temporal.ChronoUnit;
+
+import java.time.LocalDate;
+
 import cn.fangcai.blog.consts.StatusEnum;
 import cn.fangcai.blog.core.mapper.PaperCateMapper;
 import cn.fangcai.blog.core.mapper.PaperMapper;
@@ -59,9 +65,16 @@ public class PaperServiceImpl implements IPaperService {
     @Override
     public List<PaperCateRes> listAllCate() {
         List<PaperCate> paperCates = paperCateMapper.selectList(new LambdaQueryWrapper<PaperCate>()
-                .select(PaperCate::getId, PaperCate::getName, PaperCate::getOrderNum)
+                .select(PaperCate::getId, PaperCate::getName, PaperCate::getOrderNum, PaperCate::getExamDate)
                 .orderByAsc(PaperCate::getOrderNum));
-        return PaperConverter.INSTANCE.toPaperCateResList(paperCates);
+        List<PaperCateRes> result = PaperConverter.INSTANCE.toPaperCateResList(paperCates);
+        LocalDate today = BootcampSupport.today();
+        for (PaperCateRes cate : result) {
+            if (cate.getExamDate() != null) {
+                cate.setExamDaysLeft(ChronoUnit.DAYS.between(today, cate.getExamDate()));
+            }
+        }
+        return result;
     }
 
     @Override
@@ -127,7 +140,7 @@ public class PaperServiceImpl implements IPaperService {
                 .map(PaperQuestion::getQuestionId).collect(Collectors.toList());
 
         Map<Integer, Question> questionIdMap = questionMapper.selectList(new LambdaQueryWrapper<Question>()
-                        .select(Question::getId, Question::getName, Question::getReadCt)
+                        .select(Question::getId, Question::getName, Question::getReadCt, Question::getQuestionType)
                         .in(Question::getId, questionIdList))
                 .stream()
                 .collect(Collectors.toMap(Question::getId, Function.identity()));
@@ -143,6 +156,7 @@ public class PaperServiceImpl implements IPaperService {
             questionDto.setName(question.getName());
             questionDto.setNameAlias(nameAlias);
             questionDto.setReadCt(question.getReadCt());
+            questionDto.setQuestionType(question.getQuestionType());
             questionDtoList.add(questionDto);
         }
         return result;
@@ -152,9 +166,10 @@ public class PaperServiceImpl implements IPaperService {
     @Override
     public QuestionRes getQuestion(Integer questionId) {
         Question question = questionMapper.selectOne(new LambdaQueryWrapper<Question>()
-                .select(Question::getId, Question::getName, Question::getIntro, Question::getReadCt)
+                .select(Question::getId, Question::getName, Question::getIntro, Question::getReadCt,
+                        Question::getQuestionType, Question::getChoiceOptions)
                 .eq(Question::getId, questionId));
-        return PaperConverter.INSTANCE.toQuestionRes(question);
+        return PracticeAdminService.withChoice(question, false);
     }
 
     @Override
@@ -168,8 +183,13 @@ public class PaperServiceImpl implements IPaperService {
     @Override
     public QuestionRes getQuestionAnalysis(Integer questionId) {
         Question question = questionMapper.selectOne(new LambdaQueryWrapper<Question>()
-                .select(Question::getId, Question::getName, Question::getAnalysis, Question::getReadCt)
+                .select(Question::getId, Question::getName, Question::getAnalysis, Question::getReadCt,
+                        Question::getQuestionType)
                 .eq(Question::getId, questionId));
+        if (question != null && ChoiceGrader.isChoice(question.getQuestionType())) {
+            // 选择题的解析在作答后由刷题接口返回
+            question.setAnalysis(null);
+        }
         return PaperConverter.INSTANCE.toQuestionRes(question);
     }
 
@@ -194,7 +214,8 @@ public class PaperServiceImpl implements IPaperService {
                 new LambdaQueryWrapper<Question>()
                         .like(StrUtil.isNotBlank(pageReq.getName()), Question::getName, pageReq.getName())
                         .orderByDesc(Question::getId));
-        List<QuestionRes> questionResList = PaperConverter.INSTANCE.toQuestionResList(selectPage.getRecords());
+        List<QuestionRes> questionResList = selectPage.getRecords().stream()
+                .map(q -> PracticeAdminService.withChoice(q, true)).collect(Collectors.toList());
         return new FcPageRes<QuestionRes>(pageReq)
                 .total(selectPage.getTotal())
                 .records(questionResList);

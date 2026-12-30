@@ -1,5 +1,5 @@
 -- =============================================================
--- fangcai-blog 数据库初始化脚本（全量 DDL，27 张表）
+-- fangcai-blog 数据库初始化脚本（全量 DDL，30 张表）
 -- 适用：MySQL 5.7 / 8.0，库名需与 fangcai.db.name 一致
 -- 用法：mysql -uroot -p fangcai_blog < upgrade/init-latest.sql
 --      再执行 upgrade/init-data.sql 初始化菜单/权限/角色数据
@@ -292,6 +292,7 @@ CREATE TABLE `paper_cate` (
                               `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT '主键',
                               `name` varchar(32) NOT NULL COMMENT '分类名称',
                               `order_num` int(11) unsigned NOT NULL DEFAULT '999' COMMENT '顺序号,升序排序',
+                              `exam_date` date DEFAULT NULL COMMENT '考试日期，用于倒计时',
                               `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
                               `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
                               `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '删除状态，0未删除，1删除',
@@ -322,6 +323,9 @@ CREATE TABLE `question` (
                             `intro` longtext COMMENT '题目介绍',
                             `answer` longtext COMMENT '答案',
                             `analysis` longtext COMMENT '解析',
+                            `question_type` tinyint(4) NOT NULL DEFAULT '0' COMMENT '题型：0-问答 1-单选 2-多选',
+                            `choice_options` text COMMENT '选择题选项，JSON 字符串数组，依次对应 A、B、C…',
+                            `choice_answer` varchar(32) DEFAULT NULL COMMENT '选择题正确答案，如 A 或 A,C',
                             `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
                             `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
                             `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '删除状态，0未删除，1删除',
@@ -472,3 +476,66 @@ CREATE TABLE IF NOT EXISTS `punch_record` (
 
 
 SET FOREIGN_KEY_CHECKS = 1;
+
+-- -------------------------------------------------------------
+-- 刷题模块
+-- -------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `practice_record` (
+    `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `user_id` int(11) unsigned NOT NULL COMMENT '用户ID',
+    `mode` tinyint(4) NOT NULL COMMENT '练习方式：1-试卷练习 2-每日一练 3-错题重练',
+    `paper_id` int(11) unsigned DEFAULT NULL COMMENT '试卷ID（试卷练习）',
+    `paper_cate_id` int(11) unsigned DEFAULT NULL COMMENT '科目ID，为空表示不限科目',
+    `title` varchar(160) NOT NULL COMMENT '练习标题快照',
+    `question_ids` text NOT NULL COMMENT '本轮题目ID，逗号分隔',
+    `active_key` varchar(64) DEFAULT NULL COMMENT '防重复键：进行中的试卷练习、每日一练',
+    `total_count` int(11) NOT NULL DEFAULT '0' COMMENT '题目总数',
+    `answered_count` int(11) NOT NULL DEFAULT '0' COMMENT '已作答数',
+    `correct_count` int(11) NOT NULL DEFAULT '0' COMMENT '答对数',
+    `wrong_count` int(11) NOT NULL DEFAULT '0' COMMENT '答错数',
+    `status` tinyint(4) NOT NULL DEFAULT '0' COMMENT '状态：0-进行中，1-已完成',
+    `start_time` datetime NOT NULL COMMENT '开始时间',
+    `last_active_time` datetime NOT NULL COMMENT '最近作答时间',
+    `finish_time` datetime DEFAULT NULL COMMENT '完成时间',
+    `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_user_active` (`user_id`, `active_key`),
+    KEY `idx_user_active_time` (`user_id`, `last_active_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='刷题记录';
+
+CREATE TABLE IF NOT EXISTS `practice_answer` (
+    `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `record_id` int(11) unsigned NOT NULL COMMENT '刷题记录ID',
+    `user_id` int(11) unsigned NOT NULL COMMENT '用户ID',
+    `question_id` int(11) unsigned NOT NULL COMMENT '题目ID',
+    `question_type` tinyint(4) NOT NULL COMMENT '作答时的题型',
+    `question_name` varchar(128) NOT NULL COMMENT '作答时的题目名称',
+    `options_snapshot` text COMMENT '作答时的选项',
+    `user_answer` text NOT NULL COMMENT '用户答案',
+    `correct_answer` varchar(32) DEFAULT NULL COMMENT '判分时的选择题正确答案快照',
+    `result` tinyint(4) NOT NULL COMMENT '判分结果：0-错误 1-正确 2-不判分（问答题）',
+    `answer_time` datetime NOT NULL COMMENT '作答时间',
+    `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_record_question` (`record_id`, `question_id`),
+    KEY `idx_user_question` (`user_id`, `question_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='作答记录';
+
+CREATE TABLE IF NOT EXISTS `error_question` (
+    `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `user_id` int(11) unsigned NOT NULL COMMENT '用户ID',
+    `question_id` int(11) unsigned NOT NULL COMMENT '题目ID',
+    `paper_id` int(11) unsigned DEFAULT NULL COMMENT '来源试卷ID',
+    `paper_cate_id` int(11) unsigned DEFAULT NULL COMMENT '科目ID',
+    `wrong_count` int(11) NOT NULL DEFAULT '1' COMMENT '累计答错次数',
+    `last_answer` varchar(32) NOT NULL DEFAULT '' COMMENT '最近一次错误答案',
+    `last_wrong_time` datetime NOT NULL COMMENT '最近答错时间',
+    `mastered` tinyint(1) NOT NULL DEFAULT '0' COMMENT '是否已掌握：0-否，1-是',
+    `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_user_question` (`user_id`, `question_id`),
+    KEY `idx_user_mastered` (`user_id`, `mastered`, `last_wrong_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='错题记录';

@@ -48,4 +48,16 @@ public class Question extends BaseEntityWithDel {
     private Integer readCt;
 
 
+
+    @Schema(description = "题型：0-问答 1-单选 2-多选")
+    @TableField("question_type")
+    private Integer questionType;
+
+    @Schema(description = "选择题选项，JSON 字符串数组")
+    @TableField("choice_options")
+    private String choiceOptions;
+
+    @Schema(description = "选择题正确答案")
+    @TableField("choice_answer")
+    private String choiceAnswer;
 }
