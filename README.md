@@ -88,7 +88,7 @@ fangcai-coding-blog
 │     └─ views/                     前台：Home、Article、Course、CourseList、PaperList、PaperDetail、FcWebsite、EditArticle、bootcamp/*、practice/*、community/*、studio/*
 │                                  后台：admin/AdminArticle、AdminCourse、AdminWebsite、AdminLogs、AdminPaperQuestion、AdminUser、AdminBootcamp、AdminLearnCard、AdminComment、AdminKnowledgeCategory、AdminMedia、AdminSiteConfig、AdminThesis、AdminAi*
 ├─ upgrade/                         SQL
-│  ├─ init.sql                      空库初始化：表结构和启动所需基础数据
+│  ├─ init.sql                      初始化：表结构和启动所需基础数据，可重复执行
 │  └─ seed.sql                      本地测试数据，可重复执行
 ├─ docs/                            功能清单、修改记录、新增模块约定
 ├─ AGENTS.md                        改功能时要同步更新文档
@@ -121,7 +121,7 @@ fangcai-coding-blog
 
 3. **角色 ID 约定**：`role.id = 1` 是「超级管理员」，`role.id = 2` 是「默认角色」（`blog-app-config.default-role-id: 2`，注册用户自动绑定）。
 
-4. **新库只导入 `upgrade/init.sql`**。它包含当前全部表结构和启动所需的菜单、角色、友链分类。
+4. **导入 `upgrade/init.sql`**。它包含当前全部表结构和启动所需的菜单、角色、友链分类。脚本可重复执行：已有表和基础数据跳过，缺少的表和列补上，不改已有业务数据。
 
 5. **项目不含文件上传/OSS 服务**：文章头图、二维码等均为外部 URL 直链，`ImageUtil` 只是本地图片压缩加水印的工具类（带 `main` 方法，非接口）。
 
@@ -163,7 +163,7 @@ mysql -uroot -p --default-character-set=utf8mb4 fangcai_blog < upgrade/init.sql
 mysql -uroot -p --default-character-set=utf8mb4 fangcai_blog < upgrade/seed.sql   # 可选，本地测试数据
 ```
 
-`init.sql` 只用于空库。`seed.sql` 可重复执行。测试数据里的学习、复习、打卡、刷题、积分和站内信样例属于本地测试用户 `tester`，需开启本地微信登录测试后查看。另一位测试用户是 `peer`。
+`init.sql` 和 `seed.sql` 都可重复执行。测试数据里的学习、复习、打卡、刷题、积分和站内信样例属于本地测试用户 `tester`，需开启本地微信登录测试后查看。另一位测试用户是 `peer`。
 
 ### 3. 启动后端
 
@@ -280,7 +280,7 @@ cd fangcai-blog-ui && npm run build   # 产物 dist/
 | --- | --- |
 | 启动报 `Could not resolve placeholder 'fangcai.db.url'` | 没传数据库 JVM 参数，按第六节补齐 4 个 `-Dfangcai.db.*` |
 | 启动报 `微信Token不能为空` | 缺少 `-Dwx.token=xxx`（`BlogAppProperties` 强校验） |
-| `Unknown column 'limit_type'` / `avatar_str` / `vip_end_time` | 用的是旧库，按当前 `upgrade/init.sql` 重建空库 |
+| `Unknown column 'limit_type'` / `avatar_str` / `vip_end_time` | 用的是旧库，再执行一次当前 `upgrade/init.sql`，缺少的列会补上 |
 | 前端接口全部 502 | 确认后端已在 `127.0.0.1:7000` 启动，或用 `FC_API_TARGET` 指定后端地址 |
 | 登录成功但刷新后掉登录态 | Cookie 域/secure 配置与访问域名不匹配，或前端与后端不同源导致 Cookie 被丢弃 |
 | 后台菜单进不去 / 403 | 当前账号没有对应 `authCode`，检查 `user_role`、`role_menu` 是否给到超管角色 |

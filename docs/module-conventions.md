@@ -22,7 +22,7 @@
 ## SQL
 
 - 仓库只保留 `upgrade/init.sql` 和 `upgrade/seed.sql`。
-- 改表结构时同时改实体和 `upgrade/init.sql`。`init.sql` 只用于空库。
+- 改表结构时同时改实体和 `upgrade/init.sql`。`init.sql` 可重复执行：已有结构跳过，缺少的表和列补上。
 - 测试数据只改 `upgrade/seed.sql`，自编内容，可重复执行，重复执行不能增加行。
 - 不再新增升级脚本或第三份种子脚本。
 
