@@ -40,7 +40,11 @@ public final class BootcampRes {
                              boolean learned, LocalDateTime learnedTime, Option prev, Option next, String category, LocalDate planDate,
                              Integer estMinutes, int readPercent, Integer firstAccuracy, String firstScore,
                              int studySeconds, int practiceCount, List<Card> siblings, String ankiStatus,
-                             Integer ankiCardId, boolean ankiDue, String ankiState, int ankiDueCount, int ankiNewCount) {
+                             Integer ankiCardId, boolean ankiDue, String ankiState, int ankiDueCount, int ankiNewCount,
+                             List<TutorialArticle> articles, Integer articleReadCt) {
+    }
+
+    public record TutorialArticle(Integer id, String title, Integer limitType) {
     }
 
     public record PunchFeedItem(Integer id, Integer userId, String nickName, String avatarStr, LocalDate punchDate,
@@ -56,7 +60,7 @@ public final class BootcampRes {
                             List<PunchRank> ranking, LearnStats mine) {
     }
 
-    public record Tutorial(Integer bootcampId, String bootcampTitle, String courseTitle, List<Option> articles) {
+    public record Tutorial(Integer bootcampId, String bootcampTitle, String courseTitle, List<TutorialArticle> articles) {
     }
 
     public record LearnStats(int total, int learned, int unlearned, int learnedToday, int percent, int studySeconds) {

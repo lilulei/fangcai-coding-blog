@@ -53,7 +53,7 @@ public final class PracticeRes {
      * @param status preparing / pending / doing / done
      */
     public record DailyHistory(LocalDate date, String title, String status, Integer firstAccuracy,
-                               LocalDateTime finishTime, Integer recordId) {
+                               LocalDateTime finishTime, Integer recordId, Integer totalCount) {
     }
 
     public record DailyOverview(LocalDate date, String weekday, String status, Integer cateId,

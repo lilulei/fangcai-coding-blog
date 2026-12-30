@@ -178,6 +178,32 @@ class BootcampSupport {
         return new ArrayList<>(result.values());
     }
 
+    List<BootcampRes.TutorialArticle> courseArticleItems(Integer courseId, boolean publishedOnly) {
+        if (courseId == null) {
+            return List.of();
+        }
+        List<CourseDetail> details = courseDetailMapper.selectList(Wrappers.<CourseDetail>lambdaQuery()
+                .eq(CourseDetail::getCourseId, courseId)
+                .orderByAsc(CourseDetail::getOrderNum, CourseDetail::getId));
+        if (details.isEmpty()) {
+            return List.of();
+        }
+        Map<Integer, Article> articles = articleMapper.selectList(Wrappers.<Article>lambdaQuery()
+                        .in(Article::getId, details.stream().map(CourseDetail::getArticleId).toList())
+                        .eq(publishedOnly, Article::getStatus, PUBLISHED))
+                .stream().collect(Collectors.toMap(Article::getId, Function.identity()));
+        Map<Integer, BootcampRes.TutorialArticle> result = new LinkedHashMap<>();
+        for (CourseDetail d : details) {
+            Article a = articles.get(d.getArticleId());
+            if (a != null) {
+                String title = StrUtil.isNotBlank(d.getArticleAlias()) ? d.getArticleAlias() : a.getTitle();
+                Integer limitType = a.getLimitType() == null ? 0 : a.getLimitType().intValue();
+                result.putIfAbsent(a.getId(), new BootcampRes.TutorialArticle(a.getId(), title, limitType));
+            }
+        }
+        return new ArrayList<>(result.values());
+    }
+
     List<BootcampRes.Option> publicArticles(Bootcamp bootcamp) {
         Course course = publishedCourse(bootcamp);
         return course == null ? List.of() : courseArticles(course.getId(), true);

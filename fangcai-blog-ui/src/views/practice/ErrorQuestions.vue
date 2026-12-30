@@ -14,12 +14,12 @@
     <template v-else-if="data">
       <div class="panel">
         <div class="head">
-          <div>
+          <div class="title-line">
             <h2>错题记录</h2>
-            <p>累计正确达到 3 次后，会被自动移除</p>
+            <span>累计正确 3 次后，会自己移除</span>
           </div>
           <div class="actions">
-            <el-button @click="clearAll">一键清空</el-button>
+            <el-button class="clear" @click="clearAll">一键清空</el-button>
             <el-button type="primary" :disabled="!data.page.records.length || busy" @click="retry()">生成练习</el-button>
           </div>
         </div>
@@ -38,7 +38,7 @@
               <td>{{ e.wrongCount }}</td>
               <td>{{ e.correctCount }}</td>
               <td>{{ e.lastWrongTime }}</td>
-              <td>{{ IMPORTANCE[e.importance] || '一般' }}</td>
+              <td><span class="imp">{{ IMPORTANCE[e.importance] || '一般' }}</span></td>
               <td>
                 <el-button link type="primary" @click="toggle(e.questionId)">预览</el-button>
                 <el-button link type="danger" :disabled="busy" @click="mark(e)">移除</el-button>
@@ -50,9 +50,10 @@
         <article v-for="e in data.page.records.filter(x => opened.has(x.questionId))" :key="'p'+e.questionId">
           <QuestionCard :question="e" :answer="asAnswer(e)" hide-name readonly/>
         </article>
-        <el-pagination v-if="data.page.total > PAGE_SIZE" layout="total, prev, pager, next, sizes"
-                       :current-page="page" :page-size="PAGE_SIZE" :total="data.page.total"
-                       @current-change="reload"/>
+        <el-pagination class="pager" background layout="total, sizes, prev, pager, next"
+                       v-model:current-page="page" v-model:page-size="pageSize"
+                       :page-sizes="[10, 20, 50]" :total="data.page.total"
+                       @current-change="reload" @size-change="onSize"/>
       </div>
     </template>
   </PracticeShell>
@@ -69,7 +70,7 @@ import QuestionCard from './QuestionCard.vue'
 import {queryId, requireId, TYPE_NAMES, useAuthReload, useLoader, withCate} from './usePractice.js'
 import {confirmAction} from '@/views/community/useCommunity.js'
 
-const PAGE_SIZE = 10
+const pageSize = ref(10)
 const IMPORTANCE = {1: '一般', 2: '重要', 3: '很重要'}
 const route = useRoute()
 const router = useRouter()
@@ -85,10 +86,10 @@ const {data, loading, error, load} = useLoader(async () => {
     return {retry: detail}
   }
   cateId.value = queryId(route.query.cateId)
-  const fetchPage = () => practiceApi.errors({cateId: cateId.value, mastered: false, page: page.value, pageSize: PAGE_SIZE})
+  const fetchPage = () => practiceApi.errors({cateId: cateId.value, mastered: false, page: page.value, pageSize: pageSize.value})
   let [cates, stats, list] = await Promise.all([practiceApi.cates(), practiceApi.stats(cateId.value), fetchPage()])
   if (!list.records.length && page.value > 1) {
-    page.value = Math.max(1, Math.ceil(list.total / PAGE_SIZE))
+    page.value = Math.max(1, Math.ceil(list.total / pageSize.value))
     list = await fetchPage()
   }
   return {cates, stats, page: list}
@@ -100,6 +101,11 @@ useAuthReload(() => {
 
 const reload = (p) => {
   page.value = p
+  opened.value = new Set()
+  return load({keep: true})
+}
+const onSize = () => {
+  page.value = 1
   opened.value = new Set()
   return load({keep: true})
 }
@@ -144,8 +150,13 @@ const clearAll = async () => {
 <style scoped>
 .panel { padding: 18px; border-radius: 10px; background: #fff; }
 .head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
-.head h2 { margin: 0; }
-.head p { margin: 6px 0 0; color: #909399; font-size: 13px; }
+.title-line { display: flex; align-items: baseline; gap: 10px; }
+.title-line h2 { margin: 0; }
+.title-line span { color: #f56c6c; font-size: 13px; }
+.clear { color: #f56c6c; border-color: #fbc4c4; background: #fef0f0; }
+.imp { padding: 2px 8px; border-radius: 999px; background: #fdf6ec; color: #e6a23c; font-size: 12px; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
 th, td { padding: 10px 6px; border-bottom: 1px solid #f0f2f5; text-align: left; }
+th { color: #909399; font-weight: 500; background: #fafafa; }
+.pager { justify-content: flex-end; margin-top: 16px; }
 </style>

@@ -167,7 +167,8 @@ public class PracticeService {
                     : Math.round(rec.getCorrectCount() * 100f / rec.getAnsweredCount());
             history.add(new PracticeRes.DailyHistory(d,
                     rec == null ? "示例每日一练-" + d.toString().replace("-", "").substring(2) : rec.getTitle(),
-                    st, acc, rec == null ? null : rec.getFinishTime(), rec == null ? null : rec.getId()));
+                    st, acc, rec == null ? null : rec.getFinishTime(), rec == null ? null : rec.getId(),
+                    rec == null ? null : rec.getTotalCount()));
         }
         List<PracticeRecord> finished = recordMapper.selectList(Wrappers.<PracticeRecord>lambdaQuery()
                 .eq(PracticeRecord::getUserId, userId).eq(PracticeRecord::getMode, MODE_DAILY)

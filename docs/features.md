@@ -8,7 +8,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | 首页 | `/` | `Home.vue` | `/article/public/page` | `article` | `/admin/article` | 已上线 |
 | 文章阅读、搜索 | `/article/:id` | `Article.vue`、`BasePage.vue` | `/article/public/{id}`、`/article/public/page` | `article`、`article_detail` | `/admin/article` | 部分。搜索弹窗有关键词和语义两种；关键词只匹配标题，语义匹配标题和摘要 |
-| 教程 | `/courses`、`/course/:id/:articleId?` | `CourseList.vue`、`Course.vue` | `/article/public/course/*` | `course`、`course_detail` | `/admin/course` | 已上线 |
+| 教程 | `/courses`、`/course/:id/:articleId?` | `CourseList.vue`、`Course.vue` | `/article/public/course/*` | `course`、`course_detail` | `/admin/course` | 已上线。课程阅读页布局见训练营教程阅读页 |
 | 资源友链 | `/website` | `FcWebsite.vue` | `/website/public/*` | `website`、`website_cate` | `/admin/website` | 已上线 |
 | 登录、VIP | 登录弹窗 | `BasePage.vue` | `/login/*`、`/user/exchangeVip/{token}` | `user`、`vip_token` | `/admin/user` | 已上线 |
 | 权限、日志、微信 | — | 后台菜单 | `/menu`、`/role`、`/log/page`、`/wechat` | `menu`、`role`、`log_record`、`config_wechat` | `/admin/logs` | 已上线 |
@@ -18,8 +18,8 @@
 | 功能 | 路由 | 页面 | 接口 | 表 | 后台 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 真题列表、作答 | `/papers`、`/paperDetail/:id/:questionId?` | `PaperList.vue`、`PaperDetail.vue` | `/paper/public/*`、`/practice/answer` | `paper`、`paper_cate`、`question` | `/admin/paperQue` | 已上线 |
-| 每日一练 | `/daily-practice` | `practice/DailyPractice.vue` | `/practice/daily` | `practice_record` | — | 已上线 |
-| 错题、刷题记录 | `/error-questions`、`/paper/records`、`/paper/records/:id` | `practice/ErrorQuestions.vue`、`PracticeRecords.vue` | `/practice/errors`、`/practice/records` | `error_question`、`practice_answer` | — | 已上线 |
+| 每日一练 | `/daily-practice` | `practice/DailyPractice.vue` | `/practice/daily` | `practice_record` | — | 已上线。状态下方有说明。历史记录的首次正确率同时给出题量和百分比。已完成的记录可再次练习并查看报告 |
+| 错题、刷题记录 | `/error-questions`、`/paper/records`、`/paper/records/:id` | `practice/ErrorQuestions.vue`、`PracticeRecords.vue` | `/practice/errors`、`/practice/records` | `error_question`、`practice_answer` | — | 已上线。记录卡片的作答时间写成开始至结束，用时右侧显示知识卡片 |
 | 文章编辑 | `/editArticle` | `EditArticle.vue` | `/article/*` | `article`、`article_detail` | `/admin/article` | 已上线 |
 
 ## 训练营
@@ -27,7 +27,7 @@
 | 功能 | 路由 | 页面 | 接口 | 表 | 后台 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 训练营列表、首页 | `/bootcamps?forceList=1`、`/bootcamp/:id` | `bootcamp/BootcampList.vue`、`BootcampHome.vue` | `/bootcamp/public/*`、`/bootcamp/study/{id}/join` | `bootcamp`、`bootcamp_user`、`learn_card`、`learn_record` | `/admin/bootcamp`、`/admin/learn-card` | 已上线 |
-| 教程、知识卡片 | `/bootcamp/:id/tutorial/:articleId?`、`/learn-card/:id` | `BootcampTutorial.vue`、`LearnCardDetail.vue` | `/bootcamp/public/{id}/tutorial`、`/bootcamp/public/card/{id}` | `learn_card`、`learn_record` | `/admin/learn-card` | 已上线 |
+| 教程、知识卡片 | `/bootcamp/:id/tutorial/:articleId?`、`/learn-card/:id` | `BootcampTutorial.vue`、`LearnCardDetail.vue` | `/bootcamp/public/{id}/tutorial`、`/bootcamp/public/card/{id}` | `learn_card`、`learn_record`、`article.limit_type` | `/admin/learn-card` | 已上线。阅读页为左目录、中正文、右本文目录，左栏拉高到接近一屏。正文上方有提问数，本文目录可跳到留言。目录可收起或展开，也可在精选和全部之间切换，精选排除需 VIP 的文章。课程阅读进度旁有继续学习。卡片左栏含封面、标题、科目标签、视图切换、目录、进度、文章列表、打卡、重做题目、Anki 和四项统计 |
 | 打卡动态 | `/learn-community` | `PunchFeed.vue` | `/bootcamp/study/{id}/punch`、`punch-feed` | `punch_record` | — | 已上线 |
 | Anki 间隔复习 | `/anki-review` | `AnkiReview.vue`、`LearnCardDetail.vue` | `/bootcamp/study/{id}/anki-queue`、`anki-stats`、卡片 `/anki-review` | `anki_card`、`anki_progress`、`bootcamp.anki_new_limit`、`anki_review_limit` | `/admin/learn-card` 编辑 Anki 正面/背面 | 已上线 |
 
@@ -36,9 +36,9 @@
 | 功能 | 路由 | 页面 | 接口 | 表 | 后台 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 评论、收藏 | 内容页、`/user-profile?tab=favorites` | `community/*` | `/community/comments`、`/favorites` | `site_comment`、`user_favorite` | `/admin/comment` | 已上线 |
-| 站内信 | `/messages` | `Messages.vue` | `/community/messages` | `user_message` | — | 已上线 |
+| 站内信 | `/messages` | `Messages.vue` | `/community/messages` | `user_message` | — | 已上线。没有消息时显示居中的空状态卡片 |
 | 积分 | `/normal-points`、`/points-records` | `NormalPoints.vue`、`PointsRecords.vue` | `/community/points` | `points_record`、`user_profile` | — | 已上线 |
-| 个人中心 | `/user-profile` | `UserProfile.vue` | `/community/profile` | `user`、`user_profile` | — | 已上线 |
+| 个人中心 | `/user-profile` | `UserProfile.vue` | `/community/profile` | `user`、`user_profile` | — | 已上线。页签为个人信息、我的收藏。左侧资料卡显示用户编号，VIP 与有效期在同一行，退出登录居中。右侧是基础资料，下方是普通积分、AI 积分和权益兑换。评论、名片、简介、积分等级和思维导图放在更多区域 |
 | 思维导图 | `/mind-map`、`/mind-map/:id` | `MindMapList.vue`、`MindMapEditor.vue` | `/community/mind-maps` | `mind_map`、`knowledge_category` | `/admin/knowledge-category` | 已上线 |
 | 媒体、站点配置 | — | — | `/admin/media`、`/admin/site-config` | `media_file`、`site_config` | `/admin/media`、`/admin/site-config` | 已上线 |
 
@@ -48,5 +48,5 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | 论文写作、批阅 | `/thesis`、`/thesis/:id`、`/thesis/reviews` | `studio/ThesisList.vue`、`ThesisDetail.vue`、`ThesisReviews.vue` | `/thesis/*` | `thesis` | `/admin/thesis` | 已上线 |
 | 项目素材 | `/thesis/projects` | `ThesisProjects.vue` | `/thesis/projects` | `thesis_project` | — | 已上线 |
-| 方才 AI | `/ai-chat/:id?` | `AiChat.vue` | `/ai/*` | `ai_model`、`ai_prompt`、`ai_skill`、`ai_chat` | `/admin/ai-model`、`/admin/ai-prompt`、`/admin/ai-skill`、`/admin/ai-grading` | 已上线 |
+| 方才 AI | `/ai-chat/:id?` | `AiChat.vue` | `/ai/*` | `ai_model`、`ai_prompt`、`ai_skill`、`ai_chat` | `/admin/ai-model`、`/admin/ai-prompt`、`/admin/ai-skill`、`/admin/ai-grading` | 已上线。场景卡片展示说明和示例提问 |
 | 海报 | `/poster` | `PosterMaker.vue` | 复用文章/教程公开接口 | — | — | 已上线 |

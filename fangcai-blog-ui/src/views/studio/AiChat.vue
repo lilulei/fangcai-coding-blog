@@ -8,7 +8,7 @@
       </el-alert>
 
       <div class="layout">
-        <aside class="side">
+        <aside class="side panel-side">
           <div class="wallet">
             <div class="wallet-row">
               <span>当前可用积分</span>
@@ -55,7 +55,7 @@
               </div>
               <b>{{ s.title }}</b>
               <small>{{ s.description }}</small>
-              <em v-if="s.exampleQuery">{{ s.exampleQuery }}</em>
+              <small v-if="s.exampleQuery" class="example">{{ s.exampleQuery }}</small>
             </button>
           </div>
         </section>
@@ -296,6 +296,13 @@ const goUsage = (p) => {
   align-items: start;
 }
 
+.panel-side {
+  min-height: 0;
+  padding: 12px;
+  border-radius: 16px;
+  background: #fff;
+}
+
 .wallet {
   padding: 14px;
   border: 1px solid #dbe7f7;
@@ -395,12 +402,13 @@ const goUsage = (p) => {
 .wall h2 { margin: 0 0 8px; font-size: 18px; }
 .scene-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
 .scene-grid button {
-  display: flex; flex-direction: column; gap: 8px; min-height: 180px; padding: 16px;
+  display: flex; flex-direction: column; gap: 8px; min-height: 210px; padding: 16px;
   border: 1px solid #e8eaee; border-radius: 12px; background: #fff; text-align: left; cursor: pointer; color: inherit;
 }
 .scene-grid button.disabled { opacity: .55; cursor: not-allowed; }
 .scene-grid .tags { display: flex; gap: 6px; }
-.scene-grid small, .scene-grid em { color: #8492a6; font-size: 12px; font-style: normal; }
+.scene-grid small, .scene-grid em { color: #8492a6; font-size: 12px; font-style: normal; line-height: 1.6; }
+.scene-grid .example { color: #a8abb2; }
 .landing {
   padding: 22vh 0 80px;
   text-align: center;

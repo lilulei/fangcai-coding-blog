@@ -6,16 +6,27 @@
       </div>
       <div v-else class="reader-page">
         <aside class="reader-side">
-          <div class="reader-cover"/>
-          <h3>{{ data.tutorial.bootcampTitle }}</h3>
-          <div class="switch">
-            <el-button size="small" @click="$router.push(`/bootcamp/${route.params.id}`)">卡片视图</el-button>
-            <el-button size="small" type="primary">教程视图</el-button>
+          <div class="side-head">
+            <div class="reader-cover"/>
+            <div>
+              <h3>{{ data.tutorial.bootcampTitle }}</h3>
+              <div class="switch">
+                <el-button size="small" @click="$router.push(`/bootcamp/${route.params.id}`)">卡片视图</el-button>
+                <el-button size="small" type="primary">教程视图</el-button>
+              </div>
+            </div>
+          </div>
+          <div class="course-progress">
+            <span>教程进度</span>
+            <b>{{ Math.max(index, 0) + 1 }}/{{ articles.length }}</b>
+            <div class="bar"><i :style="{width: progressWidth}"/></div>
+            <button type="button" class="continue" @click="continueLearn">继续学习</button>
           </div>
           <div class="catalog-tools">
             <span>教程目录</span>
-            <button type="button" @click="openAll = true">展开全部</button>
-            <button type="button" @click="openAll = false">收起全部</button>
+            <button type="button" @click="openAll = !openAll">{{ openAll ? '收起全部' : '展开全部' }}</button>
+            <button type="button" :class="{on: picked}" @click="picked = true">精选</button>
+            <button type="button" :class="{on: !picked}" @click="picked = false">全部</button>
           </div>
           <router-link v-for="a in shown" :key="a.id" :to="link(a.id)"
                        :class="['catalog-item', {active: a.id === current?.id}]">
@@ -40,6 +51,7 @@
               <span>阅读：{{ article.readCt || 0 }}</span>
               <span>预计：{{ readMinutes }} 分钟</span>
               <button type="button" class="theme" @click="dark = !dark">主题</button>
+              <span>提问：{{ askCount }}</span>
               <button type="button" class="theme" @click="toggleFav">{{ fav ? '已收藏' : '收藏' }}</button>
             </div>
             <div id="bootcamp-tutorial-preview" :class="{dark}">
@@ -53,15 +65,16 @@
                 <template v-else>开通 VIP 后可阅读全文，可点击右上角头像兑换</template>
               </template>
             </el-alert>
-            <div class="pager">
-              <router-link v-if="articles[index - 1]" :to="link(articles[index - 1].id)" class="bc-link">
+            <nav class="reader-pager">
+              <router-link v-if="articles[index - 1]" :to="link(articles[index - 1].id)">
                 ← {{ articles[index - 1].title }}
               </router-link>
-              <span v-else/>
-              <router-link v-if="articles[index + 1]" :to="link(articles[index + 1].id)" class="bc-link">
+              <span v-else>已是第一篇</span>
+              <router-link v-if="articles[index + 1]" :to="link(articles[index + 1].id)">
                 {{ articles[index + 1].title }} →
               </router-link>
-            </div>
+              <span v-else>已是最后一篇</span>
+            </nav>
             <InteractionPanel v-if="current && article" :type="1" :target-id="current.id"/>
           </template>
         </article>
@@ -90,8 +103,10 @@ import '@/components/css/reader.css'
 const route = useRoute()
 const router = useRouter()
 const openAll = ref(true)
+const picked = ref(false)
 const dark = ref(false)
 const fav = ref(false)
+const askCount = ref(0)
 const link = (articleId) => `/bootcamp/${route.params.id}/tutorial/${articleId}`
 
 const {data, loading, error, load} = useLoader(async () => {
@@ -103,12 +118,18 @@ const userStore = useReload(load, () => [route.params.id])
 useStudyTimer(() => userStore.isLogin() ? data.value?.tutorial.bootcampId : null)
 
 const articles = computed(() => data.value?.tutorial.articles || [])
-const shown = computed(() => openAll.value ? articles.value : articles.value.slice(0, 8))
+const visible = computed(() => picked.value ? articles.value.filter(a => a.limitType !== 2) : articles.value)
+const shown = computed(() => openAll.value ? visible.value : [])
 const index = computed(() => route.params.articleId
     ? articles.value.findIndex(a => String(a.id) === route.params.articleId)
     : (articles.value.length ? 0 : -1))
 const current = computed(() => articles.value[index.value])
 const readMinutes = computed(() => Math.max(1, Math.round((article.value?.contentMd || '').length / 400)))
+const progressWidth = computed(() => articles.value.length ? `${Math.round(((Math.max(index.value, 0) + 1) / articles.value.length) * 100)}%` : '0%')
+const continueLearn = () => {
+  const next = articles.value[index.value + 1] || articles.value[index.value] || articles.value[0]
+  if (next) router.push(link(next.id))
+}
 
 const {data: article, loading: articleLoading, error: articleError, load: loadArticle} = useLoader(() =>
     current.value ? bootcampApi.article(current.value.id) : null)
@@ -116,9 +137,11 @@ watch([data, () => current.value?.id], async () => {
   window.scrollTo(0, 0)
   await loadArticle()
   fav.value = false
-  if (current.value && userStore.isLogin()) {
+  askCount.value = 0
+  if (current.value) {
     const info = await communityApi.interaction(1, current.value.id).catch(() => null)
     fav.value = !!info?.favorited
+    askCount.value = info?.total || 0
   }
 })
 
@@ -132,10 +155,12 @@ const toggleFav = async () => {
 </script>
 
 <style scoped>
-h3 { margin: 0 0 8px; text-align: center; font-size: 15px; }
-.switch { display: flex; justify-content: center; gap: 8px; margin-bottom: 8px; }
+.switch { display: flex; gap: 8px; }
+.course-progress { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; align-items: center; margin: 8px 0 12px; font-size: 12px; color: #909399; }
+.course-progress .bar { grid-column: 1 / -1; height: 6px; border-radius: 99px; background: #ebeef5; }
+.course-progress .bar i { display: block; height: 100%; border-radius: 99px; background: #409eff; }
+.continue { grid-column: 1 / -1; justify-self: start; border: 0; background: none; color: #409eff; cursor: pointer; padding: 0; font-size: 12px; }
 .theme { border: 0; background: none; color: #409eff; cursor: pointer; }
 .limit { margin-top: 16px; }
-.pager { display: flex; justify-content: space-between; gap: 16px; margin-top: 24px; padding-top: 16px; border-top: 1px solid #f0f2f5; font-size: 14px; }
 .dark { filter: invert(.92) hue-rotate(180deg); }
 </style>

@@ -4,6 +4,7 @@
       <b>本文目录</b>
       <button type="button" class="link" @click="folded = !folded">{{ folded ? '展开' : '收起' }}</button>
     </div>
+    <button type="button" class="link comment-link" @click="toComments">去留言</button>
     <nav v-show="!folded">
       <a v-for="h in headings" :key="h.id" :href="'#' + h.id" :class="['item', {active: h.id === current, sub: h.level > 2}]"
          @click.prevent="jump(h.id)">{{ h.text }}</a>
@@ -21,6 +22,8 @@ const current = ref('')
 const folded = ref(false)
 
 const slug = (text, i) => `h-${i}-${text.replace(/\s+/g, '-').slice(0, 24)}`
+let timer = 0
+let tries = 0
 
 const scan = async () => {
   await nextTick()
@@ -31,12 +34,18 @@ const scan = async () => {
     return {id: el.id, text: (el.textContent || '').trim(), level: Number(el.tagName.slice(1))}
   }).filter(h => h.text)
   current.value = headings.value[0]?.id || ''
+  if (!headings.value.length && tries < 8) {
+    tries += 1
+    clearTimeout(timer)
+    timer = window.setTimeout(scan, 200)
+  }
 }
 
 const jump = (id) => {
   current.value = id
   document.getElementById(id)?.scrollIntoView({behavior: 'smooth', block: 'start'})
 }
+const toComments = () => document.querySelector('[data-test=interaction]')?.scrollIntoView({behavior: 'smooth', block: 'start'})
 
 const onScroll = () => {
   const hit = headings.value.findLast?.(h => {
@@ -46,9 +55,16 @@ const onScroll = () => {
   if (hit) current.value = hit.id
 }
 
-watch(() => props.content, scan, {immediate: true})
+watch(() => props.content, () => {
+  tries = 0
+  clearTimeout(timer)
+  scan()
+}, {immediate: true})
 window.addEventListener('scroll', onScroll, {passive: true})
-onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
+onBeforeUnmount(() => {
+  clearTimeout(timer)
+  window.removeEventListener('scroll', onScroll)
+})
 </script>
 
 <style scoped>
@@ -72,6 +88,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   cursor: pointer;
   font-size: 12px;
 }
+.comment-link { display: block; margin: 0 0 8px; padding: 0; }
 .item {
   display: block;
   padding: 6px 4px;

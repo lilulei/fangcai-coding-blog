@@ -151,8 +151,17 @@ public class BootcampService {
                 break;
             }
         }
-        BootcampRes.Option article = card.getArticleId() == null ? null : db.publicArticles(bootcamp).stream()
+        Course course = db.publishedCourse(bootcamp);
+        List<BootcampRes.TutorialArticle> tutorialArticles = course == null
+                ? List.of() : db.courseArticleItems(course.getId(), true);
+        BootcampRes.TutorialArticle article = card.getArticleId() == null ? null : tutorialArticles.stream()
                 .filter(a -> a.id().equals(card.getArticleId())).findFirst().orElse(null);
+        Integer articleReadCt = null;
+        if (article != null) {
+            Article linked = db.articleMapper.selectById(article.id());
+            articleReadCt = linked == null ? 0 : linked.getReadCt();
+        }
+        List<BootcampRes.TutorialArticle> cardArticles = article == null ? List.of() : List.of(article);
         LearnRecord rec = userId == null ? null : db.learnRecordMapper.selectOne(Wrappers.<LearnRecord>lambdaQuery()
                 .eq(LearnRecord::getUserId, userId).eq(LearnRecord::getLearnCardId, cardId));
         Set<Integer> started = startedCards(userId, bootcamp.getId());
@@ -197,7 +206,8 @@ public class BootcampService {
                 rec == null ? null : rec.getFirstAccuracy(), rec == null ? null : rec.getFirstScore(),
                 rec == null || rec.getStudySeconds() == null ? 0 : rec.getStudySeconds(),
                 rec == null || rec.getPracticeCount() == null ? 0 : rec.getPracticeCount(),
-                siblingCards, ankiStatus, ankiCardId, ankiDue, ankiState, ankiDueCount, ankiNewCount);
+                siblingCards, ankiStatus, ankiCardId, ankiDue, ankiState, ankiDueCount, ankiNewCount,
+                cardArticles, articleReadCt);
     }
 
     public BootcampRes.Tutorial tutorial(Integer bootcampId) {
@@ -206,7 +216,7 @@ public class BootcampService {
         return course == null
                 ? new BootcampRes.Tutorial(bootcampId, bootcamp.getTitle(), null, List.of())
                 : new BootcampRes.Tutorial(bootcampId, bootcamp.getTitle(), course.getTitle(),
-                db.courseArticles(course.getId(), true));
+                db.courseArticleItems(course.getId(), true));
     }
 
     // ---------- 个人学习 ----------

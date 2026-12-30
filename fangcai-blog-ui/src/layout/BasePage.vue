@@ -705,21 +705,22 @@ const handleKeydown = (event) => {
 
 .search-tabs {
   display: flex;
-  gap: 16px;
+  gap: 8px;
   margin-bottom: 12px;
 }
 
 .search-tabs button {
   border: 0;
-  background: none;
-  padding: 4px 0 8px;
+  border-radius: 4px;
+  background: #f2f3f5;
+  padding: 4px 10px;
   color: #606266;
   cursor: pointer;
 }
 
 .search-tabs button.active {
-  color: #409eff;
-  border-bottom: 2px solid #409eff;
+  color: #fff;
+  background: #409eff;
 }
 
 .search-hint {

@@ -47,6 +47,8 @@ SELECT @uid, '第 3 讲 网络通信入门', '/logo.jpg', '分层模型、TCP �
 SET @a2 = LAST_INSERT_ID();
 INSERT INTO article_detail (article_id, content_md, content) SELECT @a2, '## 分层\n\nTCP/IP 模型通常分为应用层、传输层、网络层和网络接口层。\n\n## TCP 连接\n\n建立连接需要三次握手：SYN、SYN+ACK、ACK。\n\n## DNS\n\nDNS 负责把域名解析成 IP 地址，查询结果会被逐级缓存。', '' FROM DUAL WHERE @seed;
 INSERT INTO course_detail (course_id, article_id, order_num) SELECT @course, @a2, 3 FROM DUAL WHERE @seed;
+UPDATE article SET limit_type = 1 WHERE title = '第 2 讲 操作系统做了什么';
+UPDATE article SET limit_type = 2 WHERE title = '第 3 讲 网络通信入门';
 
 INSERT INTO learn_card (bootcamp_id, article_id, title, summary, content, status, order_num)
 SELECT @bc, @a0, '二进制与字节', '8 位为 1 字节，可表示 256 种状态。', '### 要点\n\n- 1 字节 = 8 位\n- n 位无符号数的范围是 0 到 2^n - 1\n\n### 小练习\n\n把 1010 转成十进制：8 + 2 = **10**。', 1, 1 FROM DUAL WHERE @seed;

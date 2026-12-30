@@ -3,13 +3,22 @@
     <template #main-content>
       <div v-if="courseDetail.id" class="reader-page">
         <aside class="reader-side">
-          <div class="reader-cover"/>
-          <h3>{{ courseDetail.title }}</h3>
+          <div class="side-head">
+            <div class="reader-cover"/>
+            <h3>{{ courseDetail.title }}</h3>
+          </div>
+          <div class="course-progress">
+            <span>教程进度</span>
+            <b>{{ selectedIndex + 1 }}/{{ courseDetail.details.length }}</b>
+            <div class="bar"><i :style="{width: progressWidth}"/></div>
+            <button type="button" class="continue" @click="continueLearn">继续学习</button>
+          </div>
           <a v-if="courseDetail.videoUrl" :href="courseDetail.videoUrl" target="_blank" rel="noreferrer">配套视频</a>
           <div class="catalog-tools">
             <span>教程目录</span>
-            <button type="button" @click="openAll = true">展开全部</button>
-            <button type="button" @click="openAll = false">收起全部</button>
+            <button type="button" @click="openAll = !openAll">{{ openAll ? '收起全部' : '展开全部' }}</button>
+            <button type="button" :class="{on: picked}" @click="picked = true">精选</button>
+            <button type="button" :class="{on: !picked}" @click="picked = false">全部</button>
           </div>
           <button v-for="(item, index) in shown" :key="item.id" type="button"
                   :class="['catalog-item', {active: item.articleId === selectedArticleId}]"
@@ -26,6 +35,7 @@
             <span>阅读：{{ article.readCt || 0 }}</span>
             <span>预计：{{ readMinutes }} 分钟</span>
             <button type="button" class="theme" @click="dark = !dark">主题</button>
+            <span>提问：{{ askCount }}</span>
             <button type="button" class="theme" @click="toggleFav">{{ fav ? '已收藏' : '收藏' }}</button>
           </div>
           <div id="course-preview" :class="{dark}">
@@ -36,6 +46,18 @@
             <p v-else>登录后可继续阅读</p>
             <el-button v-if="!userStore.isLogin()" type="primary" @click="userStore.openLoginDialog()">去登录</el-button>
           </div>
+          <nav class="reader-pager">
+            <button v-if="courseDetail.details[selectedIndex - 1]" type="button"
+                    @click="getArticle(courseDetail.details[selectedIndex - 1].articleId)">
+              ← {{ courseDetail.details[selectedIndex - 1].articleAlias || courseDetail.details[selectedIndex - 1].articleTitle }}
+            </button>
+            <span v-else>已是第一篇</span>
+            <button v-if="courseDetail.details[selectedIndex + 1]" type="button"
+                    @click="getArticle(courseDetail.details[selectedIndex + 1].articleId)">
+              {{ courseDetail.details[selectedIndex + 1].articleAlias || courseDetail.details[selectedIndex + 1].articleTitle }} →
+            </button>
+            <span v-else>已是最后一篇</span>
+          </nav>
           <InteractionPanel v-if="selectedArticleId" :type="1" :target-id="selectedArticleId"/>
         </article>
         <ArticleToc root="course-preview" :content="article.contentMd"/>
@@ -66,13 +88,23 @@ const route = useRoute()
 const userStore = userContextStore()
 const selectedArticleId = ref(0)
 const openAll = ref(true)
+const picked = ref(false)
 const dark = ref(false)
 const fav = ref(false)
+const askCount = ref(0)
 const mdId = 'course-reader-preview'
 const courseDetail = reactive({id: 0, title: '', picture: '', videoUrl: '', details: []})
 const article = reactive({title: '', createTime: '', readCt: 0, contentMd: '', contendIsEnd: true, limitType: 0})
-const shown = computed(() => openAll.value ? courseDetail.details : courseDetail.details.slice(0, 8))
+const visible = computed(() => picked.value ? courseDetail.details.filter(item => item.limitType !== 2) : courseDetail.details)
+const shown = computed(() => openAll.value ? visible.value : [])
 const readMinutes = computed(() => Math.max(1, Math.round((article.contentMd || '').length / 400)))
+const selectedIndex = computed(() => Math.max(0, courseDetail.details.findIndex(item => item.articleId === selectedArticleId.value)))
+const progressWidth = computed(() => courseDetail.details.length ? `${Math.round(((selectedIndex.value + 1) / courseDetail.details.length) * 100)}%` : '0%')
+
+const continueLearn = () => {
+  const next = courseDetail.details[selectedIndex.value + 1] || courseDetail.details[selectedIndex.value]
+  if (next) getArticle(next.articleId)
+}
 
 const getArticle = async (articleId) => {
   if (articleId === selectedArticleId.value) return
@@ -85,8 +117,10 @@ const loadArticle = async (id) => {
   const res = await articleApi.getPublicArticle(id)
   Object.assign(article, res)
   fav.value = false
+  askCount.value = 0
   const info = await communityApi.interaction(1, id).catch(() => null)
   fav.value = !!info?.favorited
+  askCount.value = info?.total || 0
 }
 
 const flushData = async (courseId, articleId) => {
@@ -112,7 +146,11 @@ const toggleFav = async () => {
 </script>
 
 <style scoped>
-h3 { margin: 0 0 8px; text-align: center; font-size: 15px; }
+h3 { margin: 0; font-size: 15px; }
+.course-progress { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin: 8px 0 12px; font-size: 12px; color: #909399; }
+.course-progress .bar { grid-column: 1 / -1; height: 6px; border-radius: 99px; background: #ebeef5; }
+.course-progress .bar i { display: block; height: 100%; border-radius: 99px; background: #409eff; }
+.continue { grid-column: 1 / -1; justify-self: start; border: 0; background: none; color: #409eff; cursor: pointer; padding: 0; font-size: 12px; }
 .theme { border: 0; background: none; color: #409eff; cursor: pointer; }
 .limit { margin-top: 16px; }
 .dark { filter: invert(.92) hue-rotate(180deg); }

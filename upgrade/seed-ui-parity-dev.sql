@@ -103,6 +103,9 @@ UPDATE bootcamp SET anki_vip_only = 1, anki_new_limit = 10, anki_review_limit = 
 SET @bc2 = (SELECT id FROM bootcamp WHERE title = '【示例】操作系统冲刺营' AND is_deleted = 0 LIMIT 1);
 SET @bc3 = (SELECT id FROM bootcamp WHERE title = '【示例】计算机网络通关营' AND is_deleted = 0 LIMIT 1);
 UPDATE bootcamp SET anki_new_limit = 10, anki_review_limit = 50 WHERE id IN (@bc2, @bc3);
+-- 教程目录展示限免和 VIP 标记；正文仍是本地示例
+UPDATE article SET limit_type = 1 WHERE title = '第 2 讲 操作系统做了什么';
+UPDATE article SET limit_type = 2 WHERE title = '第 3 讲 网络通信入门';
 INSERT INTO anki_card (bootcamp_id, learn_card_id, front, back, order_num)
 SELECT @bc2, c.id, '时间片轮转要解决什么问题？', '让多个进程公平地轮流使用 CPU。', 1
 FROM learn_card c WHERE @bc2 IS NOT NULL AND c.bootcamp_id = @bc2 AND c.title = '时间片轮转'

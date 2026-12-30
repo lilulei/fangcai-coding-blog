@@ -96,9 +96,9 @@ const remove = async (m) => {
 </script>
 
 <style scoped>
-.sheet { max-width: 860px; margin: 0 auto; background: #fff; border-radius: 12px; min-height: 360px; padding: 20px 24px; }
+.sheet { box-sizing: border-box; max-width: 520px; margin: 28px auto 0; background: #fff; border-radius: 12px; min-height: 168px; padding: 28px 24px 20px; }
 .tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
-.empty { padding: 72px 16px; text-align: center; color: #8492a6; }
+.empty { padding: 28px 16px 24px; text-align: center; color: #8492a6; }
 .empty h2 { margin: 16px 0 8px; color: #303133; font-size: 18px; }
 .empty p { margin: 4px 0; font-size: 13px; }
 .msg { border-bottom: 1px solid #f0f2f5; }

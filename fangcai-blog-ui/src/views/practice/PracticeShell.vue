@@ -1,7 +1,7 @@
 <template>
   <BasePage :showRightSidebar="false">
     <template #main-content>
-      <div class="bc-page pr-wrap" v-loading="loading">
+      <div class="bc-page pr-wrap ua-theme" v-loading="loading">
         <nav v-if="crumb" class="crumb">
           <router-link to="/papers">题库列表</router-link>
           <span>&gt; {{ crumb }}</span>
@@ -28,6 +28,7 @@
 
 <script setup>
 import '@/views/bootcamp/bootcamp.css'
+import '@/components/css/ui-align.css'
 import './practice.css'
 
 defineProps({loading: Boolean, error: String, plain: Boolean, crumb: String})

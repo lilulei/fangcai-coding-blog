@@ -31,21 +31,20 @@
           <div class="top">
             <b>{{ r.title }}</b>
             <el-tag size="small" :type="r.examMode === 1 ? 'danger' : 'info'">{{ r.examMode === 1 ? '考试' : '练习' }}</el-tag>
-            <el-tag size="small" :type="r.status === 1 ? 'success' : 'warning'">{{ r.status === 1 ? '已完成' : '未完成' }}</el-tag>
+            <el-tag size="small" :type="r.status === 1 ? 'success' : 'info'">{{ r.status === 1 ? '已完成' : '未完成' }}</el-tag>
           </div>
-          <div class="time">开始时间 {{ r.startTime }}</div>
-          <div class="time">{{ r.finishTime ? `结束时间 ${r.finishTime}` : '进行中' }}</div>
+          <div class="time">作答时间 {{ timeRange(r) }}</div>
           <div class="nums">
             <span>答题 {{ r.answeredCount }}/{{ r.totalCount }}</span>
-            <span>得分 {{ r.correctCount }}/{{ (r.correctCount || 0) + (r.wrongCount || 0) || r.totalCount }}</span>
+            <span>得分 {{ r.correctCount || 0 }}/{{ r.totalCount }}</span>
           </div>
           <div class="nums">
-            <span>{{ r.cateName || '全部科目' }}</span>
             <span>用时 {{ duration(r.durationSeconds) }}</span>
+            <span>知识卡片 —</span>
           </div>
           <div class="ops">
             <el-button link type="primary" @click="$router.push(`/paper/records/${r.id}`)">查看</el-button>
-            <el-button link @click="share(r)">分享</el-button>
+            <el-button link type="primary" @click="share(r)">分享</el-button>
           </div>
         </article>
       </div>
@@ -101,6 +100,12 @@ const reset = () => {
   router.replace('/paper/records')
 }
 const duration = (s) => !s ? '—' : `${Math.floor(s / 60)}分${s % 60}秒`
+const stamp = (t) => t ? String(t).slice(0, 16) : ''
+const timeRange = (r) => {
+  const start = stamp(r.startTime)
+  const end = stamp(r.finishTime)
+  return end && end !== start ? `${start} 至 ${end}` : (start || end || '—')
+}
 const share = async (r) => {
   try {
     await navigator.clipboard.writeText(`${location.origin}/paper/records/${r.id}`)
@@ -117,7 +122,7 @@ const share = async (r) => {
 .card { padding: 14px; border-radius: 10px; background: #fff; }
 .top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
 .time, .nums { display: flex; justify-content: space-between; color: #909399; font-size: 12px; margin-bottom: 6px; }
-.ops { display: flex; gap: 8px; }
+.ops { display: flex; justify-content: flex-end; gap: 8px; }
 .pager { margin-top: 16px; }
 @media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .grid { grid-template-columns: minmax(0, 1fr); } }

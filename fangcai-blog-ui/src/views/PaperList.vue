@@ -62,15 +62,23 @@
       </div>
       <el-dialog v-model="modeVisible" title="选择刷题模式" width="min(420px, 92vw)" align-center>
         <button type="button" :class="['mode', {on: examMode === 0}]" @click="examMode = 0">
-          <b>练习模式</b>
-          <small>适合学习，答完一题立即给出答案</small>
+          <span class="mode-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M5 5h6v6H5V5zm8 0h6v6h-6V5zM5 13h6v6H5v-6zm8 0h6v6h-6v-6z"/></svg></span>
+          <span>
+            <b>练习模式</b>
+            <small>适合学习，答完一题立即给出答案</small>
+          </span>
+          <i v-if="examMode === 0" class="mode-check">✓</i>
         </button>
         <button type="button" :class="['mode', {on: examMode === 1}]" @click="examMode = 1">
-          <b>考试模式</b>
-          <small>适合自测，交卷后才查看分数和答案</small>
+          <span class="mode-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M7 3h7l5 5v13H7V3zm7 1.5V9h4.5L14 4.5zM9 12h8v1.5H9V12zm0 3.5h8V17H9v-1.5z"/></svg></span>
+          <span>
+            <b>考试模式</b>
+            <small>适合自测，交卷后才查看分数和答案</small>
+          </span>
+          <i v-if="examMode === 1" class="mode-check">✓</i>
         </button>
         <template #footer>
-          <el-button type="primary" @click="startPaper">开始</el-button>
+          <div class="mode-foot"><el-button type="primary" @click="startPaper">开始</el-button></div>
         </template>
       </el-dialog>
     </template>
@@ -211,8 +219,8 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisible
 }
 .mode {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  gap: 12px;
   width: 100%;
   margin-bottom: 10px;
   padding: 12px;
@@ -222,8 +230,22 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisible
   text-align: left;
   cursor: pointer;
 }
-.mode.on { border-color: #409eff; background: #ecf5ff; }
+.mode > span:not(.mode-icon) { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.mode.on { border-color: #409eff; background: #f5faff; }
 .mode small { color: #909399; }
+.mode-icon {
+  display: inline-flex !important;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: #ecf5ff;
+  color: #409eff;
+  font-weight: 700;
+}
+.mode-check { width: 18px; height: 18px; border-radius: 50%; background: #409eff; color: #fff; font-style: normal; font-size: 12px; line-height: 18px; text-align: center; }
+.mode-foot { text-align: center; }
 
 .types {
   margin-bottom: 22px;
