@@ -40,4 +40,7 @@ public class QuestionDto {
 
     @Schema(description = "知识点")
     private String knowledgePoint;
+
+    @Schema(description = "考试科目，空表示未归属")
+    private String examSubject;
 }

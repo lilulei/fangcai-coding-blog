@@ -89,8 +89,9 @@ public class BootcampStudyController {
     @Operation(summary = "Anki 待复习队列")
     @GetMapping("/{id}/anki-queue")
     public FcResult<BootcampRes.AnkiQueue> ankiQueue(@PathVariable Integer id,
-                                                    @RequestParam(required = false) Integer learnCardId) {
-        return FcResult.SUCCESS(bootcampService.ankiQueue(id, me(), learnCardId));
+                                                    @RequestParam(required = false) Integer learnCardId,
+                                                    @RequestParam(required = false) String examSubject) {
+        return FcResult.SUCCESS(bootcampService.ankiQueue(id, me(), learnCardId, examSubject));
     }
 
     @Operation(summary = "提交 Anki 复习评分")

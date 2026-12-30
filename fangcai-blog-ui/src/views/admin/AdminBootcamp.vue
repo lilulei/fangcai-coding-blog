@@ -63,6 +63,11 @@
             </el-select>
             <div v-if="form.id" class="hint">更换教程会解除该训练营下卡片与原教程文章的关联</div>
           </el-form-item>
+          <el-form-item label="考试科目" prop="subjectTag">
+            <el-select v-model="form.subjectTag" placeholder="未归属" clearable filterable allow-create>
+              <el-option v-for="name in EXAM_SUBJECTS" :key="name" :label="name" :value="name"/>
+            </el-select>
+          </el-form-item>
           <el-form-item label="考试名称" prop="examName"><el-input v-model="form.examName" maxlength="64"/></el-form-item>
           <el-form-item label="考试日期" prop="examDate">
             <el-date-picker v-model="form.examDate" type="date" value-format="YYYY-MM-DD" placeholder="选择日期"/>
@@ -90,6 +95,7 @@ import {onMounted, ref} from 'vue'
 import {adminBootcampApi} from '@/api/bootcampApi.js'
 import {userContextStore} from '@/stores/UserContextStore.js'
 import {required, useAdminCrud} from '@/views/bootcamp/useAdminCrud.js'
+import {EXAM_SUBJECTS} from '@/constants/examSubjects.js'
 
 const can = userContextStore().hasAuthCode
 const courses = ref([])
@@ -98,7 +104,7 @@ const {query, data, loading, error, reload, search, formRef, visible, saving, fo
     useAdminCrud(adminBootcampApi, {
       label: '训练营',
       deleteHint: '其下的知识卡片和 Anki 卡片会一并删除。',
-      blank: () => ({title: '', summary: '', courseId: null, examName: '', examDate: null, dailyCardCount: 5, orderNum: 999}),
+      blank: () => ({title: '', summary: '', courseId: null, examName: '', examDate: null, dailyCardCount: 5, orderNum: 999, subjectTag: ''}),
     })
 
 onMounted(() => {

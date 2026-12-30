@@ -36,4 +36,7 @@ public class ArticlePageReq extends PageReq {
     @Schema(description = "期望排除的文章教程ID")
     private Integer excludeCourseId;
 
+    @Schema(description = "考试科目，空表示不过滤")
+    private String examSubject;
+
 }

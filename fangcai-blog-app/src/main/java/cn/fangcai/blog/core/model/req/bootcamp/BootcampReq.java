@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * 训练营模块的请求对象。用户身份一律取自登录态，请求中不接受 userId。
@@ -35,6 +36,8 @@ public final class BootcampReq {
         @Min(value = 0, message = "顺序号不能为负数")
         @Max(value = 99999, message = "顺序号不能超过 99999")
         private Integer orderNum;
+        @Size(max = 32, message = "科目不能超过 32 字")
+        private String subjectTag;
     }
 
     @Data
@@ -43,6 +46,8 @@ public final class BootcampReq {
         @NotNull(message = "请选择所属训练营")
         private Integer bootcampId;
         private Integer articleId;
+        /** 关联的教程文章，按列表顺序显示。空列表表示不关联。 */
+        private List<Integer> articleIds;
         @NotBlank(message = "卡片标题不能为空")
         @Size(max = 128, message = "卡片标题不能超过 128 字")
         private String title;
@@ -66,6 +71,8 @@ public final class BootcampReq {
         private String ankiFront;
         @Size(max = 5000, message = "Anki 答案不能超过 5000 字")
         private String ankiBack;
+        @Size(max = 32, message = "考试科目不能超过 32 字")
+        private String examSubject;
     }
 
     @Data

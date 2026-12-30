@@ -22,7 +22,7 @@ export default {
             meta: {title: '训练营教程', navKey}
         },
         {
-            path: '/learn-card/:id',
+            path: '/learn-card/:id/:articleId?',
             name: 'learnCard',
             component: () => import('@/views/bootcamp/LearnCardDetail.vue'),
             meta: {title: '知识卡片', navKey}

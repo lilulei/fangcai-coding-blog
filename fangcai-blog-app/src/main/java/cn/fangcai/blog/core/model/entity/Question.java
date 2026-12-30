@@ -64,4 +64,8 @@ public class Question extends BaseEntityWithDel {
     @Schema(description = "知识点")
     @TableField("knowledge_point")
     private String knowledgePoint;
+
+    @Schema(description = "考试科目，空表示未归属")
+    @TableField("exam_subject")
+    private String examSubject;
 }

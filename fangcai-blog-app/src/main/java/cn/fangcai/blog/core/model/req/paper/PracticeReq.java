@@ -76,6 +76,8 @@ public final class PracticeReq {
         private String choiceAnswer;
         /** 可选：把题目加入该试卷 */
         private Integer paperId;
+        @Size(max = 32, message = "考试科目不能超过 32 字")
+        private String examSubject;
     }
 
     @Data

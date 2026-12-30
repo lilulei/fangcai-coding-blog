@@ -2,6 +2,7 @@
 
   <BasePage :showRightSidebar="false">
     <template v-slot:main-content>
+      <MdInsertBar v-model="article.contentMd"/>
       <MdEditor v-model="article.contentMd"
                 :theme="mdDto.theme"
                 :pageFullscreen="mdDto.pageFullscreen"
@@ -36,6 +37,11 @@
               :label="template.title"
               :value="template.id"
           />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="考试科目">
+        <el-select v-model="article.examSubject" placeholder="未归属" clearable>
+          <el-option v-for="name in EXAM_SUBJECTS" :key="name" :label="name" :value="name"/>
         </el-select>
       </el-form-item>
       <el-form-item label="限制类型">
@@ -78,6 +84,8 @@ import apiService from "@/api/apiService.js";
 import {useRoute} from "vue-router";
 import articleApi from "@/api/articleApi.js";
 import {mdFooters, uploadMarkdownImages} from '@/components/vue/mdUpload.js'
+import MdInsertBar from '@/components/vue/MdInsertBar.vue'
+import {EXAM_SUBJECTS} from '@/constants/examSubjects.js'
 
 const route = useRoute();
 const dialogVisible = ref(false);
@@ -98,6 +106,7 @@ const article = reactive({
   templateId: null,
   readLimitRatio: null,
   limitType: 0, // 阅读限制类型：0-不限制 1-需登录 2-需VIP
+  examSubject: '',
   contentMd: '',
   createTime: '',
   updateTime: '',
@@ -128,6 +137,7 @@ const extractSummary = () => {
 // 保存文章
 const saveArticle = async () => {
   article.editContent = true;
+  article.examSubject = article.examSubject || '';
   if (article.id > 0) {
     article.id = await articleApi.editArticle(article);
   } else {

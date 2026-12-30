@@ -40,4 +40,21 @@ const sanitize = (html) => {
   font-size: 15px;
   overflow-wrap: anywhere;
 }
+.bc-md :deep(.md-video) {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  margin: 0 0 16px;
+  background: #111;
+  border-radius: 8px;
+}
+.bc-md :deep(.md-mindmap) {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid #ebeef5;
+  border-radius: 8px;
+  background: #fafafa;
+}
+.bc-md :deep(.md-mindmap-root) { margin: 0 0 8px; font-weight: 600; }
+.bc-md :deep(.md-mindmap ul) { margin: 4px 0 4px 18px; padding: 0; }
 </style>

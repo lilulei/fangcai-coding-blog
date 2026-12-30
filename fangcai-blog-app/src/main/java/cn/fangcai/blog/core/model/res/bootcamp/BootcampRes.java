@@ -43,7 +43,7 @@ public final class BootcampRes {
                              int studySeconds, int practiceCount, List<Card> siblings, String ankiStatus,
                              Integer ankiCardId, boolean ankiDue, String ankiState, int ankiDueCount, int ankiNewCount,
                              List<TutorialArticle> articles, Integer articleReadCt,
-                             String audioUrl, Integer paperId) {
+                             String audioUrl, Integer paperId, String ankiFront) {
     }
 
     public record TutorialArticle(Integer id, String title, Integer limitType) {
@@ -101,12 +101,14 @@ public final class BootcampRes {
 
     public record AdminBootcamp(Integer id, String title, String summary, Integer courseId, String courseTitle,
                                 String examName, LocalDate examDate, Integer dailyCardCount, Integer status,
-                                Integer orderNum, int cardCount, int memberCount, LocalDateTime updateTime) {
+                                Integer orderNum, int cardCount, int memberCount, LocalDateTime updateTime,
+                                String subjectTag) {
     }
 
     public record AdminCard(Integer id, Integer bootcampId, String bootcampTitle, Integer articleId, String title,
                             String summary, String content, Integer status, Integer orderNum,
                             String ankiFront, String ankiBack, LocalDateTime updateTime,
-                            String category, LocalDate planDate, Integer estMinutes) {
+                            String category, LocalDate planDate, Integer estMinutes, List<Integer> articleIds,
+                            String examSubject) {
     }
 }

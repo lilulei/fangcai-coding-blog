@@ -59,6 +59,7 @@ public class ArticleServiceImpl implements IArticleService {
     @Override
     public Integer addArticle(ArticleSaveReq saveReq) {
         Article article = ArticleConverter.INSTANCE.toArticle(saveReq);
+        article.setExamSubject(cn.fangcai.blog.consts.ExamSubjects.normalize(saveReq.getExamSubject()));
         article.setId(null);
         articleRepository.save(article);
         articleDetailRepository.save(ArticleConverter.INSTANCE.toArticleDetail(article, saveReq));
@@ -73,6 +74,7 @@ public class ArticleServiceImpl implements IArticleService {
         }
         // TODO : by mfc on 2024/8/25 暂时不做用户限制
         Article article = ArticleConverter.INSTANCE.toArticle(editReq);
+        article.setExamSubject(cn.fangcai.blog.consts.ExamSubjects.normalize(editReq.getExamSubject()));
         articleRepository.updateById(article);
         if (editReq.getEditContent()) {
             articleDetailRepository.updateById(ArticleConverter.INSTANCE.toArticleDetail(article, editReq));
@@ -129,6 +131,8 @@ public class ArticleServiceImpl implements IArticleService {
                 })
                 .eq(!Objects.isNull(pageReq.getStatus()), Article::getStatus, pageReq.getStatus())
                 .eq(!Objects.isNull(pageReq.getLimitType()), Article::getLimitType, pageReq.getLimitType())
+                .eq(!cn.fangcai.blog.consts.ExamSubjects.filter(pageReq.getExamSubject()).isEmpty(),
+                        Article::getExamSubject, cn.fangcai.blog.consts.ExamSubjects.filter(pageReq.getExamSubject()))
                 .notIn(CollUtil.isNotEmpty(excludeArticleIdList), Article::getId, excludeArticleIdList)
                 .orderBy(true, pageReq.getIsAsc(), ArticleOrderByFiledEnum.getOrderByFiled(pageReq.getOrderField()))
                 .orderByDesc(Article::getId)

@@ -12,6 +12,16 @@
             @input="loadQuestions(1)"
         />
         <el-select
+            v-model="searchDto.examSubject"
+            placeholder="考试科目"
+            clearable
+            style="margin-left: 10px; width: 180px"
+            size="large"
+            @change="loadQuestions(1)"
+        >
+          <el-option v-for="name in EXAM_SUBJECTS" :key="name" :label="name" :value="name"/>
+        </el-select>
+        <el-select
             v-model="searchDto.cateId"
             placeholder="选择题库分类"
             style="margin-left: 10px; width: 200px"
@@ -127,6 +137,11 @@
         <MdEditor v-model="form.analysis" :theme="mdTheme" :preview="true"
                   :footers="mdFooters" @onUploadImg="uploadMarkdownImages" style="height: 220px"/>
       </el-form-item>
+      <el-form-item label="考试科目">
+        <el-select v-model="form.examSubject" clearable placeholder="未归属">
+          <el-option v-for="name in EXAM_SUBJECTS" :key="name" :label="name" :value="name"/>
+        </el-select>
+      </el-form-item>
       <el-form-item label="加入试卷">
         <el-select v-model="form.paperId" clearable filterable placeholder="可选，加入后前台才能练习">
           <el-option-group v-for="g in paperGroups" :key="g.cateId" :label="g.cateName">
@@ -181,6 +196,7 @@ import {isChoice, optionKey, PAPER_TYPES, splitKeys, TYPE_NAMES} from "@/views/p
 import {practiceAdminApi} from "@/api/practiceApi.js";
 import {userContextStore} from "@/stores/UserContextStore.js";
 import {mdFooters, uploadMarkdownImages} from '@/components/vue/mdUpload.js'
+import {EXAM_SUBJECTS} from '@/constants/examSubjects.js'
 
 const userCtx = userContextStore();
 const examVisible = ref(false);
@@ -212,6 +228,7 @@ const pageSize = 20;
 const searchDto = ref({
   cateId: null,
   paperId: null,
+  examSubject: '',
   uptQuestionName: ''
 });
 
@@ -259,6 +276,7 @@ function blankForm() {
     analysis: '',
     questionType: 0,
     paperId: null,
+    examSubject: '',
     options: [],
   };
 }
@@ -290,6 +308,7 @@ const openEditor = async (id) => {
     analysis: q.analysis || '',
     questionType: q.questionType || 0,
     paperId: searchDto.value.paperId || null,
+    examSubject: q.examSubject || '',
     options: (q.options || []).map((t, i) => opt(t, keys.includes(optionKey(i)))),
   };
   editorVisible.value = true;
@@ -314,6 +333,7 @@ const saveEditor = async () => {
       options: choice ? f.options.map(o => o.text) : null,
       choiceAnswer: choice ? f.options.map((o, i) => o.correct ? optionKey(i) : null).filter(Boolean).join(',') : null,
       paperId: f.paperId || null,
+      examSubject: f.examSubject || '',
     });
     ElMessage.success('保存成功');
     editorVisible.value = false;
@@ -331,7 +351,8 @@ const loadQuestions = async (page = 1) => {
   const pageResult = await paperAdminApi.pageQuestion({
     page: currentPage.value,
     pageSize: pageSize,
-    name: trimmedQuery
+    name: trimmedQuery,
+    examSubject: searchDto.value.examSubject || undefined
   });
   questionList.value = [];
   totalQuestion.value = pageResult.total;

@@ -19,37 +19,50 @@
           <b>已读 {{ card.readPercent }}%</b>
         </div>
         <div class="bar"><i :style="{width: card.readPercent + '%'}"/></div>
-        <router-link v-for="(a, i) in detailList" :key="a.id" :to="`/bootcamp/${card.bootcampId}/tutorial/${a.id}`"
-                     class="catalog-item" :class="{active: i === 0}">
+        <button v-for="(a, i) in detailList" :key="a.id" type="button" class="catalog-item"
+                :class="{active: a.id === selectedId}" data-test="card-article" @click="openArticle(a.id)">
           <span>{{ i + 1 }} {{ a.title }}</span>
           <small>{{ card.readPercent }}%</small>
           <i v-if="a.limitType === 2" class="vip-chip">VIP</i>
           <i v-else-if="a.limitType === 1" class="vip-chip">限免</i>
-        </router-link>
+        </button>
         <p v-if="!detailList.length" class="side-empty">本卡片暂无下属文章，可直接阅读正文</p>
         <el-button class="full done-btn" data-test="mark-learned" :loading="saving" @click="mark(!card.learned)">
           {{ card.learned ? '已学完' : '我已学完' }}
         </el-button>
         <p class="side-note">{{ unreadNote }}</p>
-        <div class="pair-actions">
-          <el-button data-test="start-quiz" :disabled="!card.paperId" @click="startQuiz">{{ card.paperId ? '开始做题' : '暂无题目' }}</el-button>
-          <el-button data-test="anki-btn" @click="openAnki">{{ ankiLabel }}</el-button>
-        </div>
+        <el-button class="full" data-test="start-quiz" :disabled="!card.paperId" @click="startQuiz">{{ card.paperId ? '开始做题' : '暂无题目' }}</el-button>
+        <section class="anki-box" data-test="anki-box">
+          <div class="anki-head">
+            <span>Anki</span>
+            <button v-if="card.ankiCardId" type="button" data-test="anki-btn" @click="openAnki">{{ card.ankiStatus || '开始复习' }}</button>
+          </div>
+          <p v-if="card.ankiCardId" class="anki-front" data-test="anki-front">{{ card.ankiFront }}</p>
+          <p v-else class="anki-empty" data-test="anki-empty">暂无</p>
+        </section>
         <el-button class="full" text data-test="back-camp" @click="$router.push(`/bootcamp/${card.bootcampId}`)">返回训练营</el-button>
       </aside>
       <article id="learn-card-main" class="reader-main" :class="themeClass">
-        <h1>{{ card.title }}</h1>
+        <h1>{{ readingTitle }}</h1>
         <div class="reader-meta">
           <span v-if="card.planDate">发布于 {{ card.planDate }}</span>
-          <span>阅读：{{ card.articleReadCt ?? '—' }}</span>
+          <span>阅读：{{ readingReadCt }}</span>
           <span v-if="card.estMinutes">预计：{{ card.estMinutes }} 分钟</span>
           <ReaderTheme/>
           <span>提问：{{ askCount }}</span>
           <ReaderFav :fav="fav" @toggle="toggleFav"/>
         </div>
-        <AudioBar :src="card.audioUrl" :title="card.title"/>
-        <p v-if="card.summary" class="summary">{{ card.summary }}</p>
-        <MarkdownView id="learn-card-preview" :content="card.content"/>
+        <AudioBar :src="card.audioUrl" :title="readingTitle"/>
+        <p v-if="readingSummary" class="summary">{{ readingSummary }}</p>
+        <MarkdownView id="learn-card-preview" :content="readingContent"/>
+        <el-alert v-if="article && article.contendIsEnd === false" type="warning" :closable="false" class="limit">
+          <template #title>
+            <template v-if="!userStore.isLogin()">
+              登录后可继续阅读 <el-button link type="primary" @click="userStore.openLoginDialog()">去登录</el-button>
+            </template>
+            <template v-else>开通 VIP 后可阅读全文</template>
+          </template>
+        </el-alert>
         <nav class="reader-pager">
           <router-link v-if="card.prev" :to="`/learn-card/${card.prev.id}?campId=${card.bootcampId}`">← {{ card.prev.title }}</router-link>
           <span v-else>已是第一篇</span>
@@ -58,7 +71,7 @@
         </nav>
         <InteractionPanel :type="2" :target-id="card.id"/>
       </article>
-      <ArticleToc v-show="tocOpen" root="learn-card-preview" :content="card.content"/>
+      <ArticleToc v-show="tocOpen" root="learn-card-preview" :content="readingContent"/>
       <ReaderRails anchor="#learn-card-main" :left-open="sideOpen" :right-open="tocOpen"
                    @toggle-left="sideOpen = !sideOpen" @toggle-right="tocOpen = !tocOpen"/>
       <AiFloat :prompt="`请讲解知识卡片：${card.title}`"/>
@@ -67,7 +80,7 @@
 </template>
 
 <script setup>
-import {computed, ref} from 'vue'
+import {computed, ref, watch} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import {ElMessage} from 'element-plus'
 import bootcampApi from '@/api/bootcampApi.js'
@@ -112,11 +125,31 @@ const userStore = useReload(() => {
 useStudyTimer(() => userStore.isLogin() ? card.value?.bootcampId : null)
 
 const detailList = computed(() => card.value?.articles || [])
+const selectedId = computed(() => {
+  const want = Number(route.params.articleId)
+  if (detailList.value.some(a => a.id === want)) return want
+  return detailList.value[0]?.id || null
+})
+const article = ref(null)
+const readingTitle = computed(() => article.value?.title || card.value?.title || '')
+const readingSummary = computed(() => article.value?.summary || card.value?.summary || '')
+const readingContent = computed(() => article.value ? (article.value.contentMd || '') : (card.value?.content || ''))
+const readingReadCt = computed(() => article.value?.readCt ?? card.value?.articleReadCt ?? '—')
+const openArticle = (articleId) => {
+  router.replace({path: `/learn-card/${card.value.id}/${articleId}`, query: route.query})
+}
+watch([() => card.value?.id, selectedId], async () => {
+  article.value = null
+  if (!selectedId.value) return
+  article.value = await bootcampApi.article(selectedId.value).catch(() => null)
+  if (card.value && !route.params.articleId) {
+    router.replace({path: `/learn-card/${card.value.id}/${selectedId.value}`, query: route.query})
+  }
+})
 const unreadNote = computed(() => {
   const left = (card.value?.siblings || []).filter(c => !c.learned).length
   return left ? `还有 ${left} 张卡片未学完` : '本训练营卡片都已学完'
 })
-const ankiLabel = computed(() => card.value?.ankiCardId ? (card.value.ankiStatus || '开始复习') : '暂无 Anki')
 const mark = async (learned) => {
   if (!userStore.isLogin()) return userStore.openLoginDialog()
   saving.value = true
@@ -169,8 +202,13 @@ const openAnki = async () => {
 .side-empty, .side-note { margin: 8px 0; color: #909399; font-size: 12px; }
 .full { width: 100%; margin: 6px 0 0; }
 .done-btn { --el-button-bg-color: #f07c16; --el-button-border-color: #f07c16; --el-button-text-color: #fff; --el-button-hover-bg-color: #f39a4a; --el-button-hover-border-color: #f39a4a; --el-button-hover-text-color: #fff; }
-.pair-actions { display: flex; gap: 8px; margin-top: 8px; }
-.pair-actions .el-button { flex: 1; margin: 0; }
+.anki-box { margin-top: 10px; padding: 10px; border: 1px solid #ebeef5; border-radius: 8px; background: #fafafa; }
+.anki-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: #606266; }
+.anki-head button { border: 0; background: none; color: #409eff; cursor: pointer; padding: 0; }
+.anki-front { margin: 8px 0 0; color: #303133; font-size: 13px; line-height: 1.5; }
+.anki-empty { margin: 8px 0 0; color: #909399; font-size: 13px; }
 .summary { margin: 0 0 16px; padding: 12px 16px; background: #fff5ec; border-radius: 8px; color: #606266; }
 .theme { border: 0; background: none; color: #409eff; cursor: pointer; }
+.catalog-item { width: 100%; border: 0; background: none; text-align: left; cursor: pointer; }
+.limit { margin: 12px 0; }
 </style>

@@ -6,7 +6,7 @@
 
 | 功能 | 路由 | 页面 | 接口 | 表 | 后台 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 首页 | `/` | `Home.vue` | `/article/public/page` | `article` | `/admin/article` | 已上线 |
+| 首页 | `/` | `Home.vue` | `/article/public/page` | `article`、`article.exam_subject` | `/admin/article` | 已上线。可按五个高级资格科目筛选文章 |
 | 文章阅读、搜索 | `/article/:id` | `Article.vue`、`BasePage.vue` | `/article/public/{id}`、`/article/public/page` | `article`、`article_detail` | `/admin/article` | 部分。搜索弹窗有关键词和语义两种；关键词只匹配标题，语义匹配标题和摘要 |
 | 教程 | `/courses`、`/course/:id/:articleId?` | `CourseList.vue`、`Course.vue` | `/article/public/course/*` | `course`、`course_detail` | `/admin/course` | 已上线。课程阅读页布局见训练营教程阅读页 |
 | 资源友链 | `/website` | `FcWebsite.vue` | `/website/public/*` | `website`、`website_cate` | `/admin/website` | 已上线 |
@@ -19,7 +19,7 @@
 | 功能 | 路由 | 页面 | 接口 | 表 | 后台 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 题库管理 | — | `admin/AdminPaperQuestion.vue` | `/paper/question/*`、`/paper/question/full` | `question`、`paper_question` | `/admin/paperQue` | 已上线。每条题目只有「编辑」和「删除」。点「编辑」或「新增题目」后，在同一处改题目名、问题、题型、选项、参考答案和解析，一次保存 |
-| 真题列表、作答 | `/papers`、`/paperDetail/:id/:questionId?` | `PaperList.vue`、`PaperDetail.vue`、`practice/DailyAgentPanel.vue` | `/paper/public/*`、`/practice/answer`、`/ai/chats/send-stream` | `paper`、`paper_cate`、`question`、`ai_chat`、`ai_chat_message` | `/admin/paperQue` | 已上线。作答页左侧是题目卡，含标题、试卷信息和本题信息两行、题干、选项，底部左侧帮助和设置，右侧上一题和下一题。题目下方整行是「解题助手智能体」，右侧按钮「去分析」。右侧上方是本地微信扫码占位，下方是题号答题卡、分页和交卷，当前题高亮。点「去分析」后留在当前题，右侧打开面板并让出答题卡，向右收起后答题卡重新露出。「解题思路」填入「讲解该题」，「模拟题」填入「生成模拟题」，发送后才请求模型。发送内容去掉首尾空白后，若以「讲解该题」或「生成模拟题」作为明确意图，服务端分别注入讲解或模拟题模板。用户在请求讲解当前这道题时，即使说法和「这道题给我讲解下」不完全一样，也注入真题深度解析模板。其它提问不套这三份模板。面板显示本次技能。回复按段输出，并显示思考用时，可展开收起。面板有对话轮次目录。消息可复制和复制MD，回复还可收藏。未配置模型时面板提示原因 |
+| 真题列表、作答 | `/papers`、`/paperDetail/:id/:questionId?` | `PaperList.vue`、`PaperDetail.vue`、`practice/DailyAgentPanel.vue` | `/paper/public/*`、`/practice/answer`、`/ai/chats/send-stream` | `paper`、`paper_cate`、`question`、`question.exam_subject`、`ai_chat`、`ai_chat_message` | `/admin/paperQue` | 已上线。科目含信息系统项目管理师、系统分析师、系统架构设计师、网络规划设计师、系统规划与管理师。作答页左侧是题目卡，含标题、试卷信息和本题信息两行、题干、选项，底部左侧帮助和设置，右侧上一题和下一题。题目下方整行是「解题助手智能体」，右侧按钮「去分析」。右侧上方是本地微信扫码占位，下方是题号答题卡、分页和交卷，当前题高亮。点「去分析」后留在当前题，右侧打开面板并让出答题卡，向右收起后答题卡重新露出。「解题思路」填入「讲解该题」，「模拟题」填入「生成模拟题」，发送后才请求模型。发送内容去掉首尾空白后，若以「讲解该题」或「生成模拟题」作为明确意图，服务端分别注入讲解或模拟题模板。用户在请求讲解当前这道题时，即使说法和「这道题给我讲解下」不完全一样，也注入真题深度解析模板。其它提问不套这三份模板。面板显示本次技能。回复按段输出，并显示思考用时，可展开收起。面板有对话轮次目录。消息可复制和复制MD，回复还可收藏。未配置模型时面板提示原因 |
 | 每日一练 | `/daily-practice` | `practice/DailyPractice.vue`、`DailyExam.vue`、`DailyAgentPanel.vue`、`PracticeReport.vue` | `/practice/daily`、`/practice/records/{id}/finish`、`/practice/records/{id}/analysis`、`/ai/chats/send` | `practice_record`、`question.knowledge_point`、`ai_chat`、`ai_chat_message` | — | 已上线。作答页含试卷信息、收藏、模式切换、题型与知识点、答题卡和交卷。交卷后显示得分、用时、对错答题卡、知识点分析和解析。可切换练习或考试模式。作答页点「去分析」在右侧打开解题助手智能体，可向右收起。面板显示解题智能体、关联信息和当前试卷、题号、题型、单选或多选、状态。「解题思路」填入「讲解该题」，「模拟题」填入「生成模拟题」，发送后才请求模型。关键字触发规则与试卷作答页相同，面板显示本次技能。回复按段输出，显示思考用时，可展开收起，并有对话轮次目录。消息可复制和复制MD，回复还可收藏。未配置 AI 时，面板、生成分析和学习智能体会提示原因 |
 | 错题、刷题记录 | `/error-questions`、`/paper/records`、`/paper/records/:id` | `practice/ErrorQuestions.vue`、`PracticeRecords.vue` | `/practice/errors`、`/practice/records` | `error_question`、`practice_answer` | — | 已上线。记录卡片的作答时间写成开始至结束，用时右侧显示知识卡片 |
 | 文章编辑 | `/editArticle` | `EditArticle.vue` | `/article/*`、`/admin/media` | `article`、`article_detail`、`media_file` | `/admin/article` | 已上线。编辑器左右对照，显示字数，插图上传到当前文件存储 |
@@ -28,10 +28,10 @@
 
 | 功能 | 路由 | 页面 | 接口 | 表 | 后台 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 训练营列表、首页 | `/bootcamps?forceList=1`、`/bootcamp/:id` | `bootcamp/BootcampList.vue`、`BootcampHome.vue` | `/bootcamp/public/*`、`/bootcamp/study/{id}/join` | `bootcamp`、`bootcamp_user`、`learn_card`、`learn_record` | `/admin/bootcamp`、`/admin/learn-card` | 已上线。首页可在卡片视图和教程视图之间切换。点「教程视图」整页进入阅读布局，点「卡片视图」回到卡片 |
-| 教程、知识卡片 | `/bootcamp/:id/tutorial/:articleId?`、`/learn-card/:id` | `BootcampTutorial.vue`、`LearnCardDetail.vue` | `/bootcamp/public/{id}/tutorial`、`/bootcamp/public/card/{id}` | `learn_card`、`learn_record`、`article.limit_type` | `/admin/learn-card` | 已上线。教程视图左侧是训练营信息和可展开目录，中间是标题、视频条、学习说明和正文，右侧是本文目录和去留言，右下角是学习智能体。阅读页左右两侧各有垂直居中的圆按钮：左边收起或恢复左侧内容，右边收起或恢复本文目录，收起后正文变宽。点「主题」加当前配色名会弹出菜单，左侧是配色、字号、行距、段宽、字体，配色可选报刊体、纯净白、护眼绿、暗夜色、科技蓝、海盐青、清新绿、橄榄白、蓝雪白，选择后正文立刻变化并记住。「收藏」前有星星，未收藏是空心，已收藏是实心，点击后立刻切换。卡片左栏含进度、我已学完、开始做题、Anki 和返回训练营。本文目录可展开多级标题，并可跳到留言 |
+| 训练营列表、首页 | `/bootcamps?forceList=1`、`/bootcamp/:id` | `bootcamp/BootcampList.vue`、`BootcampHome.vue` | `/bootcamp/public/*`、`/bootcamp/study/{id}/join` | `bootcamp`、`bootcamp_user`、`learn_card`、`learn_record` | `/admin/bootcamp`、`/admin/learn-card` | 已上线。列表是封面卡片，含标题、标签、日期和右侧按钮。已开始显示「立即学习」，未开始显示「加入训练营」，列表上没有 Anki 复习。列表可按五个高级资格科目筛选，并单独露出「系统架构设计师」入口。首页可在卡片视图和教程视图之间切换。点「教程视图」整页进入阅读布局，点「卡片视图」回到卡片 |
+| 教程、知识卡片 | `/bootcamp/:id/tutorial/:articleId?`、`/learn-card/:id` | `BootcampTutorial.vue`、`LearnCardDetail.vue` | `/bootcamp/public/{id}/tutorial`、`/bootcamp/public/card/{id}` | `learn_card`、`learn_card_article`、`learn_record`、`article.limit_type` | `/admin/learn-card` | 已上线。一张卡片可关联多篇文章，左侧知识详解列出这些文章，点一篇后中间显示该篇。每天发布一张计划卡片。文章开头可用图片语法挂 mp4/webm，用 mindmap 代码块挂脑图。教程视图左侧是训练营信息和可展开目录，中间是标题、视频条、学习说明和正文，右侧是本文目录和去留言，右下角是学习智能体。阅读页左右两侧各有垂直居中的圆按钮：左边收起或恢复左侧内容，右边收起或恢复本文目录，收起后正文变宽。点「主题」加当前配色名会弹出菜单，左侧是配色、字号、行距、段宽、字体，配色可选报刊体、纯净白、护眼绿、暗夜色、科技蓝、海盐青、清新绿、橄榄白、蓝雪白，选择后正文立刻变化并记住。「收藏」前有星星，未收藏是空心，已收藏是实心，点击后立刻切换。卡片左栏含进度、我已学完、开始做题和返回训练营。左栏保留 Anki 区域，已有卡片时显示卡片正面，没有时显示「暂无」。本文目录可展开多级标题，并可跳到留言 |
 | 打卡动态 | `/learn-community` | `PunchFeed.vue` | `/bootcamp/study/{id}/punch`、`punch-feed` | `punch_record` | — | 已上线 |
-| Anki 间隔复习 | `/anki-review` | `AnkiReview.vue`、`LearnCardDetail.vue` | `/bootcamp/study/{id}/anki-queue`、`anki-stats`、卡片 `/anki-review` | `anki_card`、`anki_progress`、`bootcamp.anki_new_limit`、`anki_review_limit` | `/admin/learn-card` 编辑 Anki 正面/背面 | 已上线 |
+| Anki 间隔复习 | `/anki-review` | `AnkiReview.vue`、`LearnCardDetail.vue` | `/bootcamp/study/{id}/anki-queue`、`anki-stats`、卡片 `/anki-review` | `anki_card`、`anki_card.exam_subject`、`anki_progress`、`bootcamp.anki_new_limit`、`anki_review_limit` | `/admin/learn-card` 编辑 Anki 正面/背面和考试科目 | 已上线。复习页可按五个高级资格科目筛选 |
 
 ## 站点公共能力
 

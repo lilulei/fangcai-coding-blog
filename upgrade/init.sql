@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS `article` (
                            `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
                            `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '删除状态，0未删除，1删除',
                            `read_ct` int(11) unsigned NOT NULL DEFAULT '0' COMMENT '阅读数',
+                           `exam_subject` varchar(32) NOT NULL DEFAULT '' COMMENT '考试科目，空表示未归属',
                            PRIMARY KEY (`id`),
                            KEY `idx_title` (`title`)
 ) ENGINE=InnoDB AUTO_INCREMENT=73 DEFAULT CHARSET=utf8mb4 COMMENT='文章表';
@@ -329,6 +330,7 @@ CREATE TABLE IF NOT EXISTS `question` (
                             `choice_options` text COMMENT '选择题选项，JSON 字符串数组，依次对应 A、B、C…',
                             `choice_answer` varchar(32) DEFAULT NULL COMMENT '选择题正确答案，如 A 或 A,C',
                             `knowledge_point` varchar(64) NOT NULL DEFAULT '' COMMENT '知识点，用于成绩报告分析',
+                            `exam_subject` varchar(32) NOT NULL DEFAULT '' COMMENT '考试科目，空表示未归属',
                             `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
                             `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
                             `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '删除状态，0未删除，1删除',
@@ -433,6 +435,17 @@ CREATE TABLE IF NOT EXISTS `learn_card` (
     KEY `idx_bootcamp` (`bootcamp_id`, `order_num`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='知识卡片';
 
+CREATE TABLE IF NOT EXISTS `learn_card_article` (
+    `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `learn_card_id` int(11) unsigned NOT NULL COMMENT '知识卡片ID',
+    `article_id` int(11) unsigned NOT NULL COMMENT '教程文章ID',
+    `order_num` int(11) unsigned NOT NULL DEFAULT '1' COMMENT '卡片内顺序，升序',
+    `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_card_article` (`learn_card_id`, `article_id`),
+    KEY `idx_card` (`learn_card_id`, `order_num`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='知识卡片关联的教程文章';
+
 CREATE TABLE IF NOT EXISTS `learn_record` (
     `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
     `user_id` int(11) unsigned NOT NULL COMMENT '用户ID',
@@ -458,6 +471,7 @@ CREATE TABLE IF NOT EXISTS `anki_card` (
     `learn_card_id` int(11) unsigned DEFAULT NULL COMMENT '关联的知识卡片ID',
     `front` varchar(500) NOT NULL COMMENT '正面：问题',
     `back` text NOT NULL COMMENT '背面：答案',
+    `exam_subject` varchar(32) NOT NULL DEFAULT '' COMMENT '考试科目，空表示未归属',
     `order_num` int(11) unsigned NOT NULL DEFAULT '999' COMMENT '顺序号,升序排序',
     `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
@@ -3564,5 +3578,28 @@ FROM ai_reply_template t
 WHERE t.code = 'deep' AND t.is_deleted = 0
   AND NOT EXISTS (SELECT 1 FROM ai_reply_trigger r WHERE r.name = '讲解当前题' AND r.is_deleted = 0)
 LIMIT 1;
+
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'article' AND COLUMN_NAME = 'exam_subject') = 0, 'ALTER TABLE `article` ADD COLUMN `exam_subject` varchar(32) NOT NULL DEFAULT '''' COMMENT ''考试科目，空表示未归属''', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'question' AND COLUMN_NAME = 'exam_subject') = 0, 'ALTER TABLE `question` ADD COLUMN `exam_subject` varchar(32) NOT NULL DEFAULT '''' COMMENT ''考试科目，空表示未归属''', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'anki_card' AND COLUMN_NAME = 'exam_subject') = 0, 'ALTER TABLE `anki_card` ADD COLUMN `exam_subject` varchar(32) NOT NULL DEFAULT '''' COMMENT ''考试科目，空表示未归属''', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
+
+-- 已有单篇关联补进关联表。已有记录跳过，不改原卡片上的 article_id。
+INSERT INTO learn_card_article (learn_card_id, article_id, order_num)
+SELECT c.id, c.article_id, 1
+FROM learn_card c
+WHERE c.article_id IS NOT NULL AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM learn_card_article a
+    WHERE a.learn_card_id = c.id AND a.article_id = c.article_id
+  );
 
 SET FOREIGN_KEY_CHECKS = 1;

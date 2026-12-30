@@ -114,7 +114,13 @@ class CommunityLogicTest {
         assertThatThrownBy(() -> MediaStorage.detect("a.jpg", "image/jpeg", png)).isInstanceOf(FcBusinessException.class);
         assertThatThrownBy(() -> MediaStorage.detect("a.png", "text/html", png)).isInstanceOf(FcBusinessException.class);
         assertThatThrownBy(() -> MediaStorage.detect("a.png", "image/png", Arrays.copyOf(png, 12))).isInstanceOf(FcBusinessException.class);
-        assertThatThrownBy(() -> MediaStorage.checkSize(MediaStorage.MAX_SIZE + 1)).isInstanceOf(FcBusinessException.class);
+        assertThatThrownBy(() -> MediaStorage.checkSize(MediaStorage.MAX_VIDEO_SIZE + 1)).isInstanceOf(FcBusinessException.class);
+        byte[] mp4 = new byte[16];
+        mp4[4] = 'f';
+        mp4[5] = 't';
+        mp4[6] = 'y';
+        mp4[7] = 'p';
+        assertThat(MediaStorage.detect("clip.mp4", "video/mp4", mp4)).isEqualTo(MediaStorage.Kind.MP4);
         assertThatThrownBy(() -> MediaStorage.checkSize(0)).isInstanceOf(FcBusinessException.class);
 
         MediaStorage storage = new MediaStorage(dir.resolve("store").toString());

@@ -123,7 +123,7 @@ public class BootcampService {
      */
     static List<LearnCard> pickToday(List<LearnCard> all, Map<Integer, LocalDateTime> learned, LocalDate today, int limit) {
         if (all.stream().anyMatch(c -> c.getPlanDate() != null)) {
-            return all.stream().filter(c -> today.equals(c.getPlanDate())).toList();
+            return all.stream().filter(c -> today.equals(c.getPlanDate())).limit(1).toList();
         }
         List<LearnCard> picked = new ArrayList<>(all.stream().filter(c -> isOn(learned.get(c.getId()), today)).toList());
         for (LearnCard c : all) {
@@ -154,14 +154,13 @@ public class BootcampService {
         Course course = db.publishedCourse(bootcamp);
         List<BootcampRes.TutorialArticle> tutorialArticles = course == null
                 ? List.of() : db.courseArticleItems(course.getId(), true);
-        BootcampRes.TutorialArticle article = card.getArticleId() == null ? null : tutorialArticles.stream()
-                .filter(a -> a.id().equals(card.getArticleId())).findFirst().orElse(null);
+        List<BootcampRes.TutorialArticle> cardArticles = cardArticles(card, tutorialArticles);
+        BootcampRes.TutorialArticle article = cardArticles.isEmpty() ? null : cardArticles.get(0);
         Integer articleReadCt = null;
         if (article != null) {
             Article linked = db.articleMapper.selectById(article.id());
             articleReadCt = linked == null ? 0 : linked.getReadCt();
         }
-        List<BootcampRes.TutorialArticle> cardArticles = article == null ? List.of() : List.of(article);
         LearnRecord rec = userId == null ? null : db.learnRecordMapper.selectOne(Wrappers.<LearnRecord>lambdaQuery()
                 .eq(LearnRecord::getUserId, userId).eq(LearnRecord::getLearnCardId, cardId));
         Set<Integer> started = startedCards(userId, bootcamp.getId());
@@ -175,6 +174,7 @@ public class BootcampService {
         int ankiNewCount = 0;
         AnkiCard anki = db.ankiCardMapper.selectOne(Wrappers.<AnkiCard>lambdaQuery()
                 .eq(AnkiCard::getLearnCardId, cardId).last("LIMIT 1"));
+        String ankiFront = anki == null || anki.getFront() == null ? "" : anki.getFront();
         if (anki != null) {
             ankiCardId = anki.getId();
             if (userId != null) {
@@ -208,7 +208,21 @@ public class BootcampService {
                 rec == null || rec.getPracticeCount() == null ? 0 : rec.getPracticeCount(),
                 siblingCards, ankiStatus, ankiCardId, ankiDue, ankiState, ankiDueCount, ankiNewCount,
                 cardArticles, articleReadCt,
-                card.getAudioUrl() == null ? "" : card.getAudioUrl(), card.getPaperId());
+                card.getAudioUrl() == null ? "" : card.getAudioUrl(), card.getPaperId(), ankiFront);
+    }
+
+    /** 卡片关联的文章。没有关联表记录时，退回卡片上原来的单篇文章。 */
+    private List<BootcampRes.TutorialArticle> cardArticles(LearnCard card, List<BootcampRes.TutorialArticle> tutorial) {
+        Map<Integer, BootcampRes.TutorialArticle> byId = tutorial.stream()
+                .collect(Collectors.toMap(BootcampRes.TutorialArticle::id, Function.identity(), (a, b) -> a, LinkedHashMap::new));
+        List<Integer> ids = db.learnCardArticleMapper.selectList(Wrappers.<LearnCardArticle>lambdaQuery()
+                        .eq(LearnCardArticle::getLearnCardId, card.getId())
+                        .orderByAsc(LearnCardArticle::getOrderNum, LearnCardArticle::getId))
+                .stream().map(LearnCardArticle::getArticleId).toList();
+        if (ids.isEmpty() && card.getArticleId() != null) {
+            ids = List.of(card.getArticleId());
+        }
+        return ids.stream().map(byId::get).filter(Objects::nonNull).toList();
     }
 
     public BootcampRes.Tutorial tutorial(Integer bootcampId) {
@@ -394,10 +408,18 @@ public class BootcampService {
     }
 
     public BootcampRes.AnkiQueue ankiQueue(Integer bootcampId, Integer userId, Integer learnCardId) {
+        return ankiQueue(bootcampId, userId, learnCardId, null);
+    }
+
+    public BootcampRes.AnkiQueue ankiQueue(Integer bootcampId, Integer userId, Integer learnCardId, String examSubject) {
         requireUser(userId);
         Bootcamp bootcamp = db.requirePublished(bootcampId);
         requireAnkiAccess(bootcamp, userId);
+        String subject = cn.fangcai.blog.consts.ExamSubjects.filter(examSubject);
         List<AnkiCard> cards = availableAnkiCards(bootcampId);
+        if (!subject.isEmpty()) {
+            cards = cards.stream().filter(c -> subject.equals(c.getExamSubject())).toList();
+        }
         Map<Integer, AnkiProgress> progress = progressMap(userId, bootcampId);
         LocalDate today = today();
         int newLimit = limitOf(bootcamp.getAnkiNewLimit(), 10);

@@ -59,6 +59,7 @@ public class PracticeAdminService {
             q.setAnswer(req.getAnswer());
             q.setAnalysis(req.getAnalysis());
             q.setQuestionType(req.getQuestionType());
+            q.setExamSubject(cn.fangcai.blog.consts.ExamSubjects.normalize(req.getExamSubject()));
             questionMapper.insert(q);
         } else {
             q = requireQuestion(req.getId());
@@ -67,7 +68,8 @@ public class PracticeAdminService {
                     .set(Question::getName, name)
                     .set(Question::getIntro, req.getIntro())
                     .set(Question::getAnswer, req.getAnswer())
-                    .set(Question::getAnalysis, req.getAnalysis()));
+                    .set(Question::getAnalysis, req.getAnalysis())
+                    .set(Question::getExamSubject, cn.fangcai.blog.consts.ExamSubjects.normalize(req.getExamSubject())));
         }
         PracticeReq.ChoiceSave choice = new PracticeReq.ChoiceSave();
         choice.setId(q.getId());

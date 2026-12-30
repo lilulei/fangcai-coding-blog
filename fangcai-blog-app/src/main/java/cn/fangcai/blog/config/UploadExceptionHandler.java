@@ -17,6 +17,6 @@ public class UploadExceptionHandler {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     @ResponseStatus(HttpStatus.PAYLOAD_TOO_LARGE)
     public FcResult<?> tooLarge() {
-        return FcResult.ERROR(HttpStatus.PAYLOAD_TOO_LARGE.value(), "413", "文件不能超过 5MB");
+        return FcResult.ERROR(HttpStatus.PAYLOAD_TOO_LARGE.value(), "413", "文件不能超过 20MB");
     }
 }

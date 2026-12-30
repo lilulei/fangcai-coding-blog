@@ -683,7 +683,181 @@ WHERE title = '二进制与字节';
 UPDATE learn_card SET audio_url = '/sample-reader.wav' WHERE title IN ('补码表示法', 'UTF-8 编码', '进程与线程', '时间片轮转调度', '分页存储管理', 'TCP/IP 四层模型', 'TCP 三次握手', 'DNS 解析', '如何使用间隔复习');
 UPDATE learn_card SET paper_id = (SELECT id FROM paper WHERE name = '【示例】数据结构小测' AND is_deleted = 0 LIMIT 1)
 WHERE title = '二进制与字节';
-UPDATE article_detail SET content_md = '## 二进制\n\n### 位的含义\n\n计算机用 0 和 1 表示信息。\n\n### 字节\n\n8 个二进制位组成 1 个字节。\n\n- 十进制 13 = 二进制 1101\n- 1 个字节能表示 256 种状态\n\n## 补码\n\n### 为什么用补码\n\n负数的补码等于其绝对值的二进制逐位取反再加 1。使用补码后，减法可以用加法电路完成。\n\n## 字符编码\n\n### ASCII\n\nASCII 用 7 位表示 128 个字符。\n\n### UTF-8\n\nUTF-8 是变长编码，兼容 ASCII，常用汉字占 3 个字节。'
+UPDATE article_detail SET content_md = '![示例讲解](/sample-reader.mp4)\n\n```mindmap\n数据表示\n  二进制\n  补码\n  字符编码\n```\n\n## 二进制\n\n### 位的含义\n\n计算机用 0 和 1 表示信息。\n\n### 字节\n\n8 个二进制位组成 1 个字节。\n\n- 十进制 13 = 二进制 1101\n- 1 个字节能表示 256 种状态\n\n## 补码\n\n### 为什么用补码\n\n负数的补码等于其绝对值的二进制逐位取反再加 1。使用补码后，减法可以用加法电路完成。\n\n## 字符编码\n\n### ASCII\n\nASCII 用 7 位表示 128 个字符。\n\n### UTF-8\n\nUTF-8 是变长编码，兼容 ASCII，常用汉字占 3 个字节。'
 WHERE article_id = (SELECT id FROM article WHERE title = '第 1 讲 数据在计算机里怎么存' AND is_deleted = 0 LIMIT 1);
+
+COMMIT;
+
+-- 卡片多篇文章、每天一张、列表封面。重复执行不增加行。
+START TRANSACTION;
+
+SET @today = DATE(UTC_TIMESTAMP() + INTERVAL 8 HOUR);
+SET @uid = (SELECT id FROM `user` WHERE wx_open_id = 'dev-wx-mock-tester');
+SET @bc = (SELECT id FROM bootcamp WHERE title = '【示例】计算机基础 30 天训练营' AND is_deleted = 0 LIMIT 1);
+SET @course = (SELECT course_id FROM bootcamp WHERE id = @bc);
+
+INSERT INTO article (user_id, title, picture, summary, status, order_num)
+SELECT @uid, '调度前先看就绪队列', '', '先弄清哪些任务已经准备好运行。', 1, 4 FROM DUAL
+WHERE @bc IS NOT NULL AND NOT EXISTS (SELECT 1 FROM article WHERE title = '调度前先看就绪队列' AND is_deleted = 0);
+SET @extra1 = (SELECT id FROM article WHERE title = '调度前先看就绪队列' AND is_deleted = 0 LIMIT 1);
+INSERT INTO article_detail (article_id, content_md, content)
+SELECT @extra1, '## 就绪队列\n\n只有进入就绪队列的任务，调度器才会挑选它运行。\n\n## 等待\n\n正在等磁盘或网络的任务不在就绪队列里。', '' FROM DUAL
+WHERE @extra1 IS NOT NULL AND NOT EXISTS (SELECT 1 FROM article_detail WHERE article_id = @extra1);
+
+INSERT INTO article (user_id, title, picture, summary, status, order_num)
+SELECT @uid, '时间片长短怎么选', '', '时间片太长或太短都会影响体验。', 1, 5 FROM DUAL
+WHERE @bc IS NOT NULL AND NOT EXISTS (SELECT 1 FROM article WHERE title = '时间片长短怎么选' AND is_deleted = 0);
+SET @extra2 = (SELECT id FROM article WHERE title = '时间片长短怎么选' AND is_deleted = 0 LIMIT 1);
+INSERT INTO article_detail (article_id, content_md, content)
+SELECT @extra2, '## 太长\n\n时间片太长时，交互任务要等很久才轮到。\n\n## 太短\n\n时间片太短时，切换次数变多，真正用来计算的时间变少。', '' FROM DUAL
+WHERE @extra2 IS NOT NULL AND NOT EXISTS (SELECT 1 FROM article_detail WHERE article_id = @extra2);
+
+INSERT INTO course_detail (course_id, article_id, order_num)
+SELECT @course, @extra1, 4 FROM DUAL
+WHERE @course IS NOT NULL AND @extra1 IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM course_detail WHERE course_id = @course AND article_id = @extra1 AND is_deleted = 0);
+INSERT INTO course_detail (course_id, article_id, order_num)
+SELECT @course, @extra2, 5 FROM DUAL
+WHERE @course IS NOT NULL AND @extra2 IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM course_detail WHERE course_id = @course AND article_id = @extra2 AND is_deleted = 0);
+
+SET @todayCard = (SELECT id FROM learn_card WHERE bootcamp_id = @bc AND title = '时间片轮转调度' AND is_deleted = 0 LIMIT 1);
+SET @osArticle = (SELECT id FROM article WHERE title = '第 2 讲 操作系统做了什么' AND is_deleted = 0 LIMIT 1);
+INSERT INTO learn_card_article (learn_card_id, article_id, order_num)
+SELECT @todayCard, @osArticle, 1 FROM DUAL
+WHERE @todayCard IS NOT NULL AND @osArticle IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM learn_card_article WHERE learn_card_id = @todayCard AND article_id = @osArticle);
+INSERT INTO learn_card_article (learn_card_id, article_id, order_num)
+SELECT @todayCard, @extra1, 2 FROM DUAL
+WHERE @todayCard IS NOT NULL AND @extra1 IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM learn_card_article WHERE learn_card_id = @todayCard AND article_id = @extra1);
+INSERT INTO learn_card_article (learn_card_id, article_id, order_num)
+SELECT @todayCard, @extra2, 3 FROM DUAL
+WHERE @todayCard IS NOT NULL AND @extra2 IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM learn_card_article WHERE learn_card_id = @todayCard AND article_id = @extra2);
+
+INSERT INTO learn_card_article (learn_card_id, article_id, order_num)
+SELECT c.id, c.article_id, 1
+FROM learn_card c
+WHERE c.article_id IS NOT NULL AND c.is_deleted = 0
+  AND NOT EXISTS (SELECT 1 FROM learn_card_article a WHERE a.learn_card_id = c.id AND a.article_id = c.article_id);
+
+UPDATE learn_card SET plan_date = @today + INTERVAL -4 DAY WHERE bootcamp_id = @bc AND title = '二进制与字节';
+UPDATE learn_card SET plan_date = @today + INTERVAL -3 DAY WHERE bootcamp_id = @bc AND title = '补码表示法';
+UPDATE learn_card SET plan_date = @today + INTERVAL -2 DAY WHERE bootcamp_id = @bc AND title = 'UTF-8 编码';
+UPDATE learn_card SET plan_date = @today + INTERVAL -1 DAY WHERE bootcamp_id = @bc AND title = '进程与线程';
+UPDATE learn_card SET plan_date = @today + INTERVAL 0 DAY WHERE bootcamp_id = @bc AND title = '时间片轮转调度';
+UPDATE learn_card SET plan_date = @today + INTERVAL 1 DAY WHERE bootcamp_id = @bc AND title = '分页存储管理';
+UPDATE learn_card SET plan_date = @today + INTERVAL 2 DAY WHERE bootcamp_id = @bc AND title = 'TCP/IP 四层模型';
+UPDATE learn_card SET plan_date = @today + INTERVAL 3 DAY WHERE bootcamp_id = @bc AND title = 'TCP 三次握手';
+UPDATE learn_card SET plan_date = @today + INTERVAL 4 DAY WHERE bootcamp_id = @bc AND title = 'DNS 解析';
+UPDATE learn_card SET plan_date = @today + INTERVAL 5 DAY WHERE bootcamp_id = @bc AND title = '如何使用间隔复习';
+UPDATE bootcamp SET daily_card_count = 1 WHERE id = @bc;
+
+UPDATE bootcamp SET picture = '/bootcamp-cover-1.png' WHERE title = '【示例】计算机基础 30 天训练营' AND is_deleted = 0;
+UPDATE bootcamp SET picture = '/bootcamp-cover-2.png' WHERE title = '【示例】操作系统冲刺营' AND is_deleted = 0;
+UPDATE bootcamp SET picture = '/bootcamp-cover-3.png' WHERE title = '【示例】计算机网络通关营' AND is_deleted = 0;
+
+COMMIT;
+
+-- 五个高级资格科目，以及系统架构设计师训练营。今天只放一张可挂多篇文章的假数据卡片。
+-- 从明天起按十八天各留一张卡片，正文稍后写入，这里不编文档，也不插入题和 Anki。
+START TRANSACTION;
+
+SET @today = DATE(UTC_TIMESTAMP() + INTERVAL 8 HOUR);
+SET @uid = (SELECT id FROM `user` WHERE wx_open_id = 'dev-wx-mock-tester');
+
+INSERT INTO paper_cate (name, order_num, exam_date)
+SELECT '信息系统项目管理师', 11, NULL FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM paper_cate WHERE name = '信息系统项目管理师' AND is_deleted = 0);
+INSERT INTO paper_cate (name, order_num, exam_date)
+SELECT '系统分析师', 12, NULL FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM paper_cate WHERE name = '系统分析师' AND is_deleted = 0);
+INSERT INTO paper_cate (name, order_num, exam_date)
+SELECT '系统架构设计师', 13, NULL FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM paper_cate WHERE name = '系统架构设计师' AND is_deleted = 0);
+INSERT INTO paper_cate (name, order_num, exam_date)
+SELECT '网络规划设计师', 14, NULL FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM paper_cate WHERE name = '网络规划设计师' AND is_deleted = 0);
+INSERT INTO paper_cate (name, order_num, exam_date)
+SELECT '系统规划与管理师', 15, NULL FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM paper_cate WHERE name = '系统规划与管理师' AND is_deleted = 0);
+
+INSERT INTO course (user_id, title, picture, summary, status, order_num)
+SELECT @uid, '系统架构设计师讲义', '/bootcamp-cover-1.png', '今天的结构示例，正文稍后补充。', 1, 0 FROM DUAL
+WHERE @uid IS NOT NULL AND NOT EXISTS (SELECT 1 FROM course WHERE title = '系统架构设计师讲义' AND is_deleted = 0);
+SET @archCourse = (SELECT id FROM course WHERE title = '系统架构设计师讲义' AND is_deleted = 0 LIMIT 1);
+
+INSERT INTO bootcamp (title, summary, picture, exam_tag, subject_tag, camp_type, start_date, end_date, anki_vip_only, course_id, exam_name, exam_date, daily_card_count, status, order_num)
+SELECT '系统架构设计师', '系统架构设计师训练营入口。今天先放一张结构示例卡片，其后十八天的文档正文稍后写入。',
+       '/bootcamp-cover-1.png', '', '系统架构设计师', '必过营', @today, @today + INTERVAL 18 DAY, 0, @archCourse, '', NULL, 1, 1, 0
+FROM DUAL WHERE @archCourse IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM bootcamp WHERE title = '系统架构设计师' AND is_deleted = 0);
+SET @archBc = (SELECT id FROM bootcamp WHERE title = '系统架构设计师' AND is_deleted = 0 LIMIT 1);
+UPDATE bootcamp SET subject_tag = '系统架构设计师', course_id = @archCourse, picture = '/bootcamp-cover-1.png',
+       start_date = @today, end_date = @today + INTERVAL 18 DAY, daily_card_count = 1, status = 1, order_num = 0
+WHERE id = @archBc;
+
+INSERT INTO article (user_id, title, picture, summary, status, order_num, exam_subject)
+SELECT @uid, '今日结构文章一', '', '今天学习卡片的第一篇结构示例。', 1, 1, '系统架构设计师' FROM DUAL
+WHERE @uid IS NOT NULL AND NOT EXISTS (SELECT 1 FROM article WHERE title = '今日结构文章一' AND is_deleted = 0);
+INSERT INTO article (user_id, title, picture, summary, status, order_num, exam_subject)
+SELECT @uid, '今日结构文章二', '', '今天学习卡片的第二篇结构示例。', 1, 2, '系统架构设计师' FROM DUAL
+WHERE @uid IS NOT NULL AND NOT EXISTS (SELECT 1 FROM article WHERE title = '今日结构文章二' AND is_deleted = 0);
+SET @archA1 = (SELECT id FROM article WHERE title = '今日结构文章一' AND is_deleted = 0 LIMIT 1);
+SET @archA2 = (SELECT id FROM article WHERE title = '今日结构文章二' AND is_deleted = 0 LIMIT 1);
+UPDATE article SET exam_subject = '系统架构设计师' WHERE id IN (@archA1, @archA2);
+INSERT INTO article_detail (article_id, content_md, content)
+SELECT @archA1, '## 结构示例\n\n这篇是今天学习卡片的第一篇占位文章，正文稍后补充。', '' FROM DUAL
+WHERE @archA1 IS NOT NULL AND NOT EXISTS (SELECT 1 FROM article_detail WHERE article_id = @archA1);
+INSERT INTO article_detail (article_id, content_md, content)
+SELECT @archA2, '## 结构示例\n\n这篇是今天学习卡片的第二篇占位文章，正文稍后补充。', '' FROM DUAL
+WHERE @archA2 IS NOT NULL AND NOT EXISTS (SELECT 1 FROM article_detail WHERE article_id = @archA2);
+INSERT INTO course_detail (course_id, article_id, order_num)
+SELECT @archCourse, @archA1, 1 FROM DUAL
+WHERE @archCourse IS NOT NULL AND @archA1 IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM course_detail WHERE course_id = @archCourse AND article_id = @archA1 AND is_deleted = 0);
+INSERT INTO course_detail (course_id, article_id, order_num)
+SELECT @archCourse, @archA2, 2 FROM DUAL
+WHERE @archCourse IS NOT NULL AND @archA2 IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM course_detail WHERE course_id = @archCourse AND article_id = @archA2 AND is_deleted = 0);
+
+INSERT INTO learn_card (bootcamp_id, article_id, title, summary, content, category, plan_date, est_minutes, status, order_num)
+SELECT @archBc, @archA1, '今日学习卡片', '今天的结构示例，可切换两篇文章。', '## 今日学习卡片\n\n这张卡片用于核对多文章结构，正文稍后补充。',
+       '系统架构设计师', @today, 20, 1, 1
+FROM DUAL WHERE @archBc IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM learn_card WHERE bootcamp_id = @archBc AND title = '今日学习卡片' AND is_deleted = 0);
+SET @archToday = (SELECT id FROM learn_card WHERE bootcamp_id = @archBc AND title = '今日学习卡片' AND is_deleted = 0 LIMIT 1);
+UPDATE learn_card SET article_id = @archA1, plan_date = @today, status = 1, category = '系统架构设计师'
+WHERE id = @archToday;
+INSERT INTO learn_card_article (learn_card_id, article_id, order_num)
+SELECT @archToday, @archA1, 1 FROM DUAL
+WHERE @archToday IS NOT NULL AND @archA1 IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM learn_card_article WHERE learn_card_id = @archToday AND article_id = @archA1);
+INSERT INTO learn_card_article (learn_card_id, article_id, order_num)
+SELECT @archToday, @archA2, 2 FROM DUAL
+WHERE @archToday IS NOT NULL AND @archA2 IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM learn_card_article WHERE learn_card_id = @archToday AND article_id = @archA2);
+
+INSERT INTO learn_card (bootcamp_id, title, summary, content, category, plan_date, est_minutes, status, order_num)
+SELECT @archBc, CONCAT('架构学习卡片 ', LPAD(n.n, 2, '0')), '文档正文稍后写入。', '正文稍后写入。',
+       '系统架构设计师', @today + INTERVAL n.n DAY, 20, 1, n.n + 1
+FROM (
+  SELECT 1 n UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6
+  UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9 UNION ALL SELECT 10 UNION ALL SELECT 11 UNION ALL SELECT 12
+  UNION ALL SELECT 13 UNION ALL SELECT 14 UNION ALL SELECT 15 UNION ALL SELECT 16 UNION ALL SELECT 17 UNION ALL SELECT 18
+) n
+WHERE @archBc IS NOT NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM learn_card c
+    WHERE c.bootcamp_id = @archBc AND c.title = CONCAT('架构学习卡片 ', LPAD(n.n, 2, '0')) AND c.is_deleted = 0
+  );
+UPDATE learn_card c
+JOIN (
+  SELECT 1 n UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6
+  UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9 UNION ALL SELECT 10 UNION ALL SELECT 11 UNION ALL SELECT 12
+  UNION ALL SELECT 13 UNION ALL SELECT 14 UNION ALL SELECT 15 UNION ALL SELECT 16 UNION ALL SELECT 17 UNION ALL SELECT 18
+) n ON c.bootcamp_id = @archBc AND c.title = CONCAT('架构学习卡片 ', LPAD(n.n, 2, '0')) AND c.is_deleted = 0
+SET c.plan_date = @today + INTERVAL n.n DAY, c.status = 1, c.article_id = NULL;
 
 COMMIT;

@@ -84,17 +84,15 @@ public class PaperServiceImpl implements IPaperService {
                 .eq(cateId != null, Paper::getPaperCateId, cateId)
                 .orderByAsc(Paper::getOrderNum)
         );
-        if (CollUtil.isEmpty(papers)) {
-            return new ArrayList<>();
-        }
-        List<Integer> cateIdList = papers.stream().map(Paper::getPaperCateId).collect(Collectors.toList());
-
         List<PaperCate> paperCateList = paperCateMapper.selectList(new LambdaQueryWrapper<PaperCate>()
                 .select(PaperCate::getId, PaperCate::getName, PaperCate::getOrderNum)
-                .in(PaperCate::getId, cateIdList)
+                .eq(cateId != null, PaperCate::getId, cateId)
                 .orderByAsc(PaperCate::getOrderNum));
+        if (paperCateList.isEmpty()) {
+            return new ArrayList<>();
+        }
 
-        // 按 cateId 分组，并且每个 List<Paper> 按 orderNum 升序排序
+        // 没有试卷的科目也返回，方便按五个高级资格筛选。每个科目内的试卷按顺序号排列
         Map<Integer, List<PaperDto>> cateIdAndPaperMap = papers.stream()
                 .collect(Collectors.groupingBy(Paper::getPaperCateId,
                         Collectors.collectingAndThen(Collectors.toList(),
@@ -105,7 +103,7 @@ public class PaperServiceImpl implements IPaperService {
                         )));
         return paperCateList.stream()
                 .map(cate -> {
-                    List<PaperDto> paperDtoList = cateIdAndPaperMap.get(cate.getId());
+                    List<PaperDto> paperDtoList = cateIdAndPaperMap.getOrDefault(cate.getId(), List.of());
 
                     PaperListRes paperListRes = new PaperListRes();
                     paperListRes.setCateId(cate.getId());
@@ -213,6 +211,8 @@ public class PaperServiceImpl implements IPaperService {
         Page<Question> selectPage = questionMapper.selectPage(new Page<>(pageReq.getPage(), pageReq.getPageSize()),
                 new LambdaQueryWrapper<Question>()
                         .like(StrUtil.isNotBlank(pageReq.getName()), Question::getName, pageReq.getName())
+                        .eq(!cn.fangcai.blog.consts.ExamSubjects.filter(pageReq.getExamSubject()).isEmpty(),
+                                Question::getExamSubject, cn.fangcai.blog.consts.ExamSubjects.filter(pageReq.getExamSubject()))
                         .orderByDesc(Question::getId));
         List<QuestionRes> questionResList = selectPage.getRecords().stream()
                 .map(q -> PracticeAdminService.withChoice(q, true)).collect(Collectors.toList());

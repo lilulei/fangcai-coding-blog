@@ -17,6 +17,9 @@
           <el-option label="需登录" :value="1" />
           <el-option label="需VIP" :value="2" />
         </el-select>
+        <el-select v-model="articleQueryReq.examSubject" placeholder="考试科目" clearable style="width: 180px">
+          <el-option v-for="name in EXAM_SUBJECTS" :key="name" :label="name" :value="name"/>
+        </el-select>
         <el-select v-model="articleQueryReq.status" placeholder="发布状态" clearable  style="width: 120px">
           <el-option label="未发布" :value="0" />
           <el-option label="已发布" :value="1" />
@@ -58,6 +61,9 @@
               {{ scope.row.title }}
             </el-link>
           </template>
+        </el-table-column>
+        <el-table-column align="center" label="考试科目" width="150">
+          <template #default="scope">{{ scope.row.examSubject || '未归属' }}</template>
         </el-table-column>
         <el-table-column align="center" prop="id" label="主键" width="80"/>
         <el-table-column align="center" prop="readCt" label="阅读数" width="80"/>
@@ -159,6 +165,7 @@ import {useRouter} from 'vue-router';
 import {ElMessage, ElMessageBox} from "element-plus";
 import {Hide, Search, View} from "@element-plus/icons-vue";
 import articleApi from "@/api/articleApi.js";
+import {EXAM_SUBJECTS} from "@/constants/examSubjects.js";
 
 
 
@@ -168,6 +175,7 @@ const articleQueryReq = ref({
   currentPage: 1,
   pageSize: 10,
   title: '',
+  examSubject: '',
   limitType: null,
   status: null,
   orderField: 0,
@@ -194,9 +202,9 @@ const article = ref({
 const loadArticles = async (currentPage = 1) => {
 articleQueryReq.value.currentPage = currentPage;
   const pagePublicArticle = await articleApi.pageArticle(articleQueryReq.value);
+  articles.value = [];
+  totalArticles.value = pagePublicArticle?.total || 0;
   if (pagePublicArticle && pagePublicArticle.records.length > 0) {
-    articles.value = [];
-    totalArticles.value = pagePublicArticle.total;
     articles.value.push(...pagePublicArticle.records);
   }
 }

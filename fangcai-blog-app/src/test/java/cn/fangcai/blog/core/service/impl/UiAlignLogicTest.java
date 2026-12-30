@@ -28,6 +28,8 @@ class UiAlignLogicTest {
     void todayFollowsSchedule() {
         LearnCard a = card(1, TODAY.minusDays(1)), b = card(2, TODAY), c = card(3, null);
         assertThat(BootcampService.pickToday(List.of(a, b, c), Map.of(), TODAY, 3)).containsExactly(b);
+        LearnCard sameDay = card(4, TODAY);
+        assertThat(BootcampService.pickToday(List.of(a, b, sameDay, c), Map.of(), TODAY, 3)).containsExactly(b);
         assertThat(BootcampService.pickToday(List.of(a, c), Map.of(), TODAY, 3)).isEmpty();
     }
 
@@ -57,6 +59,6 @@ class UiAlignLogicTest {
     @Test
     void scriptsContainNewColumns() throws Exception {
         assertThat(Files.readString(Path.of("../upgrade/init.sql"))).contains("`paper_type`", "`category`", "`plan_date`",
-                "`est_minutes`", "`study_seconds`", "`study_tick_time`", "`points_cost`");
+                "`est_minutes`", "`study_seconds`", "`study_tick_time`", "`points_cost`", "`exam_subject`");
     }
 }

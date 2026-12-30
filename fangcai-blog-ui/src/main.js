@@ -18,12 +18,14 @@ import AdminBasePage from "@/layout/AdminBasePage.vue";
 
 import {config} from 'md-editor-v3';
 import MdTargetBlankConfig from '@/components/js/MdTargetBlankConfig.js';
+import MdMediaPlugin from '@/components/js/MdMediaPlugin.js';
 import {userContextStore} from "@/stores/UserContextStore.js";
 
 // 注册 md-editor-v3 插件,所有的 url 都会增加 target="_blank"
 config({
     markdownItConfig(md) {
         md.use(MdTargetBlankConfig);
+        md.use(MdMediaPlugin);
     }
 });
 const app = createApp(App)
@@ -63,4 +65,13 @@ userContext.ensureContext();
 // })
 
 app.mount('#app')
+
+const liftMindmaps = (root = document) => {
+    root.querySelectorAll?.('.md-editor-code .md-mindmap').forEach((map) => {
+        map.closest('.md-editor-code')?.replaceWith(map)
+    })
+}
+const mindObserver = new MutationObserver(() => liftMindmaps())
+mindObserver.observe(document.body, {childList: true, subtree: true})
+liftMindmaps()
 

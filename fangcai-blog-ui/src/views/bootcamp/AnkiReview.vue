@@ -18,8 +18,13 @@
           <div class="bc-head">
             <h2>间隔复习</h2>
             <el-select :model-value="data.bootcampId" class="picker" aria-label="选择训练营"
-                       @change="id => router.replace({path: '/anki-review', query: {bootcampId: id}})">
+                       @change="id => router.replace({path: '/anki-review', query: {bootcampId: id, examSubject: route.query.examSubject}})">
               <el-option v-for="b in data.camps" :key="b.id" :label="b.title" :value="b.id"/>
+            </el-select>
+            <el-select :model-value="route.query.examSubject || ''" class="picker" clearable placeholder="全部科目"
+                       aria-label="考试科目" data-test="anki-subject"
+                       @change="name => router.replace({path: '/anki-review', query: {bootcampId: data.bootcampId, examSubject: name || undefined}})">
+              <el-option v-for="name in EXAM_SUBJECTS" :key="name" :label="name" :value="name"/>
             </el-select>
           </div>
           <p class="lead">先看正面回忆，再翻开答案，按记忆程度安排下次出现时间。</p>
@@ -81,6 +86,7 @@ import bootcampApi from '@/api/bootcampApi.js'
 import BootcampShell from './BootcampShell.vue'
 import {useStudyTimer} from './useStudyTimer.js'
 import {isValidId, useLoader, useReload} from './useBootcamp.js'
+import {EXAM_SUBJECTS} from '@/constants/examSubjects.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -114,7 +120,11 @@ const {data, loading, error, load} = useLoader(async () => {
   }
   const learnCardId = isValidId(route.query.learnCardId) ? Number(route.query.learnCardId) : undefined
   try {
-    return {camps, ...(await bootcampApi.ankiQueue(id, learnCardId ? {learnCardId} : {}))}
+    const examSubject = typeof route.query.examSubject === 'string' ? route.query.examSubject : ''
+    return {camps, ...(await bootcampApi.ankiQueue(id, {
+      ...(learnCardId ? {learnCardId} : {}),
+      ...(examSubject ? {examSubject} : {}),
+    }))}
   } catch (e) {
     if (String(e?.message || '').includes('指定渠道')) {
       denied.value = true
@@ -131,7 +141,7 @@ const start = async () => {
   revealed.value = false
   reviewed.value = 0
 }
-useReload(start, () => [route.query.bootcampId, route.query.learnCardId])
+useReload(start, () => [route.query.bootcampId, route.query.learnCardId, route.query.examSubject])
 
 const current = computed(() => queue.value[0])
 const backPath = computed(() => data.value?.bootcampId ? `/bootcamp/${data.value.bootcampId}` : '/bootcamps?forceList=1')

@@ -26,6 +26,9 @@
         <el-table-column label="分类" width="110">
           <template #default="{row}">{{ row.category || '未归类' }}</template>
         </el-table-column>
+        <el-table-column label="文章" width="70">
+          <template #default="{row}">{{ (row.articleIds || (row.articleId ? [row.articleId] : [])).length || '—' }}</template>
+        </el-table-column>
         <el-table-column label="计划日期" width="110">
           <template #default="{row}">{{ row.planDate || '—' }}</template>
         </el-table-column>
@@ -62,9 +65,9 @@
               <el-option v-for="b in camps" :key="b.id" :label="b.title" :value="b.id"/>
             </el-select>
           </el-form-item>
-          <el-form-item label="关联文章" prop="articleId">
-            <el-select v-model="form.articleId" clearable filterable
-                       :placeholder="articles.length ? '不关联' : '训练营未关联教程或教程为空'">
+          <el-form-item label="关联文章" prop="articleIds">
+            <el-select v-model="form.articleIds" multiple clearable filterable
+                       :placeholder="articles.length ? '可不关联，可多选' : '训练营未关联教程或教程为空'">
               <el-option v-for="a in articles" :key="a.id" :label="a.title" :value="a.id"/>
             </el-select>
           </el-form-item>
@@ -82,6 +85,7 @@
             <span class="hint inline">分钟，选填</span>
           </el-form-item>
           <el-form-item label="正文" prop="content">
+            <MdInsertBar v-model="form.content"/>
             <el-input v-model="form.content" type="textarea" :rows="8" maxlength="20000" placeholder="支持 Markdown"/>
           </el-form-item>
           <el-form-item label="排序" prop="orderNum">
@@ -93,6 +97,11 @@
           </el-form-item>
           <el-form-item label="Anki 背面" prop="ankiBack">
             <el-input v-model="form.ankiBack" type="textarea" :rows="3" maxlength="5000" placeholder="选填，复习时翻开后显示"/>
+          </el-form-item>
+          <el-form-item label="考试科目" prop="examSubject">
+            <el-select v-model="form.examSubject" placeholder="未归属" clearable>
+              <el-option v-for="name in EXAM_SUBJECTS" :key="name" :label="name" :value="name"/>
+            </el-select>
           </el-form-item>
         </el-form>
         <template #footer>
@@ -111,6 +120,8 @@ import {adminLearnCardApi} from '@/api/bootcampApi.js'
 import {userContextStore} from '@/stores/UserContextStore.js'
 import {isValidId} from '@/views/bootcamp/useBootcamp.js'
 import {required, useAdminCrud} from '@/views/bootcamp/useAdminCrud.js'
+import MdInsertBar from '@/components/vue/MdInsertBar.vue'
+import {EXAM_SUBJECTS} from '@/constants/examSubjects.js'
 
 const can = userContextStore().hasAuthCode
 const initialId = useRoute().query.bootcampId
@@ -123,8 +134,8 @@ const {query, data, loading, error, reload, search, formRef, visible, saving, fo
       deleteHint: '配套的 Anki 卡片会一并删除。',
       query: {bootcampId: isValidId(initialId) ? Number(initialId) : null},
       blank: () => ({
-        bootcampId: null, articleId: null, title: '', summary: '', content: '',
-        category: '', planDate: null, estMinutes: null, orderNum: 999, ankiFront: '', ankiBack: '',
+        bootcampId: null, articleId: null, articleIds: [], title: '', summary: '', content: '',
+        category: '', planDate: null, estMinutes: null, orderNum: 999, ankiFront: '', ankiBack: '', examSubject: '',
       }),
     })
 
@@ -148,7 +159,8 @@ const loadArticles = async (bootcampId) => {
     if (form.value.bootcampId !== bootcampId) return
     articles.value = list
     // 文章已从教程中移除时清掉失效的关联
-    if (form.value.articleId && !list.some(a => a.id === form.value.articleId)) form.value.articleId = null
+    const ids = form.value.articleIds?.length ? form.value.articleIds : (form.value.articleId ? [form.value.articleId] : [])
+    form.value.articleIds = ids.filter(id => list.some(a => a.id === id))
   } catch (e) {
     // 拦截器已提示
   }
@@ -156,10 +168,12 @@ const loadArticles = async (bootcampId) => {
 const openForm = (row) => {
   open(row)
   if (!row) form.value.bootcampId = query.bootcampId || null
+  if (!form.value.articleIds) form.value.articleIds = form.value.articleId ? [form.value.articleId] : []
   loadArticles(form.value.bootcampId)
 }
 const changeCamp = (id) => {
   form.value.articleId = null
+  form.value.articleIds = []
   loadArticles(id)
 }
 
