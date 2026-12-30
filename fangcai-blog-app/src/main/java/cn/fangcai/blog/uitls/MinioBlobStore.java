@@ -11,7 +11,7 @@ import io.minio.RemoveObjectArgs;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 
-/** MinIO 存储。地址和密钥只来自环境变量，不写入站点配置 */
+/** MinIO 存储。连接信息由调用方传入，后台配置优先于环境变量 */
 public class MinioBlobStore implements ObjectBlobStore {
 
     private final String endpoint;
@@ -70,7 +70,7 @@ public class MinioBlobStore implements ObjectBlobStore {
 
     private MinioClient client() {
         if (blank(endpoint) || blank(accessKey) || blank(secretKey) || blank(bucket)) {
-            throw fail("MinIO 尚未配置，请设置 FANGCAI_MINIO_ENDPOINT、FANGCAI_MINIO_ACCESS_KEY、FANGCAI_MINIO_SECRET_KEY 和 FANGCAI_MINIO_BUCKET");
+            throw fail("MinIO 尚未配置，请在通用配置填写地址、Access Key、Secret Key 和 Bucket");
         }
         MinioClient current = client;
         if (current == null) {

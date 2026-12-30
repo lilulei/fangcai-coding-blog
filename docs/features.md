@@ -40,7 +40,7 @@
 | 积分 | `/normal-points`、`/points-records` | `NormalPoints.vue`、`PointsRecords.vue` | `/community/points` | `points_record`、`user_profile` | — | 已上线 |
 | 个人中心 | `/user-profile` | `UserProfile.vue` | `/community/profile` | `user`、`user_profile` | — | 已上线。页签为个人信息、我的收藏。左侧资料卡显示用户编号，VIP 与有效期在同一行，退出登录居中。右侧是基础资料，下方是普通积分、AI 积分和权益兑换。评论、名片、简介、积分等级和思维导图放在更多区域 |
 | 思维导图 | `/mind-map`、`/mind-map/:id` | `MindMapList.vue`、`MindMapEditor.vue` | `/community/mind-maps` | `mind_map`、`knowledge_category` | `/admin/knowledge-category` | 已上线 |
-| 媒体、站点配置 | — | — | `/admin/media`、`/admin/site-config` | `media_file`、`site_config` | `/admin/media`、`/admin/site-config` | 已上线。新上传文件默认存本地，可在通用配置把 `storage.type` 改为 minio 或 oss。地址和密钥只读环境变量，已保存文件仍从原位置读取 |
+| 媒体、站点配置 | — | — | `/admin/media`、`/admin/site-config` | `media_file`、`site_config` | `/admin/media`、`/admin/site-config` | 已上线。新上传默认存本地。通用配置可改本地目录，以及 MinIO、OSS 的地址、密钥、Bucket 和可选对外访问地址。后台保存的值优先于环境变量。密钥不回显，留空保存表示不修改。已保存文件仍从原位置读取 |
 
 ## 论文、AI、海报
 

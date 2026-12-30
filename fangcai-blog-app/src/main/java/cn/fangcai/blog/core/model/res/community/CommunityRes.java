@@ -85,7 +85,8 @@ public final class CommunityRes {
     }
 
     public record ConfigItem(String key, String group, String name, String description, String type,
-                             String value, String defaultValue, int min, int max, boolean customized) {
+                             String value, String defaultValue, int min, int max, boolean customized,
+                             boolean secret, boolean secretSet) {
     }
 
     public record Media(Integer id, String name, String contentType, long size, String url, String uploader,

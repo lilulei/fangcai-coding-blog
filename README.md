@@ -135,7 +135,7 @@ fangcai-coding-blog
 
 10. **刷题模块**：题目支持问答、单选和多选，已有题目保持为问答题。选择题由服务端判分，多选题需全部选对；问答题可保存作答并对照参考答案，不判分。作答、每日一练、错题和刷题记录需要登录，且只读写当前用户的数据。每日一练每个科目每天 5 道选择题。答错的选择题进入错题记录，重练答对或手动标记后归为已掌握。题型、选项和科目考试日期在后台「题库管理」中设置。
 
-11. **站点公共能力**：文章、知识卡片和题目可评论、收藏。评论按纯文本保存和显示，服务端拒绝脚本类标记；受限文章的评论仅对有全文阅读权限的用户开放。站内信、积分、个人中心和思维导图需要登录，且只读写当前用户的数据，入口在右上角铃铛和头像弹窗。积分只由服务端按规则发放（签到、训练营打卡、学完卡片、完成每日一练、发表评论），同一事项不重复发放，分值可在后台「通用配置」调整。AI 对话成功回复后按模型配置的每轮积分扣减（默认 1，设为 0 免费），消费不影响等级。训练营中任一卡片设置计划日期后，“今日卡片”按日期安排，否则按每日卡片数顺延。知识分类用于归类思维导图。媒体文件仅限后台上传，支持 PNG、JPG、GIF、WebP、PDF，单个不超过 5MB，默认存放在 `./media-files`，可用 `-Dblog-app-config.media-dir=/data/media` 指定，部署时请使用持久化目录。存储位置在后台「通用配置」的 `storage.type` 切换，可选 `local`、`minio`、`oss`，保存后对新上传立即生效。MinIO 使用环境变量 `FANGCAI_MINIO_ENDPOINT`、`FANGCAI_MINIO_ACCESS_KEY`、`FANGCAI_MINIO_SECRET_KEY`、`FANGCAI_MINIO_BUCKET`。OSS 使用 `FANGCAI_OSS_ENDPOINT`、`FANGCAI_OSS_ACCESS_KEY_ID`、`FANGCAI_OSS_ACCESS_KEY_SECRET`、`FANGCAI_OSS_BUCKET`。
+11. **站点公共能力**：文章、知识卡片和题目可评论、收藏。评论按纯文本保存和显示，服务端拒绝脚本类标记；受限文章的评论仅对有全文阅读权限的用户开放。站内信、积分、个人中心和思维导图需要登录，且只读写当前用户的数据，入口在右上角铃铛和头像弹窗。积分只由服务端按规则发放（签到、训练营打卡、学完卡片、完成每日一练、发表评论），同一事项不重复发放，分值可在后台「通用配置」调整。AI 对话成功回复后按模型配置的每轮积分扣减（默认 1，设为 0 免费），消费不影响等级。训练营中任一卡片设置计划日期后，“今日卡片”按日期安排，否则按每日卡片数顺延。知识分类用于归类思维导图。媒体文件仅限后台上传，支持 PNG、JPG、GIF、WebP、PDF，单个不超过 5MB，默认存放在 `./media-files`，可用 `-Dblog-app-config.media-dir=/data/media` 指定，部署时请使用持久化目录。存储位置和连接信息在后台「通用配置」维护，`storage.type` 可选 `local`、`minio`、`oss`，保存后对新上传立即生效。后台保存的值优先；未保存时，本地目录使用启动参数 `blog-app-config.media-dir`，MinIO 使用环境变量 `FANGCAI_MINIO_ENDPOINT`、`FANGCAI_MINIO_ACCESS_KEY`、`FANGCAI_MINIO_SECRET_KEY`、`FANGCAI_MINIO_BUCKET`，OSS 使用 `FANGCAI_OSS_ENDPOINT`、`FANGCAI_OSS_ACCESS_KEY_ID`、`FANGCAI_OSS_ACCESS_KEY_SECRET`、`FANGCAI_OSS_BUCKET`。密钥在列表和接口中不回显，留空保存表示不修改。
 
 ## 六、本地启动教程
 

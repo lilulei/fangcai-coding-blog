@@ -38,30 +38,13 @@ public class MediaService {
     private final MediaFileMapper mapper;
     private final CommunitySupport support;
     private final SiteConfigService configs;
-    private final MediaStorage storage;
-    private final ObjectBlobStore local;
-    private final ObjectBlobStore minio;
-    private final ObjectBlobStore oss;
     private final String contextPath;
 
     public MediaService(MediaFileMapper mapper, CommunitySupport support, SiteConfigService configs,
-                        @Value("${blog-app-config.media-dir:./media-files}") String dir,
-                        @Value("${server.servlet.context-path:}") String contextPath,
-                        @Value("${blog-app-config.storage.minio.endpoint:}") String minioEndpoint,
-                        @Value("${blog-app-config.storage.minio.access-key:}") String minioAccessKey,
-                        @Value("${blog-app-config.storage.minio.secret-key:}") String minioSecretKey,
-                        @Value("${blog-app-config.storage.minio.bucket:}") String minioBucket,
-                        @Value("${blog-app-config.storage.oss.endpoint:}") String ossEndpoint,
-                        @Value("${blog-app-config.storage.oss.access-key-id:}") String ossAccessKeyId,
-                        @Value("${blog-app-config.storage.oss.access-key-secret:}") String ossAccessKeySecret,
-                        @Value("${blog-app-config.storage.oss.bucket:}") String ossBucket) {
+                        @Value("${server.servlet.context-path:}") String contextPath) {
         this.mapper = mapper;
         this.support = support;
         this.configs = configs;
-        this.storage = new MediaStorage(dir);
-        this.local = new LocalBlobStore(this.storage);
-        this.minio = new MinioBlobStore(minioEndpoint, minioAccessKey, minioSecretKey, minioBucket);
-        this.oss = new OssBlobStore(ossEndpoint, ossAccessKeyId, ossAccessKeySecret, ossBucket);
         this.contextPath = contextPath;
     }
 
@@ -135,25 +118,45 @@ public class MediaService {
 
     /** 每次上传读取当前配置，保存后立即生效 */
     private ObjectBlobStore currentStore() {
-        return storeOf(configs.values().text(SiteConfigService.Item.STORAGE_TYPE));
+        return storeOf(configs.effective(SiteConfigService.Item.STORAGE_TYPE));
     }
 
     private ObjectBlobStore storeOf(String type) {
         if (type == null || type.isBlank() || type.equals("local")) {
-            return local;
+            return new LocalBlobStore(new MediaStorage(configs.effective(SiteConfigService.Item.STORAGE_LOCAL_DIR)));
         }
         if (type.equals("minio")) {
-            return minio;
+            return new MinioBlobStore(
+                    configs.effective(SiteConfigService.Item.STORAGE_MINIO_ENDPOINT),
+                    configs.effective(SiteConfigService.Item.STORAGE_MINIO_ACCESS_KEY),
+                    configs.effective(SiteConfigService.Item.STORAGE_MINIO_SECRET_KEY),
+                    configs.effective(SiteConfigService.Item.STORAGE_MINIO_BUCKET));
         }
         if (type.equals("oss")) {
-            return oss;
+            return new OssBlobStore(
+                    configs.effective(SiteConfigService.Item.STORAGE_OSS_ENDPOINT),
+                    configs.effective(SiteConfigService.Item.STORAGE_OSS_ACCESS_KEY_ID),
+                    configs.effective(SiteConfigService.Item.STORAGE_OSS_ACCESS_KEY_SECRET),
+                    configs.effective(SiteConfigService.Item.STORAGE_OSS_BUCKET));
         }
         throw badRequest("存储位置只能是 local、minio 或 oss");
     }
 
     private CommunityRes.Media toRes(MediaFile m, Map<Integer, CommunityRes.Author> authors) {
         return new CommunityRes.Media(m.getId(), m.getOriginalName(), m.getContentType(), m.getFileSize(),
-                contextPath + PUBLIC_PATH + m.getStoredName(), author(authors, m.getUploaderId()).nickName(),
-                m.getUploadTime());
+                publicUrl(m), author(authors, m.getUploaderId()).nickName(), m.getUploadTime());
+    }
+
+    private String publicUrl(MediaFile m) {
+        String base = "";
+        if ("minio".equals(m.getStorageType())) {
+            base = configs.effective(SiteConfigService.Item.STORAGE_MINIO_PUBLIC_URL);
+        } else if ("oss".equals(m.getStorageType())) {
+            base = configs.effective(SiteConfigService.Item.STORAGE_OSS_PUBLIC_URL);
+        }
+        if (base == null || base.isBlank()) {
+            return contextPath + PUBLIC_PATH + m.getStoredName();
+        }
+        return base + "/" + m.getStoredName();
     }
 }

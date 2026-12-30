@@ -36,7 +36,7 @@ export const adminCategoryApi = {
 }
 
 /** 媒体地址由后端返回站内路径，直连后端时补上后端地址 */
-export const mediaUrl = (url) => (import.meta.env.VITE_API_URL || '') + url
+export const mediaUrl = (url) => !url || /^https?:\/\//.test(url) ? (url || '') : (import.meta.env.VITE_API_URL || '') + url
 
 /** 给列表项补上评论数；失败时不影响列表展示 */
 export async function fillCommentCounts(kind, list) {

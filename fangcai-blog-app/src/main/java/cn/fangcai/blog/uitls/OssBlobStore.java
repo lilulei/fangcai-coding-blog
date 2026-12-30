@@ -9,7 +9,7 @@ import com.aliyun.oss.model.ObjectMetadata;
 
 import java.io.ByteArrayInputStream;
 
-/** 阿里云 OSS 存储。地址和密钥只来自环境变量，不写入站点配置 */
+/** 阿里云 OSS 存储。连接信息由调用方传入，后台配置优先于环境变量 */
 public class OssBlobStore implements ObjectBlobStore {
 
     private final String endpoint;
@@ -69,7 +69,7 @@ public class OssBlobStore implements ObjectBlobStore {
 
     private OSS client() {
         if (blank(endpoint) || blank(accessKeyId) || blank(accessKeySecret) || blank(bucket)) {
-            throw fail("OSS 尚未配置，请设置 FANGCAI_OSS_ENDPOINT、FANGCAI_OSS_ACCESS_KEY_ID、FANGCAI_OSS_ACCESS_KEY_SECRET 和 FANGCAI_OSS_BUCKET");
+            throw fail("OSS 尚未配置，请在通用配置填写地址、Access Key ID、Access Key Secret 和 Bucket");
         }
         OSS current = client;
         if (current == null) {
