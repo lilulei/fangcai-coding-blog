@@ -1,5 +1,12 @@
 # 升级记录
 
+## 站点公共能力模块
+
+1. 新增 9 张表：`site_comment`、`user_favorite`、`user_message`、`points_record`、`user_profile`、`knowledge_category`、`mind_map`、`site_config`、`media_file`。`points_record` 以 `(user_id, rule_code, biz_key)` 唯一约束防止重复发放积分。
+2. 新增 13 个后台权限码并授予角色 1：`comment:page/status/del`、`siteConfig:page/edit`、`media:page/add/del`、`knowledgeCate:page/add/edit/del/status`。
+3. 已有数据库在完成训练营和刷题升级后执行 `upgrade/upgrade-community.sql`（可重复执行）。打卡、学完卡片和每日一练会写积分表，须在部署新版本前执行。
+4. 媒体文件默认存放在 `./media-files`，可用 `blog-app-config.media-dir` 配置。
+
 ## 刷题模块
 
 1. `question` 新增 `question_type`、`choice_options`、`choice_answer`，已有题目默认为问答题；`paper_cate` 新增 `exam_date`。

@@ -55,6 +55,7 @@ public class PracticeService {
     private final PaperCateMapper cateMapper;
     private final PaperQuestionMapper paperQuestionMapper;
     private final QuestionMapper questionMapper;
+    private final PointsService points;
 
     // ---------- 试卷练习 ----------
 
@@ -212,6 +213,9 @@ public class PracticeService {
             markFinished(r, now);
         }
         saveProgress(r);
+        if (r.getMode() == MODE_DAILY && r.getStatus() == FINISHED) {
+            points.awardDaily(userId, PointsService.Rule.DAILY_PRACTICE, r.getTitle());
+        }
         return new PracticeRes.Answered(toRecord(r, cateNames()), toAnswer(a, q));
     }
 

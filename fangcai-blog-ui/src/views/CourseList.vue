@@ -16,10 +16,6 @@
                     <View/>
                   </el-icon>
                   {{ course.readCt }}
-                  <el-icon>
-                    <Comment/>
-                  </el-icon>
-                  666
                 </div>
               </div>
             </el-card>

@@ -120,6 +120,9 @@
         />
       </el-card>
 
+      <InteractionPanel v-if="questionDetail.id && !questionError" :type="3" :target-id="questionDetail.id"
+                        :hide-comments="choice ? !currentAnswer : !showAnswer && !currentAnswer"/>
+
       <question-edit ref="editQuestionSonRef"/>
 
       <!-- 答题卡悬浮按钮（手机端） -->
@@ -199,6 +202,7 @@ import {useMobile} from "@/components/js/UseMobile.js";
 import 'md-editor-v3/lib/preview.css';
 import QuestionEdit from "@/components/vue/QuestionEdit.vue";
 import QuestionCard from "@/views/practice/QuestionCard.vue";
+import InteractionPanel from '@/views/community/InteractionPanel.vue'
 import {isChoice, isValidId, RESULT_CLASS} from "@/views/practice/usePractice.js";
 import '@/views/practice/practice.css';
 import {userContextStore} from "@/stores/UserContextStore.js";

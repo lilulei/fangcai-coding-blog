@@ -173,3 +173,43 @@ SELECT 1, m.id, 1 FROM menu m
 WHERE m.is_uk_deleted = 0
   AND (m.menu_key LIKE 'bootcamp:%' OR m.menu_key LIKE 'learnCard:%')
   AND NOT EXISTS (SELECT 1 FROM role_menu rm WHERE rm.role_id = 1 AND rm.menu_id = m.id AND rm.is_deleted = 0);
+
+-- -------------------------------------------------------------
+-- 站点公共能力模块权限（可重复执行），授予超级管理员
+-- -------------------------------------------------------------
+INSERT INTO menu (name, menu_type, order_num, route_key, menu_key, auth_code_list, is_enabled, operator, is_uk_deleted)
+SELECT t.name, t.menu_type, t.order_num, t.route_key, t.menu_key, JSON_ARRAY(t.menu_key), 1, 1, 0
+FROM (
+    SELECT '评论管理' AS name, 2 AS menu_type, 51 AS order_num, '/admin/comment' AS route_key, 'comment:page' AS menu_key
+    UNION ALL
+    SELECT '审核评论' AS name, 3 AS menu_type, 52 AS order_num, '/admin/comment/status/{id}/{status}' AS route_key, 'comment:status' AS menu_key
+    UNION ALL
+    SELECT '删除评论' AS name, 3 AS menu_type, 53 AS order_num, '/admin/comment/{id}' AS route_key, 'comment:del' AS menu_key
+    UNION ALL
+    SELECT '通用配置管理' AS name, 2 AS menu_type, 54 AS order_num, '/admin/site-config' AS route_key, 'siteConfig:page' AS menu_key
+    UNION ALL
+    SELECT '修改通用配置' AS name, 3 AS menu_type, 55 AS order_num, '/admin/site-config' AS route_key, 'siteConfig:edit' AS menu_key
+    UNION ALL
+    SELECT '媒体文件管理' AS name, 2 AS menu_type, 56 AS order_num, '/admin/media' AS route_key, 'media:page' AS menu_key
+    UNION ALL
+    SELECT '上传媒体文件' AS name, 3 AS menu_type, 57 AS order_num, '/admin/media' AS route_key, 'media:add' AS menu_key
+    UNION ALL
+    SELECT '删除媒体文件' AS name, 3 AS menu_type, 58 AS order_num, '/admin/media/{id}' AS route_key, 'media:del' AS menu_key
+    UNION ALL
+    SELECT '知识分类管理' AS name, 2 AS menu_type, 59 AS order_num, '/admin/knowledge-category' AS route_key, 'knowledgeCate:page' AS menu_key
+    UNION ALL
+    SELECT '新增知识分类' AS name, 3 AS menu_type, 60 AS order_num, '/admin/knowledge-category' AS route_key, 'knowledgeCate:add' AS menu_key
+    UNION ALL
+    SELECT '编辑知识分类' AS name, 3 AS menu_type, 61 AS order_num, '/admin/knowledge-category' AS route_key, 'knowledgeCate:edit' AS menu_key
+    UNION ALL
+    SELECT '删除知识分类' AS name, 3 AS menu_type, 62 AS order_num, '/admin/knowledge-category/{id}' AS route_key, 'knowledgeCate:del' AS menu_key
+    UNION ALL
+    SELECT '发布知识分类' AS name, 3 AS menu_type, 63 AS order_num, '/admin/knowledge-category/status/{id}/{status}' AS route_key, 'knowledgeCate:status' AS menu_key
+) t
+WHERE NOT EXISTS (SELECT 1 FROM menu m WHERE m.menu_key = t.menu_key COLLATE utf8mb4_bin AND m.is_uk_deleted = 0);
+
+INSERT INTO role_menu (role_id, menu_id, operator)
+SELECT 1, m.id, 1 FROM menu m
+WHERE m.is_uk_deleted = 0
+  AND (m.menu_key LIKE 'comment:%' OR m.menu_key LIKE 'siteConfig:%' OR m.menu_key LIKE 'media:%' OR m.menu_key LIKE 'knowledgeCate:%')
+  AND NOT EXISTS (SELECT 1 FROM role_menu rm WHERE rm.role_id = 1 AND rm.menu_id = m.id AND rm.is_deleted = 0);

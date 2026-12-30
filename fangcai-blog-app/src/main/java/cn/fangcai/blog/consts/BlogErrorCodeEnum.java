@@ -73,6 +73,17 @@ public enum BlogErrorCodeEnum implements IError {
     PRACTICE_ALREADY_ANSWERED(HttpStatus.BAD_REQUEST.value(), "704", "这道题在本轮已经作答过了"),
     PRACTICE_CATE_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "705", "科目不存在"),
     PRACTICE_NO_ERRORS(HttpStatus.BAD_REQUEST.value(), "706", "没有可以重练的错题"),
+    /**
+     * 8xx 系列：站点公共能力
+     */
+    COMMUNITY_TARGET_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "800", "内容不存在或已下线"),
+    COMMENT_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "801", "评论不存在或已删除"),
+    COMMENT_DISABLED(HttpStatus.BAD_REQUEST.value(), "802", "评论功能暂时关闭"),
+    COMMENT_TOO_FREQUENT(HttpStatus.BAD_REQUEST.value(), "803", "评论太频繁了，请稍后再试"),
+    MESSAGE_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "804", "站内信不存在"),
+    ALREADY_CHECKED_IN(HttpStatus.BAD_REQUEST.value(), "805", "今天已经签到过了"),
+    MIND_MAP_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "806", "思维导图不存在"),
+    MEDIA_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "807", "媒体文件不存在"),
 
   ;
 

@@ -50,6 +50,7 @@
               <el-tag :type="c.learned ? 'success' : 'info'" size="small">{{ c.learned ? '已学完' : '未学完' }}</el-tag>
             </router-link>
           </section>
+          <InteractionPanel v-if="current && article" :type="1" :target-id="current.id"/>
         </div>
       </div>
     </template>
@@ -62,6 +63,7 @@ import {useRoute, useRouter} from 'vue-router'
 import bootcampApi from '@/api/bootcampApi.js'
 import BootcampShell from './BootcampShell.vue'
 import MarkdownView from './MarkdownView.vue'
+import InteractionPanel from '@/views/community/InteractionPanel.vue'
 import {isValidId, useLoader, useReload} from './useBootcamp.js'
 
 const route = useRoute()
