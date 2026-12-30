@@ -384,6 +384,56 @@ public class PracticeService {
         return text.toString();
     }
 
+    /**
+     * 试卷作答页的题目上下文。已有本人进行中的记录时，沿用记录里的作答状态；
+     * 还没有记录时，只给出已发布试卷中的题干和选项。
+     */
+    public String agentContext(Integer recordId, Integer paperId, Integer questionId, Integer userId) {
+        if (recordId != null) {
+            return agentContext(recordId, questionId, userId);
+        }
+        requireUser(userId);
+        if (paperId == null || questionId == null) {
+            throw badRequest("请提供当前题目");
+        }
+        PracticeRecord current = findByKey(userId, paperKey(paperId), false);
+        if (current != null) {
+            return agentContext(current.getId(), questionId, userId);
+        }
+        Paper paper = requirePaper(paperId);
+        List<Integer> ids = paperQuestionIds(paperId);
+        int index = ids.indexOf(questionId);
+        if (index < 0) {
+            throw badRequest("题目不在这张试卷中");
+        }
+        Question q = loadQuestions(List.of(questionId)).get(questionId);
+        if (q == null || !answerable(q, MODE_PAPER)) {
+            throw badRequest("题目不在这张试卷中");
+        }
+        int typeCode = q.getQuestionType() == null ? 0 : q.getQuestionType();
+        String type = typeCode == 2 ? "多选题" : typeCode == 1 ? "单选题" : "问答题";
+        String choice = typeCode == 2 ? "多选" : typeCode == 1 ? "单选" : "问答题";
+        StringBuilder text = new StringBuilder();
+        text.append("当前练习上下文，请只根据这些内容讲解或出同类练习，不要编造题干以外的数据。\n");
+        text.append("试卷：").append(paper.getName()).append('\n');
+        text.append("题号：第").append(index + 1).append("题\n");
+        text.append("题型：").append(type).append('\n');
+        text.append("作答方式：").append(choice).append('\n');
+        text.append("状态：未作答\n");
+        if (q.getKnowledgePoint() != null && !q.getKnowledgePoint().isBlank()) {
+            text.append("知识点：").append(q.getKnowledgePoint()).append('\n');
+        }
+        text.append("题干：").append(q.getIntro() == null || q.getIntro().isBlank() ? q.getName() : q.getIntro()).append('\n');
+        if (ChoiceGrader.isChoice(typeCode)) {
+            List<String> options = ChoiceGrader.parseOptions(q.getChoiceOptions());
+            text.append("选项：\n");
+            for (int i = 0; i < options.size(); i++) {
+                text.append((char) ('A' + i)).append(". ").append(options.get(i)).append('\n');
+            }
+        }
+        return text.toString();
+    }
+
     /** 交卷后的学习分析。模型未配置时明确失败 */
     public PracticeRes.AiNote analyze(Integer recordId, Integer userId) {
         PracticeRes.Detail detail = recordDetail(recordId, userId);

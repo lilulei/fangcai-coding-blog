@@ -3,6 +3,8 @@ package cn.fangcai.blog.controller.rbac;
 
 import cn.fangcai.blog.core.model.req.UserEditReq;
 import cn.fangcai.blog.core.model.req.UserPageReq;
+import cn.fangcai.blog.core.model.req.UserPasswordResetReq;
+import cn.fangcai.blog.core.model.req.UserRoleSaveReq;
 import cn.fangcai.blog.core.model.res.UserRes;
 import cn.fangcai.blog.core.service.IUserService;
 import cn.fangcai.blog.core.service.IVipTokenService;
@@ -69,5 +71,32 @@ public class UserController {
     @FcLog(desc = "修改用户状态", actionType = FcLog.ActionType.UPDATE)
     public FcResult<Boolean> uptUserStatus(@PathVariable Integer userId, @PathVariable Boolean enabled) {
         return FcResult.SUCCESS(userService.uptUserStatus(userId, enabled));
+    }
+
+    @ApiOperationSupport(order = 50)
+    @Operation(summary = "查询用户角色")
+    @GetMapping("/{userId}/roles")
+    @FcCheckAuth(values = "user:page")
+    @FcLog(desc = "查询用户角色", actionType = FcLog.ActionType.SELECT)
+    public FcResult<java.util.List<Integer>> listRoles(@PathVariable Integer userId) {
+        return FcResult.SUCCESS(userService.listRoleIds(userId));
+    }
+
+    @ApiOperationSupport(order = 51)
+    @Operation(summary = "给用户分配角色")
+    @PutMapping("/{userId}/roles")
+    @FcCheckAuth(values = "user:assignRole")
+    @FcLog(desc = "分配用户角色", actionType = FcLog.ActionType.UPDATE)
+    public FcResult<Boolean> saveRoles(@PathVariable Integer userId, @RequestBody @Validated UserRoleSaveReq req) {
+        return FcResult.SUCCESS(userService.saveRoles(userId, req.getRoleIds()));
+    }
+
+    @ApiOperationSupport(order = 52)
+    @Operation(summary = "管理员重置用户密码")
+    @PutMapping("/{userId}/password")
+    @FcCheckAuth(values = "user:resetPassword")
+    @FcLog(desc = "重置用户密码", actionType = FcLog.ActionType.UPDATE)
+    public FcResult<Boolean> resetPassword(@PathVariable Integer userId, @RequestBody @Validated UserPasswordResetReq req) {
+        return FcResult.SUCCESS(userService.resetPassword(userId, req.getPassword()));
     }
 }

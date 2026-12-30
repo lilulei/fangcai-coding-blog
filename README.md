@@ -86,7 +86,7 @@ fangcai-coding-blog
 │     ├─ router/                    路由守卫、导航配置，modules/ 下按模块注册前台与后台路由
 │     ├─ stores/                    UserContextStore（Pinia + localStorage 持久化，权限码集合）
 │     └─ views/                     前台：Home、Article、Course、CourseList、PaperList、PaperDetail、FcWebsite、EditArticle、bootcamp/*、practice/*、community/*、studio/*
-│                                  后台：admin/AdminArticle、AdminCourse、AdminWebsite、AdminLogs、AdminPaperQuestion、AdminUser、AdminBootcamp、AdminLearnCard、AdminComment、AdminKnowledgeCategory、AdminMedia、AdminSiteConfig、AdminThesis、AdminAi*
+│                                  后台：admin/AdminArticle、AdminCourse、AdminWebsite、AdminLogs、AdminPaperQuestion、AdminUser、AdminRole、AdminBootcamp、AdminLearnCard、AdminComment、AdminKnowledgeCategory、AdminMedia、AdminSiteConfig、AdminThesis、AdminAi*
 ├─ upgrade/                         SQL
 │  ├─ init.sql                      初始化：表结构和启动所需基础数据，可重复执行
 │  └─ seed.sql                      本地测试数据，可重复执行
@@ -119,7 +119,7 @@ fangcai-coding-blog
            (SELECT id FROM role WHERE name = '超级管理员'), 1);
    ```
 
-3. **角色 ID 约定**：`role.id = 1` 是「超级管理员」，`role.id = 2` 是「默认角色」（`blog-app-config.default-role-id: 2`，注册用户自动绑定）。
+3. **角色 ID 约定**：`role.id = 1` 是「超级管理员」，`role.id = 2` 是「默认角色」（`blog-app-config.default-role-id: 2`，注册用户自动绑定）。后台「用户管理 → 角色管理」可新增角色并勾选菜单权限，「用户列表」可给用户分配角色和重置密码。
 
 4. **导入 `upgrade/init.sql`**。它包含当前全部表结构和启动所需的菜单、角色、友链分类。脚本可重复执行：已有表和基础数据跳过，缺少的表和列补上，不改已有业务数据。
 
@@ -234,7 +234,7 @@ java ... -jar fangcai-blog-app/target/fangcai-blog-app-1.2.20250408.jar
 
 在 IDEA 中启动时，把这些变量填到运行配置的 `Environment variables`。重启后到后台「AI 管理 → 模型配置」确认状态，新增并发布至少一个模型，模型标识填写服务商提供的 `model` 参数。接口地址不开放给后台修改，以免密钥被发往其他服务器；浏览器只能拿到“是否已配置”。
 
-每日一练作答页点「去分析」，右侧打开「解题助手智能体」，不会离开当前题目，面板可以关闭。面板标明关联智能体为解题智能体，并显示试卷、题号、题型、单选或多选、作答状态。点「解题思路」把「讲解该题」填进输入框，点「模拟题」把「生成模拟题」填进输入框，发送后才请求模型。用户消息和回复都可以复制、复制 Markdown，回复还可以收藏。没有配置模型时，面板会提示尚未配置。本地测试数据会补上名为「解题智能体」的已发布技能；没有这个技能时，面板仍可发送，只是不绑定该场景。
+试卷作答页、每日一练和错题重练的题目下方都有「解题助手智能体」，点「去分析」后右侧打开面板，不会离开当前题目。右上角可向右收起，收起后答题卡重新露出。面板底部标明解题智能体、关联信息，以及试卷、题号、题型、单选或多选、作答状态。点「解题思路」把「讲解该题」填进输入框，点「模拟题」把「生成模拟题」填进输入框，发送后才请求模型。发送时去掉首尾空白：整句是「讲解该题」或「生成模拟题」，或前面可加「请」「请你」「帮我」「麻烦」，并且关键字后面没有紧跟其它汉字，就分别套用讲解或模拟题模板。「这道题给我讲解下」只是示例。说法相近、都是在请求讲解当前这道题时，套用真题深度解析模板，不要求原文一致。只问考点、要模拟题，或在问别的问题，不套这三份模板。面板底部的「本次技能」会显示真题深度解析、讲解该题、生成模拟题或未套用模板。模板只规定回复结构，当前题的题干和选项仍由服务端按本人练习附上。这三份模板和触发规则可在后台「AI 管理 → 回复模板」查看、新增和编辑，调用模型时读取已发布内容。输入框最多 5000 字，可用 Ctrl+Enter 发送。回复会按段写出，并显示思考用时，可以展开或收起。面板可以打开对话轮次目录。用户消息和回复都可以复制、复制MD，回复还可以收藏。没有配置模型时，面板会提示尚未配置。本地测试数据会补上名为「解题智能体」的已发布技能；没有这个技能时，面板仍可发送，只是不绑定该场景。
 
 ### 4. 启动前端
 
@@ -248,7 +248,7 @@ npm run dev
 访问 `http://127.0.0.1:8173`。
 
 - 前台：首页文章列表、`/courses` 教程、`/papers` 刷题、`/daily-practice` 每日一练、`/error-questions` 错题、`/paper/records` 刷题记录、`/bootcamps` 训练营、`/website` 资源、`/user-profile` 个人中心、`/messages` 站内信、`/normal-points` 积分、`/points-records` 积分记录、`/mind-map` 思维导图
-- 后台：`/admin`（跳到第一个有权限的菜单）、`/admin/article`、`/admin/course`、`/admin/website`、`/admin/logs`、`/admin/paperQue`、`/admin/user`、`/admin/bootcamp`、`/admin/learn-card`、`/admin/comment`、`/admin/knowledge-category`、`/admin/media`、`/admin/site-config`
+- 后台：`/admin`（跳到第一个有权限的菜单）、`/admin/article`、`/admin/course`、`/admin/website`、`/admin/logs`、`/admin/paperQue`、`/admin/user`、`/admin/role`、`/admin/bootcamp`、`/admin/learn-card`、`/admin/comment`、`/admin/knowledge-category`、`/admin/media`、`/admin/site-config`
 - 接口文档：`http://127.0.0.1:7000/api/doc.html`
 
 ### 5. 启动验证清单

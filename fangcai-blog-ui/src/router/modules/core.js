@@ -104,5 +104,11 @@ export default {
             component: () => import('@/views/admin/AdminUser.vue'),
             meta: {title: '用户列表', authCode: 'user:page', menuGroup: '用户管理', groupIcon: 'User'}
         },
+        {
+            path: '/admin/role',
+            name: 'adminRole',
+            component: () => import('@/views/admin/AdminRole.vue'),
+            meta: {title: '角色管理', authCode: 'role:page', menuGroup: '用户管理', groupIcon: 'User'}
+        },
     ]
 }

@@ -10,15 +10,17 @@
 | 文章阅读、搜索 | `/article/:id` | `Article.vue`、`BasePage.vue` | `/article/public/{id}`、`/article/public/page` | `article`、`article_detail` | `/admin/article` | 部分。搜索弹窗有关键词和语义两种；关键词只匹配标题，语义匹配标题和摘要 |
 | 教程 | `/courses`、`/course/:id/:articleId?` | `CourseList.vue`、`Course.vue` | `/article/public/course/*` | `course`、`course_detail` | `/admin/course` | 已上线。课程阅读页布局见训练营教程阅读页 |
 | 资源友链 | `/website` | `FcWebsite.vue` | `/website/public/*` | `website`、`website_cate` | `/admin/website` | 已上线 |
-| 登录、VIP | 登录弹窗 | `BasePage.vue` | `/login/*`、`/user/exchangeVip/{token}` | `user`、`vip_token` | `/admin/user` | 已上线 |
+| 登录、VIP | 登录弹窗 | `BasePage.vue` | `/login/*`、`/user/exchangeVip/{token}` | `user`、`vip_token` | `/admin/user` | 已上线。用户列表可查看角色，分配角色，并由管理员重置密码 |
+| 角色、菜单权限 | — | `admin/AdminRole.vue` | `/role/*`、`/menu/list`、`/user/{id}/roles` | `role`、`menu`、`role_menu`、`user_role` | `/admin/role` | 已上线。可新增和编辑角色，给角色勾选菜单权限，超级管理员和默认角色不能删除 |
 | 权限、日志、微信 | — | 后台菜单 | `/menu`、`/role`、`/log/page`、`/wechat` | `menu`、`role`、`log_record`、`config_wechat` | `/admin/logs` | 已上线 |
 
 ## 题库刷题
 
 | 功能 | 路由 | 页面 | 接口 | 表 | 后台 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 真题列表、作答 | `/papers`、`/paperDetail/:id/:questionId?` | `PaperList.vue`、`PaperDetail.vue` | `/paper/public/*`、`/practice/answer` | `paper`、`paper_cate`、`question` | `/admin/paperQue` | 已上线 |
-| 每日一练 | `/daily-practice` | `practice/DailyPractice.vue`、`DailyExam.vue`、`DailyAgentPanel.vue`、`PracticeReport.vue` | `/practice/daily`、`/practice/records/{id}/finish`、`/practice/records/{id}/analysis`、`/ai/chats/send` | `practice_record`、`question.knowledge_point`、`ai_chat`、`ai_chat_message` | — | 已上线。作答页含试卷信息、收藏、模式切换、题型与知识点、答题卡和交卷。交卷后显示得分、用时、对错答题卡、知识点分析和解析。可切换练习或考试模式。作答页点「去分析」在右侧打开解题助手智能体，可关闭。面板显示关联智能体和当前试卷、题号、题型、单选或多选、状态。「解题思路」填入「讲解该题」，「模拟题」填入「生成模拟题」，发送后才请求模型。消息可复制和复制 Markdown，回复还可收藏。未配置 AI 时，面板、生成分析和学习智能体会提示原因 |
+| 题库管理 | — | `admin/AdminPaperQuestion.vue` | `/paper/question/*`、`/paper/question/full` | `question`、`paper_question` | `/admin/paperQue` | 已上线。每条题目只有「编辑」和「删除」。点「编辑」或「新增题目」后，在同一处改题目名、问题、题型、选项、参考答案和解析，一次保存 |
+| 真题列表、作答 | `/papers`、`/paperDetail/:id/:questionId?` | `PaperList.vue`、`PaperDetail.vue`、`practice/DailyAgentPanel.vue` | `/paper/public/*`、`/practice/answer`、`/ai/chats/send-stream` | `paper`、`paper_cate`、`question`、`ai_chat`、`ai_chat_message` | `/admin/paperQue` | 已上线。题目下方有「解题助手智能体」和「去分析」。点开后留在当前题，右侧面板可向右收起，收起后答题卡重新露出。「解题思路」填入「讲解该题」，「模拟题」填入「生成模拟题」，发送后才请求模型。发送内容去掉首尾空白后，若以「讲解该题」或「生成模拟题」作为明确意图，服务端分别注入讲解或模拟题模板。用户在请求讲解当前这道题时，即使说法和「这道题给我讲解下」不完全一样，也注入真题深度解析模板。其它提问不套这三份模板。面板显示本次技能。回复按段输出，并显示思考用时，可展开收起。面板有对话轮次目录。消息可复制和复制MD，回复还可收藏。未配置模型时面板提示原因 |
+| 每日一练 | `/daily-practice` | `practice/DailyPractice.vue`、`DailyExam.vue`、`DailyAgentPanel.vue`、`PracticeReport.vue` | `/practice/daily`、`/practice/records/{id}/finish`、`/practice/records/{id}/analysis`、`/ai/chats/send` | `practice_record`、`question.knowledge_point`、`ai_chat`、`ai_chat_message` | — | 已上线。作答页含试卷信息、收藏、模式切换、题型与知识点、答题卡和交卷。交卷后显示得分、用时、对错答题卡、知识点分析和解析。可切换练习或考试模式。作答页点「去分析」在右侧打开解题助手智能体，可向右收起。面板显示解题智能体、关联信息和当前试卷、题号、题型、单选或多选、状态。「解题思路」填入「讲解该题」，「模拟题」填入「生成模拟题」，发送后才请求模型。关键字触发规则与试卷作答页相同，面板显示本次技能。回复按段输出，显示思考用时，可展开收起，并有对话轮次目录。消息可复制和复制MD，回复还可收藏。未配置 AI 时，面板、生成分析和学习智能体会提示原因 |
 | 错题、刷题记录 | `/error-questions`、`/paper/records`、`/paper/records/:id` | `practice/ErrorQuestions.vue`、`PracticeRecords.vue` | `/practice/errors`、`/practice/records` | `error_question`、`practice_answer` | — | 已上线。记录卡片的作答时间写成开始至结束，用时右侧显示知识卡片 |
 | 文章编辑 | `/editArticle` | `EditArticle.vue` | `/article/*`、`/admin/media` | `article`、`article_detail`、`media_file` | `/admin/article` | 已上线。编辑器左右对照，显示字数，插图上传到当前文件存储 |
 
@@ -48,5 +50,5 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | 论文写作、批阅 | `/thesis`、`/thesis/:id`、`/thesis/reviews` | `studio/ThesisList.vue`、`ThesisDetail.vue`、`ThesisReviews.vue` | `/thesis/*` | `thesis` | `/admin/thesis` | 已上线 |
 | 项目素材 | `/thesis/projects` | `ThesisProjects.vue` | `/thesis/projects` | `thesis_project` | — | 已上线 |
-| 方才 AI | `/ai-chat/:id?` | `AiChat.vue` | `/ai/*` | `ai_model`、`ai_prompt`、`ai_skill`、`ai_chat` | `/admin/ai-model`、`/admin/ai-prompt`、`/admin/ai-skill`、`/admin/ai-grading` | 已上线。场景卡片展示说明和示例提问 |
+| 方才 AI | `/ai-chat/:id?` | `AiChat.vue` | `/ai/*` | `ai_model`、`ai_prompt`、`ai_skill`、`ai_chat`、`ai_reply_template`、`ai_reply_trigger` | `/admin/ai-model`、`/admin/ai-prompt`、`/admin/ai-skill`、`/admin/ai-grading`、`/admin/ai-reply` | 已上线。场景卡片展示说明和示例提问。回复模板和触发规则可在后台查看、新增和编辑，调用模型时读取已发布内容 |
 | 海报 | `/poster` | `PosterMaker.vue` | 复用文章/教程公开接口 | — | — | 已上线 |

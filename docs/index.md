@@ -7,6 +7,7 @@
 | [功能清单](features.md) | 各功能的路由、页面、接口、表、后台和状态 |
 | [修改记录](changelog.md) | 按日期记录每次改动 |
 | [新增模块约定](module-conventions.md) | 加功能时的目录、路由、权限、SQL 和检查 |
+| [解题助手回复模板](skills/solver-reply-templates.md) | 「讲解该题」「生成模拟题」和请求讲解当前题时的触发规则与输出结构 |
 | [本地启动](../README.md) | 环境、建库、启动和登录 |
 | [初始化](../upgrade/init.sql) | 表结构和启动所需基础数据，可重复执行 |
 | [测试数据](../upgrade/seed.sql) | 本地验证用的示例数据，可重复执行 |

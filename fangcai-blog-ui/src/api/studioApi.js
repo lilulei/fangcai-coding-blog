@@ -30,6 +30,11 @@ export const adminAiSkillApi = {
     ...crud('/admin/ai-skill'),
     options: () => axiosInst.get('/admin/ai-skill/options'),
 }
+export const adminAiReplyApi = {
+    ...crud('/admin/ai-reply'),
+    options: () => axiosInst.get('/admin/ai-reply/options'),
+}
+export const adminAiReplyTriggerApi = crud('/admin/ai-reply-trigger')
 export const adminAiGradingApi = {
     page: (req) => axiosInst.post('/admin/ai-grading/page', req, quiet),
     options: () => axiosInst.get('/admin/ai-grading/options', {}, quiet),
@@ -63,5 +68,41 @@ export const aiApi = {
     chats: () => axiosInst.get('/ai/chats', {}, quiet),
     chat: (id) => axiosInst.get(`/ai/chats/${id}`, {}, quiet),
     send: (req) => axiosInst.post('/ai/chats/send', req, {...slow, ...quiet}),
+    async sendStream(req, onDelta) {
+        const api = import.meta.env.VITE_API_PATH || '/api'
+        const base = import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL + api : api
+        const token = localStorage.getItem('token')
+        const res = await fetch(`${base}/ai/chats/send-stream`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: {'Content-Type': 'application/json', ...(token ? {Authorization: `Bearer ${token}`} : {})},
+            body: JSON.stringify(req),
+        })
+        if (!res.ok || !res.body) throw new Error('发送失败，请稍后重试')
+        const reader = res.body.getReader()
+        const decoder = new TextDecoder()
+        let buf = ''
+        let chat = null
+        const take = (block) => {
+            const event = (block.match(/^event:\s*(.*)$/m) || [])[1]
+            const data = (block.match(/^data:\s*(.*)$/m) || [])[1]
+            if (!event || data == null) return
+            const payload = JSON.parse(data)
+            if (event === 'delta' && payload.text) onDelta?.(payload.text)
+            if (event === 'done') chat = payload
+            if (event === 'error') throw new Error(payload.message || '发送失败，请稍后重试')
+        }
+        while (true) {
+            const {value, done} = await reader.read()
+            buf += decoder.decode(value || new Uint8Array(), {stream: !done})
+            const parts = buf.split('\n\n')
+            buf = parts.pop()
+            parts.forEach(take)
+            if (done) break
+        }
+        if (buf.trim()) take(buf)
+        if (!chat) throw new Error('发送失败，请稍后重试')
+        return chat
+    },
     remove: (id) => axiosInst.del(`/ai/chats/${id}`),
 }

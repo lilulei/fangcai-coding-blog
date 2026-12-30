@@ -25,6 +25,7 @@ public class StudioAdminController {
     private final ThesisService theses;
     private final ThesisColumnService columns;
     private final AiConfigService config;
+    private final AiReplyService replies;
     private final AiGradingService gradings;
 
     private static Integer me() {
@@ -190,6 +191,87 @@ public class StudioAdminController {
     @FcCheckAuth(values = {"aiSkill:del"})
     public FcResult<Boolean> configDeleteSkill(@PathVariable Integer id) {
         config.deleteSkill(id);
+        return FcResult.SUCCESS(true);
+    }
+
+    @Operation(summary = "分页查询回复模板")
+    @PostMapping("/ai-reply/page")
+    @FcCheckAuth(values = {"aiReply:page"})
+    public FcResult<FcPageRes<StudioRes.AdminReplyTemplate>> replyTemplatePage(@RequestBody @Validated StudioReq.AdminPage req) {
+        return FcResult.SUCCESS(replies.templatePage(req));
+    }
+
+    @Operation(summary = "新增回复模板")
+    @PostMapping("/ai-reply")
+    @FcCheckAuth(values = {"aiReply:add"})
+    public FcResult<Integer> replyAddTemplate(@RequestBody @Validated StudioReq.ReplyTemplateSave req) {
+        return FcResult.SUCCESS(replies.saveTemplate(req, true));
+    }
+
+    @Operation(summary = "编辑回复模板")
+    @PutMapping("/ai-reply")
+    @FcCheckAuth(values = {"aiReply:edit"})
+    public FcResult<Integer> replyEditTemplate(@RequestBody @Validated StudioReq.ReplyTemplateSave req) {
+        return FcResult.SUCCESS(replies.saveTemplate(req, false));
+    }
+
+    @Operation(summary = "发布或下线回复模板")
+    @PutMapping("/ai-reply/status/{id}/{status}")
+    @FcCheckAuth(values = {"aiReply:status"})
+    public FcResult<Boolean> replyTemplateStatus(@PathVariable Integer id, @PathVariable Integer status) {
+        replies.templateStatus(id, status);
+        return FcResult.SUCCESS(true);
+    }
+
+    @Operation(summary = "删除回复模板")
+    @DeleteMapping("/ai-reply/{id}")
+    @FcCheckAuth(values = {"aiReply:del"})
+    public FcResult<Boolean> replyDeleteTemplate(@PathVariable Integer id) {
+        replies.deleteTemplate(id);
+        return FcResult.SUCCESS(true);
+    }
+
+    @Operation(summary = "回复模板选项")
+    @GetMapping("/ai-reply/options")
+    @FcCheckAuth(values = {"aiReply:page"})
+    public FcResult<java.util.List<StudioRes.Option>> replyTemplateOptions() {
+        return FcResult.SUCCESS(replies.templateOptions());
+    }
+
+    @Operation(summary = "分页查询触发规则")
+    @PostMapping("/ai-reply-trigger/page")
+    @FcCheckAuth(values = {"aiReply:page"})
+    public FcResult<FcPageRes<StudioRes.AdminReplyTrigger>> replyTriggerPage(@RequestBody @Validated StudioReq.AdminPage req) {
+        return FcResult.SUCCESS(replies.triggerPage(req));
+    }
+
+    @Operation(summary = "新增触发规则")
+    @PostMapping("/ai-reply-trigger")
+    @FcCheckAuth(values = {"aiReplyTrigger:add"})
+    public FcResult<Integer> replyAddTrigger(@RequestBody @Validated StudioReq.ReplyTriggerSave req) {
+        return FcResult.SUCCESS(replies.saveTrigger(req, true));
+    }
+
+    @Operation(summary = "编辑触发规则")
+    @PutMapping("/ai-reply-trigger")
+    @FcCheckAuth(values = {"aiReplyTrigger:edit"})
+    public FcResult<Integer> replyEditTrigger(@RequestBody @Validated StudioReq.ReplyTriggerSave req) {
+        return FcResult.SUCCESS(replies.saveTrigger(req, false));
+    }
+
+    @Operation(summary = "发布或下线触发规则")
+    @PutMapping("/ai-reply-trigger/status/{id}/{status}")
+    @FcCheckAuth(values = {"aiReplyTrigger:status"})
+    public FcResult<Boolean> replyTriggerStatus(@PathVariable Integer id, @PathVariable Integer status) {
+        replies.triggerStatus(id, status);
+        return FcResult.SUCCESS(true);
+    }
+
+    @Operation(summary = "删除触发规则")
+    @DeleteMapping("/ai-reply-trigger/{id}")
+    @FcCheckAuth(values = {"aiReplyTrigger:del"})
+    public FcResult<Boolean> replyDeleteTrigger(@PathVariable Integer id) {
+        replies.deleteTrigger(id);
         return FcResult.SUCCESS(true);
     }
 

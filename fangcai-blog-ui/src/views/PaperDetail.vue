@@ -120,6 +120,14 @@
         />
       </el-card>
 
+      <div v-if="questionDetail.id && !questionError" class="helper" data-test="paper-helper">
+        <div>
+          <b>解题助手智能体</b>
+          <p>结合当前题目讲解思路，或生成一道同类练习。</p>
+        </div>
+        <el-button type="primary" round data-test="ask-agent" @click="openAgent">去分析</el-button>
+      </div>
+
       <InteractionPanel v-if="questionDetail.id && !questionError" :type="3" :target-id="questionDetail.id"
                         :hide-comments="choice ? !currentAnswer : !showAnswer && !currentAnswer"/>
 
@@ -153,6 +161,9 @@
       </el-drawer>
       </template>
 
+      <DailyAgentPanel v-if="questionDetail.id" :open="agentOpen" :record-id="record?.id || null"
+                       :paper-id="paperDetail.id" :question-id="questionDetail.id"
+                       :context="agentContext" @close="agentOpen = false"/>
     </template>
 
     <template v-slot:right-top-sidebar-dynamic>
@@ -186,7 +197,6 @@
     </template>
 
 
-    <AiFloat/>
   </BasePage>
 </template>
 
@@ -202,9 +212,9 @@ import {useMobile} from "@/components/js/UseMobile.js";
 import 'md-editor-v3/lib/preview.css';
 import QuestionEdit from "@/components/vue/QuestionEdit.vue";
 import QuestionCard from "@/views/practice/QuestionCard.vue";
-import AiFloat from '@/components/vue/AiFloat.vue'
+import DailyAgentPanel from '@/views/practice/DailyAgentPanel.vue'
 import InteractionPanel from '@/views/community/InteractionPanel.vue'
-import {isChoice, isValidId, RESULT_CLASS} from "@/views/practice/usePractice.js";
+import {isChoice, isValidId, RESULT_CLASS, TYPE_NAMES} from "@/views/practice/usePractice.js";
 import '@/views/practice/practice.css';
 import {userContextStore} from "@/stores/UserContextStore.js";
 const userCtx = userContextStore()
@@ -235,6 +245,7 @@ const answers = ref({}); // questionId -> {questionType, options, answer}
 const practiceReady = ref(false);
 const practiceError = ref(false);
 const submitting = ref(false);
+const agentOpen = ref(false);
 let practiceSeq = 0;
 let pageSeq = 0;
 
@@ -252,6 +263,20 @@ const lockedHint = computed(() => !userCtx.isLogin() ? '登录后即可作答'
     : finished.value ? '本轮未作答，点击「再练一次」开始新一轮' : '暂时无法作答');
 const currentIndex = computed(() => paperDetail.value.questionList.findIndex(q => q.id === selectedQuestionId.value));
 const sheetClass = (id) => answers.value[id] ? RESULT_CLASS[answers.value[id].answer.result] : '';
+const agentContext = computed(() => {
+  const typeCode = cardQuestion.value.questionType
+  const type = TYPE_NAMES[typeCode] || '题目'
+  const choice = typeCode === 2 ? '多选' : typeCode === 1 ? '单选' : '问答题'
+  const state = finished.value ? '已交卷' : currentAnswer.value ? '已作答' : '未作答'
+  return {paper: paperDetail.value.name, no: currentIndex.value + 1, type, choice, state}
+})
+const openAgent = () => {
+  if (!userCtx.isLogin()) {
+    userCtx.openLoginDialog()
+    return
+  }
+  agentOpen.value = true
+}
 
 const resetPractice = () => {
   record.value = null;
@@ -538,6 +563,22 @@ watch(
 
 .answer-section {
   margin-top: 12px;
+}
+
+.helper {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #f5f8ff;
+}
+
+.helper p {
+  margin: 4px 0 0;
+  color: #909399;
+  font-size: 12px;
 }
 
 @media (max-width: 768px) {

@@ -47,6 +47,13 @@ public class PaperController {
         return FcResult.SUCCESS(practiceAdminService.getQuestion(id));
     }
 
+    @Operation(summary = "一次保存题目和相关问题")
+    @PutMapping("/question/full")
+    @FcCheckAuth(values = {"question:edit", "question:add"}, type = FcCheckAuth.Type.OR)
+    public FcResult<Integer> saveQuestionFull(@RequestBody @Validated PracticeReq.QuestionFullSave req) {
+        return FcResult.SUCCESS(practiceAdminService.saveFull(req));
+    }
+
     @Operation(summary = "保存题型、选项和正确答案")
     @PutMapping("/question/choice")
     @FcCheckAuth(values = {"question:edit"})

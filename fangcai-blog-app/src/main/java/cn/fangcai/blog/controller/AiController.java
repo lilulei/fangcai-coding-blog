@@ -6,14 +6,21 @@ import cn.fangcai.blog.core.model.res.studio.StudioRes;
 import cn.fangcai.blog.core.service.impl.*;
 import cn.fangcai.common.model.dto.FcPageRes;
 import cn.fangcai.common.model.dto.FcResult;
+import cn.fangcai.common.model.exception.FcBusinessException;
 import cn.fangcai.starter.auth.FcAuthContext;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 个人 AI 对话接口，需要登录。所有读写都限定在当前登录用户。
@@ -25,6 +32,7 @@ import java.util.List;
 public class AiController {
 
     private final AiChatService chats;
+    private final ObjectMapper mapper;
 
     private static Integer me() {
         return FcAuthContext.getUserIdAsInt();
@@ -59,6 +67,32 @@ public class AiController {
     @PostMapping("/chats/send")
     public FcResult<StudioRes.ChatDetail> chatsSend(@RequestBody @Validated StudioReq.ChatSend req) {
         return FcResult.SUCCESS(chats.send(req, me()));
+    }
+
+    @Operation(summary = "流式发送消息")
+    @PostMapping(value = "/chats/send-stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public ResponseEntity<StreamingResponseBody> chatsSendStream(@RequestBody @Validated StudioReq.ChatSend req) {
+        Integer userId = me();
+        StreamingResponseBody body = out -> {
+            try {
+                StudioRes.ChatDetail chat = chats.sendStream(req, userId, delta -> writeEvent(out, "delta", Map.of("text", delta)));
+                writeEvent(out, "done", chat);
+            } catch (FcBusinessException e) {
+                writeEvent(out, "error", Map.of("message", e.getMessage() == null ? "发送失败" : e.getMessage()));
+            } catch (Exception e) {
+                writeEvent(out, "error", Map.of("message", "发送失败，请稍后重试"));
+            }
+        };
+        return ResponseEntity.ok().contentType(MediaType.TEXT_EVENT_STREAM).body(body);
+    }
+
+    private void writeEvent(java.io.OutputStream out, String event, Object data) {
+        try {
+            out.write(("event: " + event + "\ndata: " + mapper.writeValueAsString(data) + "\n\n").getBytes(StandardCharsets.UTF_8));
+            out.flush();
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     @Operation(summary = "删除对话")

@@ -1,7 +1,8 @@
 package cn.fangcai.blog.core.service.impl;
 
-import cn.fangcai.blog.core.model.entity.Menu;
 import cn.fangcai.blog.core.mapper.MenuMapper;
+import cn.fangcai.blog.core.model.entity.Menu;
+import cn.fangcai.blog.core.model.res.MenuRes;
 import cn.fangcai.blog.core.service.IMenuService;
 import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -29,7 +30,6 @@ public class MenuServiceImpl implements IMenuService {
     private MenuRepository menuRepository;
 
 
-
     @Override
     public Set<String> listAuthCodeByIds(List<Integer> ids) {
         if (CollUtil.isEmpty(ids)) {
@@ -42,11 +42,37 @@ public class MenuServiceImpl implements IMenuService {
                 .list()
                 .stream()
                 .map(Menu::getAuthCodeList)
+                .filter(list -> list != null)
                 .flatMap(List::stream)
                 .collect(Collectors.toSet());
     }
+
+    @Override
+    public List<MenuRes> listAll() {
+        return menuRepository.lambdaQuery()
+                .orderByAsc(Menu::getOrderNum)
+                .orderByAsc(Menu::getId)
+                .list()
+                .stream()
+                .map(this::toRes)
+                .toList();
+    }
+
+    private MenuRes toRes(Menu menu) {
+        MenuRes res = new MenuRes();
+        res.setId(menu.getId());
+        res.setName(menu.getName());
+        res.setMenuType(menu.getMenuType());
+        res.setOrderNum(menu.getOrderNum());
+        res.setRouteKey(menu.getRouteKey());
+        res.setMenuKey(menu.getMenuKey());
+        res.setAuthCodeList(menu.getAuthCodeList());
+        res.setEnabled(menu.getEnabled());
+        return res;
+    }
+
     @Repository
-    static  class  MenuRepository  extends ServiceImpl<MenuMapper, Menu>{
+    static class MenuRepository extends ServiceImpl<MenuMapper, Menu> {
     }
 
 }

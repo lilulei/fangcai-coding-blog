@@ -30,6 +30,18 @@ const uptUserStatus = (userId, enabled) => {
     return axiosInst.put(`/user/status/${userId}/${enabled}`)
 }
 
+const listRoles = (userId) => {
+    return axiosInst.get(`/user/${userId}/roles`)
+}
+
+const saveRoles = (userId, roleIds) => {
+    return axiosInst.put(`/user/${userId}/roles`, {roleIds})
+}
+
+const resetPassword = (userId, password) => {
+    return axiosInst.put(`/user/${userId}/password`, {password})
+}
+
 export default {
     loginByName,
     loginByWxCode,
@@ -38,5 +50,8 @@ export default {
     editUser,
     exchangeVip,
     pageUser,
-    uptUserStatus
+    uptUserStatus,
+    listRoles,
+    saveRoles,
+    resetPassword
 }

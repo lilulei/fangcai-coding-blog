@@ -44,6 +44,7 @@ public class AiChatService {
     private final PointsService points;
     private final cn.fangcai.blog.core.mapper.UserMapper userMapper;
     private final PracticeService practice;
+    private final AiReplyService replies;
     private final Set<Integer> running = ConcurrentHashMap.newKeySet();
 
     public StudioRes.AiStatus status(Integer userId) {
@@ -82,10 +83,15 @@ public class AiChatService {
 
     public StudioRes.ChatDetail detail(Integer id, Integer userId) {
         AiChat c = require(id, userId);
+        return detail(id, userId, null, null);
+    }
+
+    private StudioRes.ChatDetail detail(Integer id, Integer userId, String template, String templateName) {
+        AiChat c = require(id, userId);
         return new StudioRes.ChatDetail(c.getId(), c.getTitle(), c.getSkillId(), c.getModelId(),
                 messageMapper.selectList(messagesOf(c).orderByAsc(AiChatMessage::getId)).stream()
-                        .map(m -> new StudioRes.ChatMessage(m.getId(), m.getRole(), m.getContent(), m.getSendTime()))
-                        .toList());
+                        .map(m -> new StudioRes.ChatMessage(m.getId(), m.getRole(), m.getContent(), m.getSendTime(), m.getThinkSeconds()))
+                        .toList(), template, templateName);
     }
 
     public void delete(Integer id, Integer userId) {
@@ -106,7 +112,8 @@ public class AiChatService {
             throw new FcBusinessException(BlogErrorCodeEnum.AI_BUSY);
         }
         try {
-            return detail(doSend(req, userId), userId);
+            SolverSkill.Hit hit = replies.resolve(PlainText.clean(req.getContent()));
+            return detail(doSend(req, userId), userId, hit == null ? null : hit.code(), hit == null ? null : hit.name());
         } finally {
             running.remove(userId);
         }
@@ -150,11 +157,16 @@ public class AiChatService {
 
         List<AiClient.Message> context = new ArrayList<>();
         context.add(new AiClient.Message("system", skill == null ? DEFAULT_SYSTEM : prompts.get(skill.getPromptId()).getContent()));
-        if (req.getRecordId() != null || req.getQuestionId() != null) {
-            if (req.getRecordId() == null || req.getQuestionId() == null) {
-                throw badRequest("请同时提供练习记录和题目");
+        if (req.getRecordId() != null || req.getPaperId() != null || req.getQuestionId() != null) {
+            if (req.getQuestionId() == null || (req.getRecordId() == null && req.getPaperId() == null)) {
+                throw badRequest("请提供当前题目，以及练习记录或试卷");
             }
-            context.add(new AiClient.Message("system", practice.agentContext(req.getRecordId(), req.getQuestionId(), userId)));
+            context.add(new AiClient.Message("system",
+                    practice.agentContext(req.getRecordId(), req.getPaperId(), req.getQuestionId(), userId)));
+        }
+        SolverSkill.Hit hit = replies.resolve(content);
+        if (hit != null) {
+            context.add(new AiClient.Message("system", hit.content()));
         }
         if (chat != null) {
             List<AiChatMessage> recent = messageMapper.selectList(messagesOf(chat)
@@ -163,8 +175,103 @@ public class AiChatService {
             recent.forEach(m -> context.add(new AiClient.Message(m.getRole(), m.getContent())));
         }
         context.add(new AiClient.Message("user", content));
+        long started = System.currentTimeMillis();
         String reply = client.complete(model.getModelCode(), model.getTemperature(), model.getMaxTokens(), context);
+        int thinkSeconds = (int) Math.max(1, Math.round((System.currentTimeMillis() - started) / 1000.0));
 
+        return persist(userId, chat, skillId, skill, model, cost, content, reply, thinkSeconds);
+    }
+
+    /** 流式发送。回调在模型输出过程中触发，保存成功后返回完整对话 */
+    public StudioRes.ChatDetail sendStream(StudioReq.ChatSend req, Integer userId,
+                                           java.util.function.Consumer<String> onDelta) {
+        requireUser(userId);
+        client.requireConfigured();
+        if (!running.add(userId)) {
+            throw new FcBusinessException(BlogErrorCodeEnum.AI_BUSY);
+        }
+        try {
+            SolverSkill.Hit hit = replies.resolve(PlainText.clean(req.getContent()));
+            return detail(doSendStream(req, userId, onDelta), userId, hit == null ? null : hit.code(), hit == null ? null : hit.name());
+        } finally {
+            running.remove(userId);
+        }
+    }
+
+    private Integer doSendStream(StudioReq.ChatSend req, Integer userId, java.util.function.Consumer<String> onDelta) {
+        Prepared prepared = prepare(req, userId);
+        long started = System.currentTimeMillis();
+        String reply = client.completeStream(prepared.model.getModelCode(), prepared.model.getTemperature(),
+                prepared.model.getMaxTokens(), prepared.context, onDelta);
+        int thinkSeconds = (int) Math.max(1, Math.round((System.currentTimeMillis() - started) / 1000.0));
+        return persist(userId, prepared.chat, prepared.skillId, prepared.skill, prepared.model, prepared.cost,
+                prepared.content, reply, thinkSeconds);
+    }
+
+    private record Prepared(String content, AiChat chat, Integer skillId, AiSkill skill, AiModel model, int cost,
+                            List<AiClient.Message> context) {
+    }
+
+    private Prepared prepare(StudioReq.ChatSend req, Integer userId) {
+        String content = ThesisService.required(PlainText.clean(req.getContent()), "请输入内容");
+        if (usedToday(userId) >= config.dailyLimit()) {
+            throw badRequest("今天的 " + config.dailyLimit() + " 次对话额度已用完");
+        }
+        AiChat chat = req.getChatId() == null ? null : require(req.getChatId(), userId);
+        if (chat == null && mapper.selectCount(mine(userId)) >= MAX_CHATS) {
+            throw badRequest("最多保留 " + MAX_CHATS + " 个对话，请先删除一些旧对话");
+        }
+        if (chat != null && messageMapper.selectCount(messagesOf(chat)) >= MAX_MESSAGES) {
+            throw badRequest("这个对话太长了，请新建一个对话");
+        }
+        Integer skillId = chat == null ? req.getSkillId() : chat.getSkillId();
+        Map<Integer, AiModel> models = config.models();
+        Map<Integer, AiPrompt> prompts = config.prompts(AiConfigService.CHAT);
+        AiSkill skill = skillId == null ? null : config.skills(prompts, models).get(skillId);
+        if (skillId != null && skill == null) {
+            throw badRequest("该技能已下线，请新建一个对话");
+        }
+        if (skill != null) {
+            int level = skill.getAccessLevel() == null ? 0 : skill.getAccessLevel();
+            if (skill.getNeedContext() != null && skill.getNeedContext() == 1) {
+                throw badRequest("该场景需要先选择上下文，请从对应页面进入");
+            }
+            if (level > 0 && !CommunitySupport.isVip(userMapper.selectById(userId))) {
+                throw badRequest("该场景需要会员权限");
+            }
+        }
+        Integer modelId = skill != null && skill.getModelId() != null ? skill.getModelId() : req.getModelId();
+        if (modelId == null && chat != null && models.containsKey(chat.getModelId())) {
+            modelId = chat.getModelId();
+        }
+        AiModel model = AiConfigService.pickModel(models, modelId);
+        int cost = AiConfigService.cost(model);
+        points.requireBalance(userId, cost);
+        List<AiClient.Message> context = new ArrayList<>();
+        context.add(new AiClient.Message("system", skill == null ? DEFAULT_SYSTEM : prompts.get(skill.getPromptId()).getContent()));
+        if (req.getRecordId() != null || req.getPaperId() != null || req.getQuestionId() != null) {
+            if (req.getQuestionId() == null || (req.getRecordId() == null && req.getPaperId() == null)) {
+                throw badRequest("请提供当前题目，以及练习记录或试卷");
+            }
+            context.add(new AiClient.Message("system",
+                    practice.agentContext(req.getRecordId(), req.getPaperId(), req.getQuestionId(), userId)));
+        }
+        SolverSkill.Hit hit = replies.resolve(content);
+        if (hit != null) {
+            context.add(new AiClient.Message("system", hit.content()));
+        }
+        if (chat != null) {
+            List<AiChatMessage> recent = messageMapper.selectList(messagesOf(chat)
+                    .orderByDesc(AiChatMessage::getId).last("LIMIT " + CONTEXT_MESSAGES));
+            Collections.reverse(recent);
+            recent.forEach(m -> context.add(new AiClient.Message(m.getRole(), m.getContent())));
+        }
+        context.add(new AiClient.Message("user", content));
+        return new Prepared(content, chat, skillId, skill, model, cost, context);
+    }
+
+    private Integer persist(Integer userId, AiChat chat, Integer skillId, AiSkill skill, AiModel model, int cost,
+                            String content, String reply, int thinkSeconds) {
         return tx.execute(s -> {
             // 先锁用户行，再做其他读写
             points.spend(userId, cost, UUID.randomUUID().toString(),
@@ -187,19 +294,20 @@ public class AiChatService {
                     throw new FcBusinessException(BlogErrorCodeEnum.AI_CHAT_NOT_FOUND);
                 }
             }
-            insert(id, userId, "user", content, now);
-            insert(id, userId, "assistant", reply, now);
+            insert(id, userId, "user", content, now, null);
+            insert(id, userId, "assistant", reply, now, thinkSeconds);
             return id;
         });
     }
 
-    private void insert(Integer chatId, Integer userId, String role, String content, LocalDateTime time) {
+    private void insert(Integer chatId, Integer userId, String role, String content, LocalDateTime time, Integer thinkSeconds) {
         AiChatMessage m = new AiChatMessage();
         m.setChatId(chatId);
         m.setUserId(userId);
         m.setRole(role);
         m.setContent(content);
         m.setSendTime(time);
+        m.setThinkSeconds(thinkSeconds);
         messageMapper.insert(m);
     }
 

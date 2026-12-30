@@ -7,6 +7,7 @@ const base = '/practice'
 export const practiceAdminApi = {
     question: (id) => axiosInst.get(`/paper/question/${id}`),
     saveChoice: (req) => axiosInst.put('/paper/question/choice', req),
+    saveFull: (req) => axiosInst.put('/paper/question/full', req),
     allPapers: () => axiosInst.get('/paper/list/all'),
     savePaperType: (paperId, paperType) => axiosInst.put(`/paper/${paperId}/type`, {paperType}),
     saveExamDate: (cateId, examDate) => axiosInst.put(`/paper/cate/${cateId}/exam-date`, {examDate}),

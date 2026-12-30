@@ -53,6 +53,31 @@ public final class PracticeReq {
         private Integer paperId;
     }
 
+    /** 一次保存题目名称、问题、答案、解析，以及题型和选项 */
+    @Data
+    public static class QuestionFullSave {
+        private Integer id;
+        @NotBlank(message = "题目名不能为空")
+        @Size(max = 128, message = "题目名不能超过 128 字")
+        private String name;
+        @Size(max = 20000, message = "问题不能超过 20000 字")
+        private String intro;
+        @Size(max = 20000, message = "答案不能超过 20000 字")
+        private String answer;
+        @Size(max = 20000, message = "解析不能超过 20000 字")
+        private String analysis;
+        @NotNull(message = "请选择题型")
+        @Min(value = 0, message = "题型无效")
+        @Max(value = 2, message = "题型无效")
+        private Integer questionType;
+        @Size(max = 8, message = "选项不能超过 8 个")
+        private List<String> options;
+        @Size(max = 64, message = "答案格式无效")
+        private String choiceAnswer;
+        /** 可选：把题目加入该试卷 */
+        private Integer paperId;
+    }
+
     @Data
     public static class ExamDate {
         /** 为空表示清除考试日期 */

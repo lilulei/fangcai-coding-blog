@@ -75,10 +75,12 @@ public final class StudioReq {
         private Integer skillId;
         private Integer modelId;
         @NotBlank(message = "请输入内容")
-        @Size(max = 4000, message = "单条消息不能超过 4000 字")
+        @Size(max = 5000, message = "单条消息不能超过 5000 字")
         private String content;
-        /** 每日一练记录。与 questionId 同时传入时，服务端把当前题目作为上下文 */
+        /** 练习记录。与 questionId 同时传入时，服务端把当前题目作为上下文 */
         private Integer recordId;
+        /** 尚无练习记录时，用已发布试卷和题目生成上下文，不附带答案 */
+        private Integer paperId;
         private Integer questionId;
     }
 
@@ -126,6 +128,30 @@ public final class StudioReq {
         @NotBlank(message = "提示词不能为空")
         @Size(max = 4000, message = "提示词不能超过 4000 字")
         private String content;
+    }
+
+    @Data
+    @EqualsAndHashCode(callSuper = true)
+    public static class ReplyTemplateSave extends ConfigSave {
+        @NotBlank(message = "模板编码不能为空")
+        @Size(max = 32, message = "模板编码不能超过 32 字")
+        private String code;
+        @NotBlank(message = "模板内容不能为空")
+        @Size(max = 4000, message = "模板内容不能超过 4000 字")
+        private String content;
+    }
+
+    @Data
+    @EqualsAndHashCode(callSuper = true)
+    public static class ReplyTriggerSave extends ConfigSave {
+        @NotNull(message = "请选择回复模板")
+        private Integer templateId;
+        @NotBlank(message = "请选择匹配方式")
+        @Pattern(regexp = "keyword|explain_current", message = "匹配方式无效")
+        private String matchMode;
+        @NotBlank(message = "触发规则不能为空")
+        @Size(max = 2000, message = "触发规则不能超过 2000 字")
+        private String ruleText;
     }
 
     @Data

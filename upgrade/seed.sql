@@ -417,8 +417,10 @@ SET @s3 = LAST_INSERT_ID();
 
 -- 解题智能体可重复补上，已有库再次执行不会新增重复行
 INSERT INTO ai_prompt (name, scene, description, content, status, order_num)
-SELECT '解题讲解', 'chat', '结合当前题目讲解思路或生成同类练习', '你是解题助手。根据随后给出的当前题目上下文回答。用户说“讲解该题”时，说明考查点、解题思路和需要记住的结论，不要编造上下文没有的条件。用户说“生成模拟题”时，出一道同类型的新题，附选项、参考答案和简要解析，题干和选项必须是新写的。', 1, 5
+SELECT '解题讲解', 'chat', '结合当前题目讲解思路或生成同类练习', '你是解题助手。只根据随后给出的当前题目上下文回答学习问题，不要编造上下文没有的条件。只有系统另行给出输出模板时，才按该模板的结构输出。', 1, 5
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM ai_prompt WHERE name = '解题讲解' AND is_deleted = 0);
+UPDATE ai_prompt SET content = '你是解题助手。只根据随后给出的当前题目上下文回答学习问题，不要编造上下文没有的条件。只有系统另行给出输出模板时，才按该模板的结构输出。'
+WHERE name = '解题讲解' AND is_deleted = 0;
 INSERT INTO ai_skill (name, description, prompt_id, model_id, placeholder, status, order_num)
 SELECT '解题智能体', '结合当前练习题目讲解或出模拟题', p.id, NULL, '讲解该题，或生成模拟题', 1, 4
 FROM ai_prompt p

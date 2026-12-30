@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.*;
+import java.util.function.Consumer;
 
 /**
  * 兼容 OpenAI Chat Completions 协议的最小客户端。
@@ -130,6 +131,25 @@ public class AiClient {
         throw new FcBusinessException(BlogErrorCodeEnum.AI_CALL_FAILED);
     }
 
+    /** 能流式就逐段回调；上游不支持流式时退回整段结果，并回调一次 */
+    public String completeStream(String model, BigDecimal temperature, int maxTokens, List<Message> messages,
+                                 Consumer<String> onDelta) {
+        requireConfigured();
+        Future<String> task = reader.submit(() -> callStream(model, temperature, maxTokens, messages, onDelta));
+        try {
+            return task.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            task.cancel(true);
+            Thread.currentThread().interrupt();
+        } catch (TimeoutException e) {
+            task.cancel(true);
+            log.warn("AI 调用超时");
+        } catch (ExecutionException e) {
+            log.warn("AI 调用失败：{}", e.getCause() == null ? "unknown" : e.getCause().getClass().getSimpleName());
+        }
+        throw new FcBusinessException(BlogErrorCodeEnum.AI_CALL_FAILED);
+    }
+
     private String call(String model, BigDecimal temperature, int maxTokens, List<Message> messages)
             throws IOException, InterruptedException {
         byte[] body = MAPPER.writeValueAsBytes(Map.of("model", model, "messages", messages,
@@ -155,6 +175,79 @@ public class AiClient {
             }
             return PlainText.abbreviate(reply.replace(apiKey, "***"), MAX_REPLY);
         }
+    }
+
+    private String callStream(String model, BigDecimal temperature, int maxTokens, List<Message> messages,
+                              Consumer<String> onDelta) throws IOException, InterruptedException {
+        byte[] body = MAPPER.writeValueAsBytes(Map.of("model", model, "messages", messages,
+                "temperature", temperature, "max_tokens", maxTokens, "stream", true));
+        HttpRequest req = HttpRequest.newBuilder(endpoint).timeout(timeout)
+                .header("Authorization", "Bearer " + apiKey)
+                .header("Content-Type", "application/json")
+                .header("Accept", "text/event-stream")
+                .POST(HttpRequest.BodyPublishers.ofByteArray(body)).build();
+        HttpResponse<InputStream> res = http.send(req, HttpResponse.BodyHandlers.ofInputStream());
+        try (InputStream in = res.body()) {
+            if (res.statusCode() != 200) {
+                log.warn("AI 服务返回状态码 {}", res.statusCode());
+                throw new IOException("upstream status");
+            }
+            String type = res.headers().firstValue("Content-Type").orElse("");
+            if (!type.contains("text/event-stream")) {
+                byte[] raw = in.readNBytes(MAX_RESPONSE + 1);
+                if (raw.length > MAX_RESPONSE) {
+                    throw new IOException("response too large");
+                }
+                String reply = cleanReply(MAPPER.readTree(raw).path("choices").path(0)
+                        .path("message").path("content").asText(""));
+                if (onDelta != null) {
+                    onDelta.accept(reply);
+                }
+                return reply;
+            }
+            StringBuilder reply = new StringBuilder();
+            try (java.io.BufferedReader reader = new java.io.BufferedReader(
+                    new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    consumeSse(line, reply, onDelta);
+                    if (reply.length() > MAX_REPLY * 2) {
+                        throw new IOException("response too large");
+                    }
+                }
+            }
+            return cleanReply(reply.toString());
+        }
+    }
+
+    private void consumeSse(String line, StringBuilder reply, Consumer<String> onDelta) throws IOException {
+        if (!line.startsWith("data:")) {
+            return;
+        }
+        String data = line.substring(5).trim();
+        if (data.isEmpty() || "[DONE]".equals(data)) {
+            return;
+        }
+        JsonNode node = MAPPER.readTree(data);
+        String delta = node.path("choices").path(0).path("delta").path("content").asText("");
+        if (delta.isEmpty()) {
+            delta = node.path("choices").path(0).path("message").path("content").asText("");
+        }
+        if (delta.isEmpty()) {
+            return;
+        }
+        reply.append(delta);
+        if (onDelta != null) {
+            onDelta.accept(delta);
+        }
+    }
+
+    private String cleanReply(String raw) throws IOException {
+        String reply = PlainText.clean(raw == null ? "" : raw);
+        if (reply.isEmpty()) {
+            throw new IOException("empty reply");
+        }
+        return PlainText.abbreviate(reply.replace(apiKey, "***"), MAX_REPLY);
     }
 
     /** 解析模型返回的阅卷建议：{"score": 0-100, "comment": "..."}，允许外层带代码块 */

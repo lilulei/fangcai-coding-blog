@@ -1,10 +1,17 @@
 <template>
-  <div class="mask" data-test="agent-panel" @click.self="$emit('close')">
+  <div v-if="open" class="dock" data-test="agent-panel">
     <aside class="panel" role="dialog" aria-label="解题助手智能体">
       <header>
         <b>解题助手智能体</b>
-        <button type="button" class="close" aria-label="关闭解题助手" data-test="agent-close" @click="$emit('close')">&gt;</button>
+        <div class="head-actions">
+          <button type="button" data-test="agent-toc" @click="tocOpen = !tocOpen">打开对话轮次目录</button>
+          <button type="button" class="close" aria-label="向右收起解题助手智能体" data-test="agent-close" @click="$emit('close')">&gt;</button>
+        </div>
       </header>
+      <nav v-if="tocOpen" class="toc" data-test="agent-toc-list">
+        <button v-for="(turn, i) in turns" :key="turn.id" type="button" @click="jump(turn.id)">第{{ i + 1 }}轮 · {{ turn.label }}</button>
+        <p v-if="!turns.length" class="muted">还没有对话</p>
+      </nav>
       <el-alert v-if="hint" type="warning" :closable="false" show-icon class="hint" data-test="agent-hint" :title="hint"/>
       <div ref="scroller" class="stream">
         <div v-if="!messages.length && !pending" class="welcome">
@@ -12,16 +19,22 @@
           <h3>结合当前题目讲解思路，或生成一道同类练习</h3>
           <p>点「解题思路」或「模拟题」只会把问题填进输入框。确认后再发送，才会请求模型。</p>
         </div>
-        <article v-for="m in messages" :key="m.id" :class="['msg', m.role]" data-test="agent-msg">
+        <article v-for="m in messages" :id="'agent-msg-' + m.id" :key="m.id" :class="['msg', m.role]" data-test="agent-msg">
           <div class="meta">
             <b>{{ m.role === 'user' ? '我' : '解题智能体' }}</b>
             <small>{{ timeText(m.time) }}</small>
+            <small v-if="m.role === 'assistant' && m.thinkSeconds" data-test="think-time">思考用时 {{ m.thinkSeconds }} 秒</small>
+            <button v-if="m.role === 'assistant'" type="button" class="fold" data-test="fold-reply" @click="m.folded = !m.folded">
+              {{ m.folded ? '展开' : '收起' }}
+            </button>
           </div>
-          <MarkdownView v-if="m.role === 'assistant'" :id="'agent-md-' + m.id" :content="m.content"/>
-          <p v-else class="plain">{{ m.content }}</p>
+          <template v-if="m.role !== 'assistant' || !m.folded">
+            <MarkdownView v-if="m.role === 'assistant'" :id="'agent-md-' + m.id" :content="m.content"/>
+            <p v-else class="plain">{{ m.content }}</p>
+          </template>
           <div class="acts">
             <button type="button" :data-test="m.role === 'user' ? 'copy-user' : 'copy-reply'" @click="copy(m.content, false)">复制</button>
-            <button type="button" :data-test="m.role === 'user' ? 'copy-user-md' : 'copy-reply-md'" @click="copy(m.content, true)">复制 Markdown</button>
+            <button type="button" :data-test="m.role === 'user' ? 'copy-user-md' : 'copy-reply-md'" @click="copy(m.content, true)">复制MD</button>
             <button v-if="m.role === 'assistant'" type="button" data-test="fav-reply" @click="toggleFav(m)">{{ m.favorited ? '已收藏' : '收藏' }}</button>
           </div>
         </article>
@@ -30,20 +43,23 @@
             <div class="meta"><b>我</b></div>
             <p class="plain">{{ pending }}</p>
           </article>
-          <article class="msg assistant">
+          <article class="msg assistant" data-test="agent-stream">
             <div class="meta"><b>解题智能体</b></div>
-            <p class="plain muted">正在生成…</p>
+            <p v-if="!streamText" class="plain muted">思考中…</p>
+            <MarkdownView v-else id="agent-md-stream" :content="streamText"/>
           </article>
         </template>
       </div>
       <p class="context" data-test="agent-context">
         <b>解题智能体</b>
+        <span>关联信息</span>
         <span>上下文：试卷：{{ context.paper }} | 题号：第{{ context.no }}题 | 题型：{{ context.type }} | {{ context.choice }} | 状态：{{ context.state }}</span>
+        <span data-test="agent-skill">本次技能：{{ skillLabel }}</span>
       </p>
       <div class="composer">
-        <el-input v-model="input" type="textarea" :autosize="{minRows: 2, maxRows: 5}" maxlength="4000"
-                  data-test="agent-input" aria-label="给解题智能体发送消息"
-                  placeholder="给解题智能体发送消息（最多4000字输入）"
+        <el-input v-model="input" type="textarea" :autosize="{minRows: 2, maxRows: 5}" maxlength="5000"
+                  data-test="agent-input" aria-label="给方才 AI 发送消息"
+                  placeholder="给 方才 AI 发送消息（最多5000字输入）"
                   @keydown.ctrl.enter.prevent="send" @keydown.meta.enter.prevent="send"/>
         <div class="bar">
           <div class="quick">
@@ -51,8 +67,10 @@
             <button type="button" data-test="fill-similar" @click="fill('生成模拟题')">模拟题</button>
           </div>
           <div class="send">
+            <small data-test="agent-count">{{ input.length }}/5000</small>
             <small>Ctrl+Enter</small>
-            <button type="button" class="go" data-test="agent-send" :disabled="sending || !input.trim()" @click="send">发送</button>
+            <button type="button" class="go" data-test="agent-send" aria-label="发送消息，快捷键 Ctrl+Enter"
+                    :disabled="sending || !input.trim()" @click="send">发送</button>
           </div>
         </div>
       </div>
@@ -61,15 +79,17 @@
 </template>
 
 <script setup>
-import {nextTick, onMounted, ref, watch} from 'vue'
+import {computed, nextTick, onMounted, ref, watch} from 'vue'
 import {ElMessage} from 'element-plus'
 import {aiApi} from '@/api/studioApi.js'
 import communityApi from '@/api/communityApi.js'
 import MarkdownView from '@/views/bootcamp/MarkdownView.vue'
 
 const props = defineProps({
+  open: {type: Boolean, default: true},
   context: {type: Object, required: true},
-  recordId: {type: Number, required: true},
+  recordId: {type: Number, default: null},
+  paperId: {type: Number, default: null},
   questionId: {type: Number, required: true},
 })
 defineEmits(['close'])
@@ -77,12 +97,22 @@ defineEmits(['close'])
 const input = ref('')
 const messages = ref([])
 const pending = ref('')
+const streamText = ref('')
 const sending = ref(false)
 const hint = ref('')
 const chatId = ref(null)
 const skillId = ref(null)
 const ready = ref(false)
 const scroller = ref()
+const tocOpen = ref(false)
+const usedSkill = ref('')
+const skillLabel = computed(() => !usedSkill.value ? '尚未发送'
+  : usedSkill.value === 'none' ? '未套用模板' : usedSkill.value)
+
+const turns = computed(() => messages.value.filter(m => m.role === 'user').map(m => ({
+  id: m.id,
+  label: (m.content || '').slice(0, 12),
+})))
 
 const timeText = (value) => {
   if (!value) return ''
@@ -95,6 +125,10 @@ const timeText = (value) => {
 const scrollDown = () => nextTick(() => {
   if (scroller.value) scroller.value.scrollTop = scroller.value.scrollHeight
 })
+
+const jump = (id) => {
+  document.getElementById('agent-msg-' + id)?.scrollIntoView({block: 'start'})
+}
 
 const loadStatus = async () => {
   try {
@@ -115,14 +149,23 @@ const markFavorites = async (list) => {
   await Promise.all(list.filter(m => m.role === 'assistant').map(async (m) => {
     const info = await communityApi.interaction(5, m.id).catch(() => null)
     m.favorited = !!info?.favorited
+    m.folded = false
   }))
 }
 
 onMounted(loadStatus)
 watch(() => props.questionId, () => scrollDown())
+watch(() => props.open, (open) => { if (open) loadStatus() })
 
 const fill = (text) => {
   input.value = text
+}
+
+const applyChat = async (chat) => {
+  chatId.value = chat.id
+  const list = (chat.messages || []).map(m => ({...m, favorited: false, folded: false}))
+  await markFavorites(list)
+  messages.value = list
 }
 
 const send = async () => {
@@ -135,24 +178,30 @@ const send = async () => {
   }
   sending.value = true
   pending.value = content
+  streamText.value = ''
   input.value = ''
   scrollDown()
+  const payload = {
+    chatId: chatId.value,
+    skillId: chatId.value ? null : skillId.value,
+    content,
+    recordId: props.recordId,
+    paperId: props.paperId,
+    questionId: props.questionId,
+  }
   try {
-    const chat = await aiApi.send({
-      chatId: chatId.value,
-      skillId: chatId.value ? null : skillId.value,
-      content,
-      recordId: props.recordId,
-      questionId: props.questionId,
+    const chat = await aiApi.sendStream(payload, (text) => {
+      streamText.value += text
+      scrollDown()
     })
-    chatId.value = chat.id
-    const list = (chat.messages || []).map(m => ({...m, favorited: false}))
-    await markFavorites(list)
-    messages.value = list
+    await applyChat(chat)
+    usedSkill.value = chat.templateName || chat.template || 'none'
     pending.value = ''
+    streamText.value = ''
     hint.value = ''
   } catch (e) {
     pending.value = ''
+    streamText.value = ''
     input.value = content
     hint.value = e.message || '发送失败，请稍后重试'
     ElMessage.warning(hint.value)
@@ -184,10 +233,14 @@ const toggleFav = async (message) => {
 </script>
 
 <style scoped>
-.mask { position: fixed; inset: 64px 0 0; z-index: 40; background: rgba(20, 24, 32, .45); display: flex; justify-content: flex-end; }
-.panel { width: min(520px, 100vw); height: 100%; background: #fff; display: flex; flex-direction: column; box-shadow: -8px 0 24px rgba(0,0,0,.08); }
-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px; border-bottom: 1px solid #ebeef5; }
-.close { border: 0; background: none; font-size: 22px; color: #909399; cursor: pointer; }
+.dock { position: fixed; top: 64px; right: 0; bottom: 0; z-index: 40; width: min(560px, 100vw); }
+.panel { height: 100%; background: #fff; display: flex; flex-direction: column; box-shadow: -8px 0 24px rgba(0,0,0,.08); border-left: 1px solid #ebeef5; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 16px 18px; border-bottom: 1px solid #ebeef5; }
+.head-actions { display: flex; align-items: center; gap: 8px; }
+.head-actions button, .fold { border: 0; background: none; color: #409eff; cursor: pointer; font-size: 12px; }
+.close { font-size: 22px; color: #909399; }
+.toc { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px; border-bottom: 1px solid #f2f3f5; }
+.toc button { border: 1px solid #d9ecff; background: #f4f8ff; border-radius: 999px; padding: 2px 8px; cursor: pointer; font-size: 12px; }
 .hint { margin: 12px 16px 0; }
 .stream { flex: 1; overflow: auto; padding: 16px 18px; }
 .welcome span { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #ecf5ff; color: #409eff; font-size: 12px; }
@@ -195,7 +248,7 @@ header { display: flex; justify-content: space-between; align-items: center; pad
 .welcome p { color: #606266; line-height: 1.6; }
 .msg { margin-bottom: 16px; }
 .msg.user { padding: 10px 12px; border-radius: 10px; background: #f4f8ff; }
-.meta { display: flex; gap: 8px; align-items: baseline; margin-bottom: 6px; color: #909399; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin-bottom: 6px; color: #909399; }
 .meta b { color: #303133; }
 .plain { margin: 0; white-space: pre-wrap; line-height: 1.6; }
 .muted { color: #909399; }
@@ -203,6 +256,7 @@ header { display: flex; justify-content: space-between; align-items: center; pad
 .acts button { border: 0; background: none; color: #409eff; cursor: pointer; font-size: 13px; }
 .context { margin: 0; padding: 8px 16px; border-top: 1px solid #ebeef5; color: #606266; font-size: 12px; line-height: 1.5; }
 .context b { color: #409eff; margin-right: 8px; }
+.context span { margin-right: 8px; }
 .composer { padding: 10px 16px 16px; border-top: 1px solid #f2f3f5; }
 .bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
 .quick { display: flex; gap: 8px; }

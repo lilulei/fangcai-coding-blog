@@ -819,6 +819,7 @@ CREATE TABLE IF NOT EXISTS `ai_chat_message` (
     `role` varchar(16) NOT NULL COMMENT '角色：user / assistant',
     `content` mediumtext NOT NULL COMMENT '消息内容，纯文本',
     `send_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '发送时间',
+    `think_seconds` int(11) DEFAULT NULL COMMENT '助手回复的思考用时，秒',
     `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '删除状态，0未删除，1删除',
@@ -826,6 +827,37 @@ CREATE TABLE IF NOT EXISTS `ai_chat_message` (
     KEY `idx_chat` (`chat_id`),
     KEY `idx_user_time` (`user_id`, `send_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI 对话消息';
+
+CREATE TABLE IF NOT EXISTS `ai_reply_template` (
+    `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `name` varchar(64) NOT NULL COMMENT '模板名称',
+    `code` varchar(32) NOT NULL COMMENT '模板编码，发送结果里的 template',
+    `description` varchar(200) NOT NULL DEFAULT '' COMMENT '说明',
+    `content` varchar(4000) NOT NULL COMMENT '回复结构模板，不含具体题目',
+    `status` tinyint(4) NOT NULL DEFAULT '0' COMMENT '状态：0-未发布，1-已发布',
+    `order_num` int(11) NOT NULL DEFAULT '999' COMMENT '顺序号,升序排序',
+    `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '删除状态，0未删除，1删除',
+    PRIMARY KEY (`id`),
+    KEY `idx_code` (`code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='解题助手回复模板';
+
+CREATE TABLE IF NOT EXISTS `ai_reply_trigger` (
+    `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `name` varchar(64) NOT NULL COMMENT '规则名称',
+    `template_id` int(11) unsigned NOT NULL COMMENT '命中后使用的回复模板',
+    `match_mode` varchar(32) NOT NULL COMMENT 'keyword-关键字 explain_current-请求讲解当前题',
+    `rule_text` varchar(2000) NOT NULL COMMENT '关键字，或讲解当前题的说法清单',
+    `description` varchar(200) NOT NULL DEFAULT '' COMMENT '说明',
+    `status` tinyint(4) NOT NULL DEFAULT '0' COMMENT '状态：0-未发布，1-已发布',
+    `order_num` int(11) NOT NULL DEFAULT '999' COMMENT '顺序号,升序排序，数字越小越先判断',
+    `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '删除状态，0未删除，1删除',
+    PRIMARY KEY (`id`),
+    KEY `idx_template` (`template_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='解题助手模板触发规则';
 
 CREATE TABLE IF NOT EXISTS `ai_grading` (
     `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
@@ -2866,6 +2898,10 @@ SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_S
 PREPARE fc_stmt FROM @fc_ddl;
 EXECUTE fc_stmt;
 DEALLOCATE PREPARE fc_stmt;
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ai_chat_message' AND COLUMN_NAME = 'think_seconds') = 0, 'ALTER TABLE `ai_chat_message` ADD COLUMN `think_seconds` int(11) DEFAULT NULL COMMENT ''助手回复的思考用时，秒''', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
 SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ai_grading' AND COLUMN_NAME = 'id') = 0, 'ALTER TABLE `ai_grading` ADD COLUMN `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT ''主键ID''', 'SELECT 1');
 PREPARE fc_stmt FROM @fc_ddl;
 EXECUTE fc_stmt;
@@ -3418,13 +3454,115 @@ FROM (
     SELECT '生成阅卷建议' AS name, 3 AS menu_type, 88 AS order_num, '/admin/ai-grading/generate' AS route_key, 'aiGrading:generate' AS menu_key
     UNION ALL
     SELECT '审核阅卷建议' AS name, 3 AS menu_type, 89 AS order_num, '/admin/ai-grading/approve' AS route_key, 'aiGrading:audit' AS menu_key
+    UNION ALL
+    SELECT '回复模板管理' AS name, 2 AS menu_type, 90 AS order_num, '/admin/ai-reply' AS route_key, 'aiReply:page' AS menu_key
+    UNION ALL
+    SELECT '新增回复模板' AS name, 3 AS menu_type, 91 AS order_num, '/admin/ai-reply' AS route_key, 'aiReply:add' AS menu_key
+    UNION ALL
+    SELECT '编辑回复模板' AS name, 3 AS menu_type, 92 AS order_num, '/admin/ai-reply' AS route_key, 'aiReply:edit' AS menu_key
+    UNION ALL
+    SELECT '删除回复模板' AS name, 3 AS menu_type, 93 AS order_num, '/admin/ai-reply/{id}' AS route_key, 'aiReply:del' AS menu_key
+    UNION ALL
+    SELECT '发布回复模板' AS name, 3 AS menu_type, 94 AS order_num, '/admin/ai-reply/status/{id}/{status}' AS route_key, 'aiReply:status' AS menu_key
+    UNION ALL
+    SELECT '新增触发规则' AS name, 3 AS menu_type, 95 AS order_num, '/admin/ai-reply-trigger' AS route_key, 'aiReplyTrigger:add' AS menu_key
+    UNION ALL
+    SELECT '编辑触发规则' AS name, 3 AS menu_type, 96 AS order_num, '/admin/ai-reply-trigger' AS route_key, 'aiReplyTrigger:edit' AS menu_key
+    UNION ALL
+    SELECT '删除触发规则' AS name, 3 AS menu_type, 97 AS order_num, '/admin/ai-reply-trigger/{id}' AS route_key, 'aiReplyTrigger:del' AS menu_key
+    UNION ALL
+    SELECT '发布触发规则' AS name, 3 AS menu_type, 98 AS order_num, '/admin/ai-reply-trigger/status/{id}/{status}' AS route_key, 'aiReplyTrigger:status' AS menu_key
 ) t
 WHERE NOT EXISTS (SELECT 1 FROM menu m WHERE m.menu_key = t.menu_key COLLATE utf8mb4_bin AND m.is_uk_deleted = 0);
 
 INSERT INTO role_menu (role_id, menu_id, operator)
 SELECT 1, m.id, 1 FROM menu m
 WHERE m.is_uk_deleted = 0
-  AND (m.menu_key LIKE 'thesis:%' OR m.menu_key LIKE 'aiModel:%' OR m.menu_key LIKE 'aiPrompt:%' OR m.menu_key LIKE 'aiSkill:%' OR m.menu_key LIKE 'aiGrading:%')
+  AND (m.menu_key LIKE 'thesis:%' OR m.menu_key LIKE 'aiModel:%' OR m.menu_key LIKE 'aiPrompt:%' OR m.menu_key LIKE 'aiSkill:%' OR m.menu_key LIKE 'aiGrading:%' OR m.menu_key LIKE 'aiReply:%' OR m.menu_key LIKE 'aiReplyTrigger:%')
   AND NOT EXISTS (SELECT 1 FROM role_menu rm WHERE rm.role_id = 1 AND rm.menu_id = m.id AND rm.is_deleted = 0);
+
+-- -------------------------------------------------------------
+-- 角色与用户管理权限（可重复执行），授予超级管理员
+-- -------------------------------------------------------------
+INSERT INTO menu (name, menu_type, order_num, route_key, menu_key, auth_code_list, is_enabled, operator, is_uk_deleted)
+SELECT t.name, t.menu_type, t.order_num, t.route_key, t.menu_key, JSON_ARRAY(t.menu_key), 1, 1, 0
+FROM (
+    SELECT '角色管理' AS name, 2 AS menu_type, 32 AS order_num, '/admin/role' AS route_key, 'role:page' AS menu_key
+    UNION ALL
+    SELECT '新增角色' AS name, 3 AS menu_type, 33 AS order_num, '/admin/role' AS route_key, 'role:add' AS menu_key
+    UNION ALL
+    SELECT '编辑角色' AS name, 3 AS menu_type, 34 AS order_num, '/admin/role' AS route_key, 'role:edit' AS menu_key
+    UNION ALL
+    SELECT '分配用户角色' AS name, 3 AS menu_type, 35 AS order_num, '/admin/user' AS route_key, 'user:assignRole' AS menu_key
+    UNION ALL
+    SELECT '重置用户密码' AS name, 3 AS menu_type, 36 AS order_num, '/admin/user' AS route_key, 'user:resetPassword' AS menu_key
+) t
+WHERE NOT EXISTS (SELECT 1 FROM menu m WHERE m.menu_key = t.menu_key COLLATE utf8mb4_bin AND m.is_uk_deleted = 0);
+
+INSERT INTO role_menu (role_id, menu_id, operator)
+SELECT 1, m.id, 1 FROM menu m
+WHERE m.is_uk_deleted = 0
+  AND m.menu_key IN ('role:page', 'role:add', 'role:edit', 'role:del', 'user:assignRole', 'user:resetPassword')
+  AND NOT EXISTS (SELECT 1 FROM role_menu rm WHERE rm.role_id = 1 AND rm.menu_id = m.id AND rm.is_deleted = 0);
+
+-- 解题助手初始模板和触发规则。已有同编码或同名记录时跳过，不覆盖后台已改内容。
+INSERT INTO ai_reply_template (name, code, description, content, status, order_num)
+SELECT '讲解该题', 'explain', '按得分点讲解当前题', '本次按「讲解该题」模板回复。只使用随后给出的当前题目上下文，不要编造上下文没有的条件。
+按下面顺序输出，每一节都要有标题：
+1. 科目标题：写科目和题型，不复述无关内容。
+2. 答案/核心观点：先给出结论。上下文尚未公布答案时，只根据题干和选项推理，并说明这是推理。
+3. 得分要点：列出阅卷时要写到的要点。
+4. 详细解析：按题干条件逐步说明。
+5. 选项排雷：选择题逐项说明为何保留或排除；问答题说明常见偏题写法。
+6. 考点与备考建议：归纳考点和复习建议。', 1, 1
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM ai_reply_template WHERE code = 'explain' AND is_deleted = 0);
+
+INSERT INTO ai_reply_template (name, code, description, content, status, order_num)
+SELECT '生成模拟题', 'similar', '另写一道同类型练习', '本次按「生成模拟题」模板回复。另写一道与当前题同类型的新题，题干和选项必须新写，不要照抄当前题。
+按下面顺序输出，每一节都要有标题：
+1. 模拟题：标明这是新写的练习。
+2. 题型：写单选、多选或问答。
+3. 题干：写出新的题目。
+4. 选项：选择题列出选项；问答题写“无选项”。
+5. 参考答案：给出这道新题的答案。
+6. 解析与得分点：说明答案依据和得分点。
+7. 考点与备考建议：归纳考点和复习建议。', 1, 2
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM ai_reply_template WHERE code = 'similar' AND is_deleted = 0);
+
+INSERT INTO ai_reply_template (name, code, description, content, status, order_num)
+SELECT '真题深度解析', 'deep', '请求讲解当前题时使用', '本次按「真题深度解析」模板回复。只使用随后给出的当前题目上下文，不要编造上下文没有的条件。
+按下面顺序输出，每一节都要有标题：
+1. 标题：写成「模板1：真题深度解析」。
+2. 科目/题型：写科目和题型。
+3. 答案/核心观点：先给出结论。上下文尚未公布答案时，只根据题干和选项推理，并说明这是推理。
+4. 详细解析：可含背景、模式说明、选项辨析，以及易混淆点总结表。
+5. 考点与备考建议：归纳考点。
+6. 复习建议：写出可执行的复习安排。', 1, 3
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM ai_reply_template WHERE code = 'deep' AND is_deleted = 0);
+
+INSERT INTO ai_reply_trigger (name, template_id, match_mode, rule_text, description, status, order_num)
+SELECT '生成模拟题', t.id, 'keyword', '生成模拟题', '关键字触发模拟题模板', 1, 1
+FROM ai_reply_template t
+WHERE t.code = 'similar' AND t.is_deleted = 0
+  AND NOT EXISTS (SELECT 1 FROM ai_reply_trigger r WHERE r.name = '生成模拟题' AND r.is_deleted = 0)
+LIMIT 1;
+
+INSERT INTO ai_reply_trigger (name, template_id, match_mode, rule_text, description, status, order_num)
+SELECT '讲解该题', t.id, 'keyword', '讲解该题', '关键字触发讲解模板', 1, 2
+FROM ai_reply_template t
+WHERE t.code = 'explain' AND t.is_deleted = 0
+  AND NOT EXISTS (SELECT 1 FROM ai_reply_trigger r WHERE r.name = '讲解该题' AND r.is_deleted = 0)
+LIMIT 1;
+
+INSERT INTO ai_reply_trigger (name, template_id, match_mode, rule_text, description, status, order_num)
+SELECT '讲解当前题', t.id, 'explain_current', '当前题: 这道题目,这道题,当前题目,当前这题,当前题,这一题,本题,这题
+讲解请求: 讲解,讲一下,讲下,讲讲,讲一遍,解析,解释,分析一下,分析下,怎么解,怎么做,如何解,如何做,解题思路,解题过程
+排除: 模拟题,出一道,类似题,题库,下一题,上一题,别的题,其他题,其它题
+单点: 考点是什么,答案是什么,选什么,对不对,是哪一个,知识点是什么
+短请求上限: 16', '说法相近、都是在请求讲解当前题时触发', 1, 3
+FROM ai_reply_template t
+WHERE t.code = 'deep' AND t.is_deleted = 0
+  AND NOT EXISTS (SELECT 1 FROM ai_reply_trigger r WHERE r.name = '讲解当前题' AND r.is_deleted = 0)
+LIMIT 1;
 
 SET FOREIGN_KEY_CHECKS = 1;

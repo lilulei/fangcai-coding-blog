@@ -73,10 +73,13 @@ public final class StudioRes {
     public record Chat(Integer id, String title, LocalDateTime lastTime) {
     }
 
-    public record ChatMessage(Integer id, String role, String content, LocalDateTime time) {
+    public record ChatMessage(Integer id, String role, String content, LocalDateTime time, Integer thinkSeconds) {
     }
 
-    public record ChatDetail(Integer id, String title, Integer skillId, Integer modelId, List<ChatMessage> messages) {
+    /** @param template 本次套用的模板编码；未套用或只是读取对话时为 null
+     *  @param templateName 本次套用的模板名称，供面板显示 */
+    public record ChatDetail(Integer id, String title, Integer skillId, Integer modelId, List<ChatMessage> messages,
+                             String template, String templateName) {
     }
 
     // ---------- AI 管理 ----------
@@ -92,6 +95,15 @@ public final class StudioRes {
 
     public record AdminPrompt(Integer id, String title, String scene, String description, String content,
                               long skillCount, int status, int orderNum, LocalDateTime updateTime) {
+    }
+
+    public record AdminReplyTemplate(Integer id, String title, String code, String description, String content,
+                                     int status, int orderNum, LocalDateTime updateTime) {
+    }
+
+    public record AdminReplyTrigger(Integer id, String title, Integer templateId, String templateName, String matchMode,
+                                    String ruleText, String description, int status, int orderNum,
+                                    LocalDateTime updateTime) {
     }
 
     public record AdminSkill(Integer id, String title, String description, Integer promptId, String promptName,

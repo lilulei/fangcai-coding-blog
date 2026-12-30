@@ -25,6 +25,20 @@ public enum BlogErrorCodeEnum implements IError {
 
     INVALID_VIP_TOKEN(HttpStatus.BAD_REQUEST.value(), "230", "兑换码无效！请校对后再试！如有疑问请联系站长！"),
 
+    USER_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "221", "用户不存在"),
+
+    ROLE_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "240", "角色不存在"),
+
+    ROLE_PROTECTED(HttpStatus.BAD_REQUEST.value(), "241", "内置角色不能删除或停用"),
+
+    ROLE_NAME_DUP(HttpStatus.BAD_REQUEST.value(), "242", "角色名已存在"),
+
+    ROLE_IN_USE(HttpStatus.BAD_REQUEST.value(), "243", "还有用户使用该角色，请先改派后再删除"),
+
+    ROLE_REQUIRED(HttpStatus.BAD_REQUEST.value(), "244", "请至少选择一个角色"),
+
+    LAST_SUPER_ADMIN(HttpStatus.BAD_REQUEST.value(), "245", "至少保留一名超级管理员"),
+
 
     VIP_EXCHANGE_LIMIT(HttpStatus.BAD_REQUEST.value(), "231", "你已经兑换过了！请勿重复兑换！"),
 

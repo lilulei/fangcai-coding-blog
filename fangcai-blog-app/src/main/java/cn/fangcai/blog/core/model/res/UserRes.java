@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -54,6 +55,12 @@ public class UserRes {
 
     @Schema(description = "更新时间")
     private LocalDateTime updateTime;
+
+    @Schema(description = "角色 ID")
+    private List<Integer> roleIds;
+
+    @Schema(description = "角色名")
+    private List<String> roleNames;
 
     public void initVip(){
         LocalDateTime vipEndTime = this.getVipEndTime();

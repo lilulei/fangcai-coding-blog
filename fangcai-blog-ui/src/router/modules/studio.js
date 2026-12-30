@@ -22,6 +22,7 @@ export default {
         ai('/admin/ai-model', 'adminAiModel', '模型配置', 'aiModel:page', () => import('@/views/admin/AdminAiModel.vue')),
         ai('/admin/ai-prompt', 'adminAiPrompt', 'Prompt 管理', 'aiPrompt:page', () => import('@/views/admin/AdminAiPrompt.vue')),
         ai('/admin/ai-skill', 'adminAiSkill', '技能管理', 'aiSkill:page', () => import('@/views/admin/AdminAiSkill.vue')),
+        ai('/admin/ai-reply', 'adminAiReply', '回复模板', 'aiReply:page', () => import('@/views/admin/AdminAiReply.vue')),
         ai('/admin/ai-grading', 'adminAiGrading', '阅卷审核', 'aiGrading:page', () => import('@/views/admin/AdminAiGrading.vue')),
     ]
 }

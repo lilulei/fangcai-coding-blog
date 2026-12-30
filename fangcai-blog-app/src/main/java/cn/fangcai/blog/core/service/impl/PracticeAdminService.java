@@ -44,6 +44,41 @@ public class PracticeAdminService {
         return withChoice(requireQuestion(id), true);
     }
 
+    /** 在同一处保存题目和相关问题。新建时返回题目 ID。 */
+    @Transactional
+    public Integer saveFull(PracticeReq.QuestionFullSave req) {
+        String name = req.getName() == null ? "" : req.getName().trim();
+        if (name.isEmpty()) {
+            throw badRequest("题目名不能为空");
+        }
+        Question q;
+        if (req.getId() == null) {
+            q = new Question();
+            q.setName(name);
+            q.setIntro(req.getIntro());
+            q.setAnswer(req.getAnswer());
+            q.setAnalysis(req.getAnalysis());
+            q.setQuestionType(req.getQuestionType());
+            questionMapper.insert(q);
+        } else {
+            q = requireQuestion(req.getId());
+            questionMapper.update(null, Wrappers.<Question>lambdaUpdate()
+                    .eq(Question::getId, q.getId())
+                    .set(Question::getName, name)
+                    .set(Question::getIntro, req.getIntro())
+                    .set(Question::getAnswer, req.getAnswer())
+                    .set(Question::getAnalysis, req.getAnalysis()));
+        }
+        PracticeReq.ChoiceSave choice = new PracticeReq.ChoiceSave();
+        choice.setId(q.getId());
+        choice.setQuestionType(req.getQuestionType());
+        choice.setOptions(req.getOptions());
+        choice.setChoiceAnswer(req.getChoiceAnswer());
+        choice.setPaperId(req.getPaperId());
+        saveChoice(choice);
+        return q.getId();
+    }
+
     /** 保存题型、选项和正确答案。改回问答题时清空选择题字段，原有的问答参考答案始终保留。 */
     @Transactional
     public void saveChoice(PracticeReq.ChoiceSave req) {

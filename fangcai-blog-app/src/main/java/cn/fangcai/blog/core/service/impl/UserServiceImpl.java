@@ -2,9 +2,11 @@ package cn.fangcai.blog.core.service.impl;
 
 import cn.fangcai.blog.config.BlogAppProperties;
 import cn.fangcai.blog.consts.BlogErrorCodeEnum;
+import cn.fangcai.blog.core.mapper.RoleMapper;
 import cn.fangcai.blog.core.mapper.UserMapper;
 import cn.fangcai.blog.core.mapper.UserRoleMapper;
 import cn.fangcai.blog.core.model.dto.UserAuthDto;
+import cn.fangcai.blog.core.model.entity.Role;
 import cn.fangcai.blog.core.model.entity.User;
 import cn.fangcai.blog.core.model.entity.UserRole;
 import cn.fangcai.blog.core.model.req.UserEditReq;
@@ -32,12 +34,18 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * <p>
@@ -51,10 +59,14 @@ import java.util.Set;
 @Slf4j
 public class UserServiceImpl implements IUserService, IAuthService {
 
+    private static final int SUPER_ADMIN_ROLE_ID = 1;
+
     @Autowired
     private UserRepository userRepository;
     @Autowired
     private UserRoleRepository userRoleRepository;
+    @Autowired
+    private RoleRepository roleRepository;
     @Autowired
     private IRoleService roleService;
     @Autowired
@@ -197,6 +209,7 @@ public class UserServiceImpl implements IUserService, IAuthService {
 
         List<UserRes> userResList = UserConverter.INSTANCE.userListToResList(page.getRecords());
         userResList.forEach(UserRes::initVip);
+        fillRoles(userResList);
         return new FcPageRes<UserRes>(pageReq)
                 .total(page.getTotal())
                 .records(userResList);
@@ -204,10 +217,110 @@ public class UserServiceImpl implements IUserService, IAuthService {
 
     @Override
     public Boolean uptUserStatus(Integer userId, Boolean enabled) {
+        requireUser(userId);
         return userRepository.lambdaUpdate()
                 .set(User::getEnabled, enabled)
                 .eq(User::getId, userId)
                 .update();
+    }
+
+    @Override
+    public List<Integer> listRoleIds(Integer userId) {
+        requireUser(userId);
+        return userRoleRepository.lambdaQuery()
+                .eq(UserRole::getUserId, userId)
+                .list()
+                .stream()
+                .map(UserRole::getRoleId)
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public Boolean saveRoles(Integer userId, List<Integer> roleIds) {
+        requireUser(userId);
+        Set<Integer> wanted = new LinkedHashSet<>();
+        if (roleIds != null) {
+            wanted.addAll(roleIds.stream().filter(Objects::nonNull).toList());
+        }
+        if (wanted.isEmpty()) {
+            throw new FcBusinessException(BlogErrorCodeEnum.ROLE_REQUIRED);
+        }
+        List<Role> roles = roleRepository.lambdaQuery().in(Role::getId, wanted).list();
+        if (roles.size() != wanted.size()) {
+            throw new FcBusinessException(BlogErrorCodeEnum.ROLE_NOT_FOUND);
+        }
+        List<Integer> current = listRoleIds(userId);
+        if (current.contains(SUPER_ADMIN_ROLE_ID) && !wanted.contains(SUPER_ADMIN_ROLE_ID)) {
+            long superCount = userRoleRepository.lambdaQuery()
+                    .eq(UserRole::getRoleId, SUPER_ADMIN_ROLE_ID)
+                    .count();
+            if (superCount <= 1) {
+                throw new FcBusinessException(BlogErrorCodeEnum.LAST_SUPER_ADMIN);
+            }
+        }
+        List<UserRole> rows = userRoleRepository.lambdaQuery().eq(UserRole::getUserId, userId).list();
+        Set<Integer> currentIds = rows.stream().map(UserRole::getRoleId).collect(Collectors.toSet());
+        List<Integer> removeIds = rows.stream()
+                .filter(row -> !wanted.contains(row.getRoleId()))
+                .map(UserRole::getId)
+                .toList();
+        if (!removeIds.isEmpty()) {
+            userRoleRepository.removeByIds(removeIds);
+        }
+        Integer operator = FcAuthContext.getUserIdAsInt();
+        for (Integer roleId : wanted) {
+            if (currentIds.contains(roleId)) {
+                continue;
+            }
+            UserRole row = new UserRole();
+            row.setUserId(userId);
+            row.setRoleId(roleId);
+            row.setOperator(operator);
+            userRoleRepository.save(row);
+        }
+        return true;
+    }
+
+    @Override
+    public Boolean resetPassword(Integer userId, String password) {
+        requireUser(userId);
+        return userRepository.lambdaUpdate()
+                .eq(User::getId, userId)
+                .set(User::getPassword, FcPWDUtil.encrypt(userId.toString(), password))
+                .update();
+    }
+
+    private void fillRoles(List<UserRes> users) {
+        if (users == null || users.isEmpty()) {
+            return;
+        }
+        List<Integer> userIds = users.stream().map(UserRes::getId).toList();
+        List<UserRole> links = userRoleRepository.lambdaQuery().in(UserRole::getUserId, userIds).list();
+        Map<Integer, List<Integer>> roleIdsByUser = new HashMap<>();
+        Set<Integer> roleIds = new HashSet<>();
+        for (UserRole link : links) {
+            roleIdsByUser.computeIfAbsent(link.getUserId(), key -> new ArrayList<>()).add(link.getRoleId());
+            roleIds.add(link.getRoleId());
+        }
+        Map<Integer, String> roleNames = roleIds.isEmpty() ? Map.of() : roleRepository.lambdaQuery()
+                .in(Role::getId, roleIds)
+                .list()
+                .stream()
+                .collect(Collectors.toMap(Role::getId, Role::getName));
+        for (UserRes user : users) {
+            List<Integer> ids = roleIdsByUser.getOrDefault(user.getId(), List.of());
+            user.setRoleIds(ids);
+            user.setRoleNames(ids.stream().map(id -> roleNames.getOrDefault(id, "角色" + id)).toList());
+        }
+    }
+
+    private User requireUser(Integer userId) {
+        User user = userId == null ? null : userRepository.getById(userId);
+        if (user == null) {
+            throw new FcBusinessException(BlogErrorCodeEnum.USER_NOT_FOUND);
+        }
+        return user;
     }
 
 
@@ -218,6 +331,11 @@ public class UserServiceImpl implements IUserService, IAuthService {
 
     @Repository
     static class UserRoleRepository extends ServiceImpl<UserRoleMapper, UserRole> {
+
+    }
+
+    @Repository
+    static class RoleRepository extends ServiceImpl<RoleMapper, Role> {
 
     }
 }

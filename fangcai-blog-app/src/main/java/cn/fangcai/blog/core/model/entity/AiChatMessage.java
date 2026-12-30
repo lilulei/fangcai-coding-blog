@@ -32,4 +32,7 @@ public class AiChatMessage extends BaseEntityWithDel {
 
     /** 发送时间 */
     private LocalDateTime sendTime;
+
+    /** 助手回复的思考用时，秒。用户消息为空 */
+    private Integer thinkSeconds;
 }

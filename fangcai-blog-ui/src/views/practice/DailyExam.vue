@@ -61,7 +61,7 @@
                 :class="{on: !!item.answer, active: i === index}" @click="index = i">{{ i + 1 }}</button>
       </div>
     </aside>
-    <DailyAgentPanel v-if="agentOpen && current" :record-id="record.id" :question-id="current.questionId"
+    <DailyAgentPanel v-if="current" :open="agentOpen" :record-id="record.id" :question-id="current.questionId"
                      :context="agentContext" @close="agentOpen = false"/>
   </div>
 </template>
