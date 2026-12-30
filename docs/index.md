@@ -8,6 +8,7 @@
 | [修改记录](changelog.md) | 按日期记录每次改动 |
 | [新增模块约定](module-conventions.md) | 加功能时的目录、路由、权限、SQL 和检查 |
 | [本地启动](../README.md) | 环境、建库、启动和登录 |
-| [结构升级](../upgrade/migration.md) | 各版本字段、表和升级脚本 |
+| [初始化](../upgrade/init.sql) | 空库的表结构和启动所需基础数据 |
+| [测试数据](../upgrade/seed.sql) | 本地验证用的示例数据，可重复执行 |
 
 改功能时同步更新功能清单和修改记录，规则见 [AGENTS.md](../AGENTS.md)。

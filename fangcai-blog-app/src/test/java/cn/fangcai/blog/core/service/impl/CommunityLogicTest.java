@@ -133,7 +133,7 @@ class CommunityLogicTest {
     void endpointsAreGuarded() throws Exception {
         List<Method> admin = endpoints(CommunityAdminController.class);
         assertThat(admin).isNotEmpty();
-        for (String script : List.of("../upgrade/init-data.sql", "../upgrade/upgrade-community.sql")) {
+        for (String script : List.of("../upgrade/init.sql")) {
             String sql = Files.readString(Path.of(script));
             for (Method m : admin) {
                 FcCheckAuth auth = m.getAnnotation(FcCheckAuth.class);

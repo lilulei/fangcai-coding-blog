@@ -16,15 +16,15 @@
 
 ## 权限码
 
-- 后台接口加 `@FcCheckAuth`。新权限码写入 `upgrade/init-data.sql`，并给角色 1。
+- 后台接口加 `@FcCheckAuth`。新权限码写入 `upgrade/init.sql`，并给角色 1。
 - 前台按钮用 `userContextStore().hasAuthCode`。用户数据只按登录用户读写。
 
-## 升级 SQL
+## SQL
 
-- 新库以 `upgrade/init-latest.sql` 为准，同时改实体。
-- 已有库新增可重复执行的 `upgrade/upgrade-<模块>.sql`：先查 `information_schema`，列不存在再 `ALTER`。
-- 测试数据单独放 `upgrade/seed-<模块>-dev.sql`，自编内容，可重复执行。
-- 在 `upgrade/migration.md` 写脚本用途和执行顺序。
+- 仓库只保留 `upgrade/init.sql` 和 `upgrade/seed.sql`。
+- 改表结构时同时改实体和 `upgrade/init.sql`。`init.sql` 只用于空库。
+- 测试数据只改 `upgrade/seed.sql`，自编内容，可重复执行，重复执行不能增加行。
+- 不再新增升级脚本或第三份种子脚本。
 
 ## 检查
 

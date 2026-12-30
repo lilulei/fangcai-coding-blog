@@ -74,7 +74,7 @@ class BootcampLogicTest {
 
     @Test
     void adminEndpointsRequireSeededAuthCodes() throws Exception {
-        for (String script : List.of("../upgrade/init-data.sql", "../upgrade/upgrade-bootcamp.sql")) {
+        for (String script : List.of("../upgrade/init.sql")) {
             String sql = Files.readString(Path.of(script));
             for (Class<?> c : List.of(BootcampAdminController.class, LearnCardAdminController.class)) {
                 for (Method m : endpoints(c)) {

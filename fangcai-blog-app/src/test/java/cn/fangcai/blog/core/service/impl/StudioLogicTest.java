@@ -109,7 +109,7 @@ class StudioLogicTest {
     void endpointsAreGuardedAndCarryNoSecrets() throws Exception {
         List<Method> admin = endpoints(StudioAdminController.class);
         assertThat(admin).isNotEmpty();
-        for (String script : List.of("../upgrade/init-data.sql", "../upgrade/upgrade-ai-thesis.sql")) {
+        for (String script : List.of("../upgrade/init.sql")) {
             String sql = Files.readString(Path.of(script));
             for (Method m : admin) {
                 FcCheckAuth auth = m.getAnnotation(FcCheckAuth.class);

@@ -87,23 +87,9 @@ fangcai-coding-blog
 │     ├─ stores/                    UserContextStore（Pinia + localStorage 持久化，权限码集合）
 │     └─ views/                     前台：Home、Article、Course、CourseList、PaperList、PaperDetail、FcWebsite、EditArticle、bootcamp/*、practice/*、community/*、studio/*
 │                                  后台：admin/AdminArticle、AdminCourse、AdminWebsite、AdminLogs、AdminPaperQuestion、AdminUser、AdminBootcamp、AdminLearnCard、AdminComment、AdminKnowledgeCategory、AdminMedia、AdminSiteConfig、AdminThesis、AdminAi*
-├─ upgrade/                         SQL 与升级记录
-│  ├─ init-sql.sql                  初版建表 DDL（历史快照）
-│  ├─ init-latest.sql               最新建表 DDL（无数据，47 张表，与实体一致）
-│  ├─ init-data.sql                 基础数据：菜单/权限、角色、角色-菜单、友链分类
-│  ├─ upgrade-bootcamp.sql          已有数据库的训练营增量升级（可重复执行）
-│  ├─ seed-bootcamp-dev.sql         训练营本地测试数据（可选，勿用于生产）
-│  ├─ upgrade-practice.sql          已有数据库的刷题增量升级（可重复执行）
-│  ├─ seed-practice-dev.sql         刷题本地测试数据（可选，勿用于生产）
-│  ├─ upgrade-community.sql         已有数据库的站点公共能力增量升级（可重复执行）
-│  ├─ seed-community-dev.sql        站点公共能力本地测试数据（可选，勿用于生产）
-│  ├─ upgrade-ai-thesis.sql         已有数据库的论文与 AI 增量升级（可重复执行）
-│  ├─ seed-ai-thesis-dev.sql        论文与 AI 本地测试数据（可选，勿用于生产）
-│  ├─ upgrade-ui-align.sql          已有数据库的界面对齐增量升级（可重复执行）
-│  ├─ seed-ui-align-dev.sql         界面对齐本地测试数据（可选，勿用于生产）
-│  ├─ upgrade-ui-parity.sql         已有数据库的界面补全与 Anki 每日额度升级（可重复执行）
-│  ├─ seed-ui-parity-dev.sql        界面补全与 Anki 多状态本地测试数据（可选，勿用于生产）
-│  └─ migration.md                  按版本记录的结构变更与补丁 SQL
+├─ upgrade/                         SQL
+│  ├─ init.sql                      空库初始化：表结构和启动所需基础数据
+│  └─ seed.sql                      本地测试数据，可重复执行
 ├─ docs/                            功能清单、修改记录、新增模块约定
 ├─ AGENTS.md                        改功能时要同步更新文档
 └─ LICENSE
@@ -135,9 +121,7 @@ fangcai-coding-blog
 
 3. **角色 ID 约定**：`role.id = 1` 是「超级管理员」，`role.id = 2` 是「默认角色」（`blog-app-config.default-role-id: 2`，注册用户自动绑定）。
 
-4. **`init-latest.sql` 已与当前代码实体对齐**（2026-12 修正），包含 `article.limit_type`、`user.avatar_str`、`user.vip_end_time` 等历史增量字段，**新库直接导入即可，无需再打补丁 DDL**。
-
-   > 只有「早期建好、之后没跟过升级」的旧库才需要按 `upgrade/migration.md` 补字段，判断方式是查询报 `Unknown column 'limit_type' / 'avatar_str' / 'vip_end_time'`。
+4. **新库只导入 `upgrade/init.sql`**。它包含当前全部表结构和启动所需的菜单、角色、友链分类。
 
 5. **项目不含文件上传/OSS 服务**：文章头图、二维码等均为外部 URL 直链，`ImageUtil` 只是本地图片压缩加水印的工具类（带 `main` 方法，非接口）。
 
@@ -172,23 +156,14 @@ fangcai-coding-blog
 CREATE DATABASE `fangcai_blog` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 ```
 
-按顺序执行脚本（建议用 Navicat / DataGrip / `mysql` 命令行，注意文件为 UTF-8）：
+导入脚本（建议用 `mysql` 命令行，文件为 UTF-8）：
 
 ```bash
-mysql -uroot -p fangcai_blog < upgrade/init-latest.sql   # 建表（47 张）
-mysql -uroot -p fangcai_blog < upgrade/init-data.sql     # 菜单/权限/角色/友链分类
-mysql -uroot -p fangcai_blog < upgrade/seed-bootcamp-dev.sql   # 可选：训练营本地测试数据
-mysql -uroot -p fangcai_blog < upgrade/seed-practice-dev.sql   # 可选：刷题本地测试数据
-mysql -uroot -p fangcai_blog < upgrade/seed-community-dev.sql  # 可选：站点公共能力本地测试数据
-mysql -uroot -p fangcai_blog < upgrade/seed-ai-thesis-dev.sql  # 可选：论文与 AI 本地测试数据
-mysql -uroot -p fangcai_blog < upgrade/seed-ui-align-dev.sql   # 可选：界面对齐本地测试数据
-mysql -uroot -p fangcai_blog < upgrade/upgrade-ui-parity.sql   # 已有库：界面补全与 Anki 每日额度
-mysql -uroot -p fangcai_blog < upgrade/seed-ui-parity-dev.sql  # 可选：界面补全与 Anki 多状态测试数据
+mysql -uroot -p --default-character-set=utf8mb4 fangcai_blog < upgrade/init.sql
+mysql -uroot -p --default-character-set=utf8mb4 fangcai_blog < upgrade/seed.sql   # 可选，本地测试数据
 ```
 
-已有数据库升级训练营模块时执行 `upgrade/upgrade-bootcamp.sql`，升级刷题模块时执行 `upgrade/upgrade-practice.sql`，升级站点公共能力时执行 `upgrade/upgrade-community.sql`，升级论文与 AI 时执行 `upgrade/upgrade-ai-thesis.sql`，之后再执行 `upgrade/upgrade-ui-align.sql` 和 `upgrade/upgrade-ui-parity.sql`。测试数据中的学习、复习、打卡、刷题、积分和站内信样例属于本地测试用户 `tester`，需开启本地微信登录测试后查看。
-
-> `upgrade/init-sql.sql` 是初版快照，`init-latest.sql` 已包含它，**不要重复执行**。两个脚本都自带 `SET NAMES utf8mb4`，用命令行导入不会出现中文乱码。
+`init.sql` 只用于空库。`seed.sql` 可重复执行。测试数据里的学习、复习、打卡、刷题、积分和站内信样例属于本地测试用户 `tester`，需开启本地微信登录测试后查看。另一位测试用户是 `peer`。
 
 ### 3. 启动后端
 
@@ -305,7 +280,7 @@ cd fangcai-blog-ui && npm run build   # 产物 dist/
 | --- | --- |
 | 启动报 `Could not resolve placeholder 'fangcai.db.url'` | 没传数据库 JVM 参数，按第六节补齐 4 个 `-Dfangcai.db.*` |
 | 启动报 `微信Token不能为空` | 缺少 `-Dwx.token=xxx`（`BlogAppProperties` 强校验） |
-| `Unknown column 'limit_type'` / `avatar_str` / `vip_end_time` | 用的是旧库或旧的 `init-latest.sql`，按 `upgrade/migration.md` 补字段，或直接重建库 |
+| `Unknown column 'limit_type'` / `avatar_str` / `vip_end_time` | 用的是旧库，按当前 `upgrade/init.sql` 重建空库 |
 | 前端接口全部 502 | 确认后端已在 `127.0.0.1:7000` 启动，或用 `FC_API_TARGET` 指定后端地址 |
 | 登录成功但刷新后掉登录态 | Cookie 域/secure 配置与访问域名不匹配，或前端与后端不同源导致 Cookie 被丢弃 |
 | 后台菜单进不去 / 403 | 当前账号没有对应 `authCode`，检查 `user_role`、`role_menu` 是否给到超管角色 |

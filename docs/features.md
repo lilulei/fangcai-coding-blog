@@ -1,6 +1,6 @@
 # 功能清单
 
-状态：已上线（仓库可用）、部分（可用但未覆盖全部交互）。升级脚本见 [migration.md](../upgrade/migration.md)。
+状态：已上线（仓库可用）、部分（可用但未覆盖全部交互）。表结构见 [init.sql](../upgrade/init.sql)。
 
 ## 站点基础
 
