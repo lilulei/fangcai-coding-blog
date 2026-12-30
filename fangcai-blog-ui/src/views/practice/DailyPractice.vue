@@ -1,16 +1,7 @@
 <template>
   <PracticeShell :loading="loading" :error="error" plain @retry="load()">
-    <template v-if="session">
-      <div class="bc-panel bc-head">
-        <h2>每日一练</h2>
-        <el-button @click="session = null; load()">返回</el-button>
-      </div>
-      <PracticeSession v-if="session.detail" :detail="session.detail" @finished="load()">
-        <template #done>
-          <el-button type="primary" @click="router.push(withCate('/error-questions', session.cateId))">查看错题</el-button>
-        </template>
-      </PracticeSession>
-    </template>
+    <PracticeReport v-if="report" :detail="report" @back="report = null; session = null; load()"/>
+    <DailyExam v-else-if="session?.detail" :detail="session.detail" @back="session = null; load()" @finished="openReport"/>
     <template v-else-if="data">
       <div class="hero">
         <div>
@@ -61,7 +52,8 @@ import {computed, ref} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import practiceApi from '@/api/practiceApi.js'
 import PracticeShell from './PracticeShell.vue'
-import PracticeSession from './PracticeSession.vue'
+import DailyExam from './DailyExam.vue'
+import PracticeReport from './PracticeReport.vue'
 import CatePicker from './CatePicker.vue'
 import {ElMessage} from 'element-plus'
 import {queryId, useAuthReload, useLoader, withCate} from './usePractice.js'
@@ -71,6 +63,7 @@ const route = useRoute()
 const router = useRouter()
 const month = ref('')
 const session = ref(null)
+const report = ref(null)
 const cates = ref([])
 
 const {data, loading, error, load} = useLoader(async () => {
@@ -94,17 +87,24 @@ const accuracyText = (h) => h.firstAccuracy == null ? '—' : `${h.totalCount ||
 const actionText = (h) => h.status === 'done' ? '查看报告' : h.status === 'doing' ? '继续练习' : '开始练习'
 const start = async () => {
   session.value = await practiceApi.daily(data.value.cateId ?? undefined)
+  if (session.value?.detail?.record?.status === 1) await openReport(session.value.detail.record.id)
+}
+const openReport = async (id) => {
+  report.value = await practiceApi.record(id)
+  session.value = null
 }
 const act = async (h) => {
   if (h.recordId && h.status === 'done') {
-    router.push(`/paper/records/${h.recordId}`)
+    await openReport(h.recordId)
     return
   }
   if (h.date === data.value.date) await start()
 }
 const again = async (h) => {
-  if (h.date === data.value.date) await start()
-  else ElMessage.info('只能再次练习当天的每日一练')
+  if (h.date === data.value.date) {
+    ElMessage.info('当天练习已经完成，可以查看报告')
+    if (h.recordId) await openReport(h.recordId)
+  } else ElMessage.info('只能再次练习当天的每日一练')
 }
 </script>
 
@@ -123,7 +123,6 @@ const again = async (h) => {
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; }
 .stats small { display: block; color: #909399; }
 .stats strong { font-size: 22px; }
-.start { margin-bottom: 16px; }
 .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
 th, td { padding: 10px 6px; border-bottom: 1px solid #f0f2f5; text-align: left; }

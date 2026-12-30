@@ -5,6 +5,9 @@
   align-items: stretch;
   padding: 8px 0 48px;
 }
+.reader-page.side-collapsed {
+  grid-template-columns: auto minmax(0, 1fr) 220px;
+}
 .reader-pager {
   display: flex;
   justify-content: space-between;

@@ -18,16 +18,16 @@
 | 功能 | 路由 | 页面 | 接口 | 表 | 后台 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 真题列表、作答 | `/papers`、`/paperDetail/:id/:questionId?` | `PaperList.vue`、`PaperDetail.vue` | `/paper/public/*`、`/practice/answer` | `paper`、`paper_cate`、`question` | `/admin/paperQue` | 已上线 |
-| 每日一练 | `/daily-practice` | `practice/DailyPractice.vue` | `/practice/daily` | `practice_record` | — | 已上线。状态下方有说明。历史记录的首次正确率同时给出题量和百分比。已完成的记录可再次练习并查看报告 |
+| 每日一练 | `/daily-practice` | `practice/DailyPractice.vue`、`DailyExam.vue`、`PracticeReport.vue` | `/practice/daily`、`/practice/records/{id}/finish`、`/practice/records/{id}/analysis` | `practice_record`、`question.knowledge_point` | — | 已上线。作答页含试卷信息、收藏、模式切换、题型与知识点、答题卡和交卷。交卷后显示得分、用时、对错答题卡、知识点分析和解析。可切换练习或考试模式。未配置 AI 时，生成分析和学习智能体会提示原因 |
 | 错题、刷题记录 | `/error-questions`、`/paper/records`、`/paper/records/:id` | `practice/ErrorQuestions.vue`、`PracticeRecords.vue` | `/practice/errors`、`/practice/records` | `error_question`、`practice_answer` | — | 已上线。记录卡片的作答时间写成开始至结束，用时右侧显示知识卡片 |
-| 文章编辑 | `/editArticle` | `EditArticle.vue` | `/article/*` | `article`、`article_detail` | `/admin/article` | 已上线 |
+| 文章编辑 | `/editArticle` | `EditArticle.vue` | `/article/*`、`/admin/media` | `article`、`article_detail`、`media_file` | `/admin/article` | 已上线。编辑器左右对照，显示字数，插图上传到当前文件存储 |
 
 ## 训练营
 
 | 功能 | 路由 | 页面 | 接口 | 表 | 后台 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 训练营列表、首页 | `/bootcamps?forceList=1`、`/bootcamp/:id` | `bootcamp/BootcampList.vue`、`BootcampHome.vue` | `/bootcamp/public/*`、`/bootcamp/study/{id}/join` | `bootcamp`、`bootcamp_user`、`learn_card`、`learn_record` | `/admin/bootcamp`、`/admin/learn-card` | 已上线 |
-| 教程、知识卡片 | `/bootcamp/:id/tutorial/:articleId?`、`/learn-card/:id` | `BootcampTutorial.vue`、`LearnCardDetail.vue` | `/bootcamp/public/{id}/tutorial`、`/bootcamp/public/card/{id}` | `learn_card`、`learn_record`、`article.limit_type` | `/admin/learn-card` | 已上线。阅读页为左目录、中正文、右本文目录，左栏拉高到接近一屏。正文上方有提问数，本文目录可跳到留言。目录可收起或展开，也可在精选和全部之间切换，精选排除需 VIP 的文章。课程阅读进度旁有继续学习。卡片左栏含封面、标题、科目标签、视图切换、目录、进度、文章列表、打卡、重做题目、Anki 和四项统计 |
+| 教程、知识卡片 | `/bootcamp/:id/tutorial/:articleId?`、`/learn-card/:id` | `BootcampTutorial.vue`、`LearnCardDetail.vue` | `/bootcamp/public/{id}/tutorial`、`/bootcamp/public/card/{id}` | `learn_card`、`learn_record`、`article.limit_type` | `/admin/learn-card` | 已上线。知识详情和教程目录可收起，收起后用左上角菜单打开。卡片左栏含进度、我已学完、开始做题、Anki 和返回训练营。正文有音频条，点击后播放。本文目录可展开多级标题，并可跳到留言。右下角是学习智能体 |
 | 打卡动态 | `/learn-community` | `PunchFeed.vue` | `/bootcamp/study/{id}/punch`、`punch-feed` | `punch_record` | — | 已上线 |
 | Anki 间隔复习 | `/anki-review` | `AnkiReview.vue`、`LearnCardDetail.vue` | `/bootcamp/study/{id}/anki-queue`、`anki-stats`、卡片 `/anki-review` | `anki_card`、`anki_progress`、`bootcamp.anki_new_limit`、`anki_review_limit` | `/admin/learn-card` 编辑 Anki 正面/背面 | 已上线 |
 
@@ -40,7 +40,7 @@
 | 积分 | `/normal-points`、`/points-records` | `NormalPoints.vue`、`PointsRecords.vue` | `/community/points` | `points_record`、`user_profile` | — | 已上线 |
 | 个人中心 | `/user-profile` | `UserProfile.vue` | `/community/profile` | `user`、`user_profile` | — | 已上线。页签为个人信息、我的收藏。左侧资料卡显示用户编号，VIP 与有效期在同一行，退出登录居中。右侧是基础资料，下方是普通积分、AI 积分和权益兑换。评论、名片、简介、积分等级和思维导图放在更多区域 |
 | 思维导图 | `/mind-map`、`/mind-map/:id` | `MindMapList.vue`、`MindMapEditor.vue` | `/community/mind-maps` | `mind_map`、`knowledge_category` | `/admin/knowledge-category` | 已上线 |
-| 媒体、站点配置 | — | — | `/admin/media`、`/admin/site-config` | `media_file`、`site_config` | `/admin/media`、`/admin/site-config` | 已上线 |
+| 媒体、站点配置 | — | — | `/admin/media`、`/admin/site-config` | `media_file`、`site_config` | `/admin/media`、`/admin/site-config` | 已上线。新上传文件默认存本地，可在通用配置把 `storage.type` 改为 minio 或 oss。地址和密钥只读环境变量，已保存文件仍从原位置读取 |
 
 ## 论文、AI、海报
 

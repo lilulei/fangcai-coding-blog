@@ -23,3 +23,14 @@ blog-app-config:
   dev-wx-login-enabled: false
   # 后台上传的媒体文件存储目录，可用 -Dblog-app-config.media-dir=/data/media 指定
   media-dir: ./media-files
+  storage:
+    minio:
+      endpoint: ${FANGCAI_MINIO_ENDPOINT:}
+      access-key: ${FANGCAI_MINIO_ACCESS_KEY:}
+      secret-key: ${FANGCAI_MINIO_SECRET_KEY:}
+      bucket: ${FANGCAI_MINIO_BUCKET:}
+    oss:
+      endpoint: ${FANGCAI_OSS_ENDPOINT:}
+      access-key-id: ${FANGCAI_OSS_ACCESS_KEY_ID:}
+      access-key-secret: ${FANGCAI_OSS_ACCESS_KEY_SECRET:}
+      bucket: ${FANGCAI_OSS_BUCKET:}

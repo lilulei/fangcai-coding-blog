@@ -198,6 +198,7 @@ const {loading, error, load} = useLoader(async () => {
   chats.value = list
   sendError.value = ''
   apply(c)
+  if (!id && typeof route.query.q === 'string' && route.query.q.trim()) input.value = route.query.q.trim()
   return true
 })
 const userStore = useAuthReload(() => {

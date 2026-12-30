@@ -4,8 +4,9 @@
       <div v-if="!articles.length" class="bc-panel">
         <el-empty description="该训练营暂无教程内容"/>
       </div>
-      <div v-else class="reader-page">
-        <aside class="reader-side">
+      <div v-else class="reader-page" :class="{ 'side-collapsed': !sideOpen }">
+        <button v-if="!sideOpen" type="button" class="menu-btn" data-test="open-catalog" aria-label="打开教程目录" @click="sideOpen = true">☰</button>
+        <aside v-show="sideOpen" class="reader-side" data-test="tutorial-side">
           <div class="side-head">
             <div class="reader-cover"/>
             <div>
@@ -16,24 +17,27 @@
               </div>
             </div>
           </div>
+          <button type="button" class="fold" data-test="collapse-catalog" @click="sideOpen = false">收起目录</button>
           <div class="course-progress">
             <span>教程进度</span>
             <b>{{ Math.max(index, 0) + 1 }}/{{ articles.length }}</b>
             <div class="bar"><i :style="{width: progressWidth}"/></div>
-            <button type="button" class="continue" @click="continueLearn">继续学习</button>
           </div>
           <div class="catalog-tools">
             <span>教程目录</span>
-            <button type="button" @click="openAll = !openAll">{{ openAll ? '收起全部' : '展开全部' }}</button>
+            <button type="button" data-test="catalog-fold" @click="openAll = !openAll">{{ openAll ? '收起全部' : '展开全部' }}</button>
             <button type="button" :class="{on: picked}" @click="picked = true">精选</button>
             <button type="button" :class="{on: !picked}" @click="picked = false">全部</button>
           </div>
-          <router-link v-for="a in shown" :key="a.id" :to="link(a.id)"
-                       :class="['catalog-item', {active: a.id === current?.id}]">
-            <span>{{ a.title }}</span>
-            <i v-if="a.limitType === 2" class="vip-chip">VIP</i>
-            <i v-else-if="a.limitType === 1" class="vip-chip">限免</i>
-          </router-link>
+          <div v-for="group in groups" :key="group.name" class="group">
+            <button type="button" class="group-title" @click="toggleGroup(group.name)">{{ group.open ? '▾' : '▸' }} {{ group.name }}</button>
+            <router-link v-for="a in group.open ? group.items : []" :key="a.id" :to="link(a.id)"
+                         :class="['catalog-item', {active: a.id === current?.id}]">
+              <span>{{ a.title }}</span>
+              <i v-if="a.limitType === 2" class="vip-chip">VIP</i>
+              <i v-else-if="a.limitType === 1" class="vip-chip">限免</i>
+            </router-link>
+          </div>
         </aside>
         <article class="reader-main" v-loading="articleLoading">
           <el-result v-if="!current" icon="warning" sub-title="这篇文章不在当前训练营的教程中">
@@ -54,6 +58,7 @@
               <span>提问：{{ askCount }}</span>
               <button type="button" class="theme" @click="toggleFav">{{ fav ? '已收藏' : '收藏' }}</button>
             </div>
+            <AudioBar :src="audioUrl" :title="current.title"/>
             <div id="bootcamp-tutorial-preview" :class="{dark}">
               <MarkdownView id="bootcamp-tutorial-md" :content="article.contentMd"/>
             </div>
@@ -80,7 +85,7 @@
         </article>
         <ArticleToc root="bootcamp-tutorial-preview" :content="article?.contentMd"/>
       </div>
-      <AiFloat/>
+      <AiFloat :prompt="current ? `请讲解教程：${current.title}` : ''"/>
     </template>
   </BootcampShell>
 </template>
@@ -95,6 +100,7 @@ import BootcampShell from './BootcampShell.vue'
 import MarkdownView from './MarkdownView.vue'
 import InteractionPanel from '@/views/community/InteractionPanel.vue'
 import ArticleToc from '@/components/vue/ArticleToc.vue'
+import AudioBar from '@/components/vue/AudioBar.vue'
 import AiFloat from '@/components/vue/AiFloat.vue'
 import {useStudyTimer} from './useStudyTimer.js'
 import {isValidId, useLoader, useReload} from './useBootcamp.js'
@@ -107,29 +113,44 @@ const picked = ref(false)
 const dark = ref(false)
 const fav = ref(false)
 const askCount = ref(0)
+const sideOpen = ref(typeof window === 'undefined' ? true : window.innerWidth > 1100)
+const cards = ref([])
+const groupOpen = ref({})
 const link = (articleId) => `/bootcamp/${route.params.id}/tutorial/${articleId}`
 
 const {data, loading, error, load} = useLoader(async () => {
   const id = route.params.id
   if (!isValidId(id)) throw new Error('训练营不存在或未发布')
-  return {tutorial: await bootcampApi.tutorial(id)}
+  const tutorial = await bootcampApi.tutorial(id)
+  const page = await bootcampApi.cards(id, {page: 1, pageSize: 50}).catch(() => ({records: []}))
+  cards.value = page.records || page || []
+  return {tutorial}
 })
 const userStore = useReload(load, () => [route.params.id])
 useStudyTimer(() => userStore.isLogin() ? data.value?.tutorial.bootcampId : null)
 
 const articles = computed(() => data.value?.tutorial.articles || [])
 const visible = computed(() => picked.value ? articles.value.filter(a => a.limitType !== 2) : articles.value)
-const shown = computed(() => openAll.value ? visible.value : [])
+const groups = computed(() => {
+  const map = new Map()
+  for (const a of visible.value) {
+    const card = cards.value.find(c => c.articleId === a.id)
+    const name = card?.category || '教程'
+    if (!map.has(name)) map.set(name, {name, open: openAll.value && groupOpen.value[name] !== false, items: []})
+    map.get(name).items.push(a)
+  }
+  return [...map.values()]
+})
+const toggleGroup = (name) => {
+  groupOpen.value = {...groupOpen.value, [name]: groupOpen.value[name] === false}
+}
 const index = computed(() => route.params.articleId
     ? articles.value.findIndex(a => String(a.id) === route.params.articleId)
     : (articles.value.length ? 0 : -1))
 const current = computed(() => articles.value[index.value])
+const audioUrl = computed(() => cards.value.find(c => c.articleId === current.value?.id)?.audioUrl || '')
 const readMinutes = computed(() => Math.max(1, Math.round((article.value?.contentMd || '').length / 400)))
 const progressWidth = computed(() => articles.value.length ? `${Math.round(((Math.max(index.value, 0) + 1) / articles.value.length) * 100)}%` : '0%')
-const continueLearn = () => {
-  const next = articles.value[index.value + 1] || articles.value[index.value] || articles.value[0]
-  if (next) router.push(link(next.id))
-}
 
 const {data: article, loading: articleLoading, error: articleError, load: loadArticle} = useLoader(() =>
     current.value ? bootcampApi.article(current.value.id) : null)
@@ -156,11 +177,13 @@ const toggleFav = async () => {
 
 <style scoped>
 .switch { display: flex; gap: 8px; }
+.fold { margin: 0 0 8px; border: 0; background: none; color: #409eff; cursor: pointer; padding: 0; }
 .course-progress { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; align-items: center; margin: 8px 0 12px; font-size: 12px; color: #909399; }
 .course-progress .bar { grid-column: 1 / -1; height: 6px; border-radius: 99px; background: #ebeef5; }
 .course-progress .bar i { display: block; height: 100%; border-radius: 99px; background: #409eff; }
-.continue { grid-column: 1 / -1; justify-self: start; border: 0; background: none; color: #409eff; cursor: pointer; padding: 0; font-size: 12px; }
+.group-title { width: 100%; margin: 6px 0; border: 0; background: none; text-align: left; color: #303133; cursor: pointer; font-weight: 600; }
 .theme { border: 0; background: none; color: #409eff; cursor: pointer; }
 .limit { margin-top: 16px; }
 .dark { filter: invert(.92) hue-rotate(180deg); }
+.menu-btn { position: sticky; top: 76px; z-index: 3; width: 36px; height: 36px; border: 1px solid #f07c16; border-radius: 8px; background: #fff; cursor: pointer; }
 </style>

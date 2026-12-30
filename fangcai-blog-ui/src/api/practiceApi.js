@@ -27,6 +27,8 @@ export default {
     records: (params) => axiosInst.get(`${base}/records`, params, quiet),
     record: (id) => axiosInst.get(`${base}/records/${id}`, {}, quiet),
     finish: (id) => axiosInst.post(`${base}/records/${id}/finish`),
+    examMode: (id, examMode) => axiosInst.put(`${base}/records/${id}/exam-mode/${examMode}`),
+    analysis: (id) => axiosInst.post(`${base}/records/${id}/analysis`, {}, {timeout: 100000}),
     errors: (params) => axiosInst.get(`${base}/errors`, params, quiet),
     setMastered: (questionId, mastered) => axiosInst.put(`${base}/errors/${questionId}/mastered/${mastered}`),
     retry: (req) => axiosInst.post(`${base}/errors/retry`, req),

@@ -89,6 +89,18 @@ public class PracticeController {
         return FcResult.SUCCESS(practiceService.finish(id, me()));
     }
 
+    @Operation(summary = "尚未作答时切换练习或考试模式")
+    @PutMapping("/records/{id}/exam-mode/{examMode}")
+    public FcResult<PracticeRes.Record> examMode(@PathVariable Integer id, @PathVariable Integer examMode) {
+        return FcResult.SUCCESS(practiceService.setExamMode(id, examMode, me()));
+    }
+
+    @Operation(summary = "交卷后生成学习分析")
+    @PostMapping("/records/{id}/analysis")
+    public FcResult<PracticeRes.AiNote> analysis(@PathVariable Integer id) {
+        return FcResult.SUCCESS(practiceService.analyze(id, me()));
+    }
+
     @Operation(summary = "错题列表")
     @GetMapping("/errors")
     public FcResult<FcPageRes<PracticeRes.ErrorItem>> errors(@RequestParam(required = false) Integer cateId,

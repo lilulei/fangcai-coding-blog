@@ -6,10 +6,13 @@
                 :theme="mdDto.theme"
                 :pageFullscreen="mdDto.pageFullscreen"
                 :preview="mdDto.preview"
+                :footers="mdFooters"
+                @onUploadImg="uploadMarkdownImages"
                 @onHtmlChanged="onHtmlChanged"
                 style="height: 750px"
                 @save="openSavaDialog"
       />
+      <p class="word-count" data-test="md-word-count">字数：{{ (article.contentMd || '').length }}</p>
     </template>
   </BasePage>
 
@@ -74,6 +77,7 @@ import {ElMessage} from 'element-plus';
 import apiService from "@/api/apiService.js";
 import {useRoute} from "vue-router";
 import articleApi from "@/api/articleApi.js";
+import {mdFooters, uploadMarkdownImages} from '@/components/vue/mdUpload.js'
 
 const route = useRoute();
 const dialogVisible = ref(false);
@@ -154,5 +158,10 @@ onMounted(async () => {
 <style scoped>
 .dialog-footer {
   text-align: right;
+}
+.word-count {
+  margin: 8px 0 0;
+  color: #606266;
+  font-size: 13px;
 }
 </style>

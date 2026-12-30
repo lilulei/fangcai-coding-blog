@@ -29,7 +29,10 @@
 
     <div v-if="answer" class="qc-result" :class="RESULT_CLASS[answer.result]" data-test="result">
       <div class="qc-verdict">{{ RESULT_NAMES[answer.result] }}</div>
-      <template v-if="choice">
+      <template v-if="answer.result === 3">
+        <div>我的答案：<b>{{ choice ? showKeys(answer.userAnswer) : answer.userAnswer }}</b></div>
+      </template>
+      <template v-else-if="choice">
         <div>我的答案：<b>{{ showKeys(answer.userAnswer) }}</b>　正确答案：<b>{{ showKeys(answer.correctAnswer) }}</b></div>
       </template>
       <template v-else>
@@ -75,7 +78,7 @@ watch(() => props.question.questionId, () => {
 const uid = computed(() => `${props.prefix}-${props.question.questionId}`)
 const choice = computed(() => isChoice(props.question.questionType))
 const multi = computed(() => props.question.questionType === 2)
-const locked = computed(() => props.readonly || !!props.answer)
+const locked = computed(() => props.readonly || (!!props.answer && props.answer.result !== 3))
 const selected = computed(() => props.answer ? (choice.value ? splitKeys(props.answer.userAnswer) : []) : picked.value)
 const value = computed(() => choice.value ? [...picked.value].sort().join(',') : essay.value.trim())
 
@@ -87,7 +90,7 @@ const toggle = (key) => {
 
 const optionClass = (key) => {
   const on = selected.value.includes(key)
-  if (!props.answer) return {on}
+  if (!props.answer || props.answer.result === 3) return {on}
   if (splitKeys(props.answer.correctAnswer).includes(key)) return {right: true}
   return {wrong: on}
 }

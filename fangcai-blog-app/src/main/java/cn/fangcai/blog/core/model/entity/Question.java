@@ -60,4 +60,8 @@ public class Question extends BaseEntityWithDel {
     @Schema(description = "选择题正确答案")
     @TableField("choice_answer")
     private String choiceAnswer;
+
+    @Schema(description = "知识点")
+    @TableField("knowledge_point")
+    private String knowledgePoint;
 }

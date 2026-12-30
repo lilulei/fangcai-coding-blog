@@ -8,9 +8,12 @@
         :theme="mdDto.theme"
         :preview="mdDto.preview"
         :page-fullscreen="mdDto.pageFullscreen"
+        :footers="mdFooters"
+        @onUploadImg="uploadMarkdownImages"
         @save="saveQuestionMdEdit"
         style="height: 750px"
     />
+    <p class="word-count">字数：{{ (questionMdEditor.contentMd || '').length }}</p>
   </el-dialog>
 </template>
 
@@ -21,6 +24,7 @@ import {ElMessage} from "element-plus";
 import paperAdminApi from "@/api/paperAdminApi.js";
 import {practiceAdminApi} from "@/api/practiceApi.js";
 import {MdEditor} from "md-editor-v3";
+import {mdFooters, uploadMarkdownImages} from '@/components/vue/mdUpload.js'
 import 'md-editor-v3/lib/style.css';
 
 const mdDto = ref({

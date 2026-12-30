@@ -642,4 +642,35 @@ WHERE @uid IS NOT NULL AND a.bootcamp_id = @bc AND c.title = '进程与线程'
   AND NOT EXISTS (SELECT 1 FROM anki_progress p WHERE p.user_id = @uid AND p.anki_card_id = a.id);
 UPDATE anki_progress SET create_time = last_review_time WHERE user_id = @uid AND bootcamp_id = @bc;
 
+-- 示例题知识点。按题目名称更新，重复执行结果不变
+UPDATE question SET knowledge_point = '线性结构' WHERE name = '后进先出的线性结构';
+UPDATE question SET knowledge_point = '查找' WHERE name = '二分查找的前提';
+UPDATE question SET knowledge_point = '树' WHERE name = '二叉树的叶子';
+UPDATE question SET knowledge_point = '排序' WHERE name = '稳定的排序算法';
+UPDATE question SET knowledge_point = '哈希' WHERE name = '哈希冲突';
+UPDATE question SET knowledge_point = '图' WHERE name = '简述广度优先搜索';
+UPDATE question SET knowledge_point = '事务' WHERE name = '事务的原子性';
+UPDATE question SET knowledge_point = 'SQL' WHERE name = '分组后过滤';
+UPDATE question SET knowledge_point = '设计模式' WHERE name = '单例模式';
+UPDATE question SET knowledge_point = '索引' WHERE name = '索引的影响';
+UPDATE question SET knowledge_point = '软件测试' WHERE name = '白盒测试';
+UPDATE question SET knowledge_point = '网络协议' WHERE name = '域名解析';
+UPDATE question SET knowledge_point = 'IP 地址' WHERE name = 'IPv4 地址长度';
+UPDATE question SET knowledge_point = '子网' WHERE name = '子网可用主机数';
+UPDATE question SET knowledge_point = '传输层' WHERE name = 'TCP 的特点';
+UPDATE question SET knowledge_point = '应用层' WHERE name = 'HTTPS 默认端口';
+UPDATE question SET knowledge_point = '网络层' WHERE name = '路由器的工作层次';
+UPDATE question SET knowledge_point = '进程' WHERE name = '进程与线程的区别';
+UPDATE question SET knowledge_point = '死锁' WHERE name = '什么是死锁';
+
+-- 阅读页示例：多级标题、音频和配套练习。重复执行结果不变
+UPDATE learn_card SET audio_url = '/sample-reader.wav',
+  content = '## 数据单位\n\n### 位和字节\n\n- 1 字节 = 8 位\n- n 位无符号数的范围是 0 到 2^n - 1\n\n### 常见换算\n\n1 KB 按 1024 字节计算。\n\n## 小练习\n\n### 进制转换\n\n把 1010 转成十进制：8 + 2 = **10**。'
+WHERE title = '二进制与字节';
+UPDATE learn_card SET audio_url = '/sample-reader.wav' WHERE title IN ('补码表示法', 'UTF-8 编码', '进程与线程', '时间片轮转调度', '分页存储管理', 'TCP/IP 四层模型', 'TCP 三次握手', 'DNS 解析', '如何使用间隔复习');
+UPDATE learn_card SET paper_id = (SELECT id FROM paper WHERE name = '【示例】数据结构小测' AND is_deleted = 0 LIMIT 1)
+WHERE title = '二进制与字节';
+UPDATE article_detail SET content_md = '## 二进制\n\n### 位的含义\n\n计算机用 0 和 1 表示信息。\n\n### 字节\n\n8 个二进制位组成 1 个字节。\n\n- 十进制 13 = 二进制 1101\n- 1 个字节能表示 256 种状态\n\n## 补码\n\n### 为什么用补码\n\n负数的补码等于其绝对值的二进制逐位取反再加 1。使用补码后，减法可以用加法电路完成。\n\n## 字符编码\n\n### ASCII\n\nASCII 用 7 位表示 128 个字符。\n\n### UTF-8\n\nUTF-8 是变长编码，兼容 ASCII，常用汉字占 3 个字节。'
+WHERE article_id = (SELECT id FROM article WHERE title = '第 1 讲 数据在计算机里怎么存' AND is_deleted = 0 LIMIT 1);
+
 COMMIT;

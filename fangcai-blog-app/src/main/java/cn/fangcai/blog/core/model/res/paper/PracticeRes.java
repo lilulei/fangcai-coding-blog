@@ -23,20 +23,24 @@ public final class PracticeRes {
     }
 
     /**
-     * @param result        0-错误 1-正确 2-不判分
-     * @param correctAnswer 选择题为选项字母，问答题为参考答案
+     * @param result        0-错误 1-正确 2-不判分 3-已保存，交卷后才公布对错
+     * @param correctAnswer 选择题为选项字母，问答题为参考答案。考试未交卷时为空
      */
     public record Answer(Integer questionId, String userAnswer, String correctAnswer, String analysis,
                          int result, LocalDateTime answerTime) {
     }
 
     /**
-     * 正确答案和解析只出现在已作答题目的 answer 中。
+     * 正确答案和解析只出现在已公布的 answer 中。
      *
      * @param available 题目当前是否仍可作答
      */
     public record Item(Integer questionId, String name, String intro, int questionType, List<String> options,
-                       boolean available, Answer answer) {
+                       boolean available, Answer answer, String knowledgePoint) {
+    }
+
+    /** 交卷后的 AI 分析。未配置模型时接口直接报错，不会返回空内容 */
+    public record AiNote(String content) {
     }
 
     public record Detail(Record record, List<Item> items) {

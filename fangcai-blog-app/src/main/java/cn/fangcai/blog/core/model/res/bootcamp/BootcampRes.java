@@ -32,7 +32,8 @@ public final class BootcampRes {
      * @param category 为空表示未归类
      */
     public record Card(Integer id, Integer bootcampId, Integer articleId, String title, String summary,
-                       boolean learned, boolean started, String category, LocalDate planDate, Integer estMinutes) {
+                       boolean learned, boolean started, String category, LocalDate planDate, Integer estMinutes,
+                       String audioUrl) {
     }
 
     public record CardDetail(Integer id, Integer bootcampId, String bootcampTitle, Integer articleId,
@@ -41,7 +42,8 @@ public final class BootcampRes {
                              Integer estMinutes, int readPercent, Integer firstAccuracy, String firstScore,
                              int studySeconds, int practiceCount, List<Card> siblings, String ankiStatus,
                              Integer ankiCardId, boolean ankiDue, String ankiState, int ankiDueCount, int ankiNewCount,
-                             List<TutorialArticle> articles, Integer articleReadCt) {
+                             List<TutorialArticle> articles, Integer articleReadCt,
+                             String audioUrl, Integer paperId) {
     }
 
     public record TutorialArticle(Integer id, String title, Integer limitType) {

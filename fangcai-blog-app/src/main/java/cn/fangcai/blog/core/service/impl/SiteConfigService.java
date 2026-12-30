@@ -29,7 +29,8 @@ public class SiteConfigService {
         POINTS_LEARN_CARD("points.learnCard", "积分", "学完知识卡片积分", "设为 0 表示停止发放", "int", "2", 0, 1000),
         POINTS_DAILY_PRACTICE("points.dailyPractice", "积分", "完成每日一练积分", "设为 0 表示停止发放", "int", "10", 0, 1000),
         POINTS_COMMENT("points.comment", "积分", "发表评论积分", "设为 0 表示停止发放", "int", "1", 0, 1000),
-        MIND_MAP_LIMIT("mindMap.limit", "思维导图", "每人导图上限", "每个用户最多可创建的思维导图数量", "int", "50", 1, 500);
+        MIND_MAP_LIMIT("mindMap.limit", "思维导图", "每人导图上限", "每个用户最多可创建的思维导图数量", "int", "50", 1, 500),
+        STORAGE_TYPE("storage.type", "文件存储", "存储位置", "新上传文件的存储位置，只能是 local、minio 或 oss。已上传文件仍从原位置读取。MinIO 和 OSS 的地址与密钥只从环境变量读取", "text", "local", 0, 8);
 
         final String key, group, label, desc, type, def;
         final int min, max;
@@ -112,7 +113,11 @@ public class SiteConfigService {
 
     public void save(String key, String value, Integer operator) {
         Item item = find(key);
-        mapper.upsert(item.key, item.normalize(value), operator);
+        String normalized = item.normalize(value);
+        if (item == Item.STORAGE_TYPE && !normalized.equals("local") && !normalized.equals("minio") && !normalized.equals("oss")) {
+            throw badRequest("存储位置只能是 local、minio 或 oss");
+        }
+        mapper.upsert(item.key, normalized, operator);
     }
 
     public void reset(String key) {

@@ -207,7 +207,8 @@ public class BootcampService {
                 rec == null || rec.getStudySeconds() == null ? 0 : rec.getStudySeconds(),
                 rec == null || rec.getPracticeCount() == null ? 0 : rec.getPracticeCount(),
                 siblingCards, ankiStatus, ankiCardId, ankiDue, ankiState, ankiDueCount, ankiNewCount,
-                cardArticles, articleReadCt);
+                cardArticles, articleReadCt,
+                card.getAudioUrl() == null ? "" : card.getAudioUrl(), card.getPaperId());
     }
 
     public BootcampRes.Tutorial tutorial(Integer bootcampId) {
@@ -631,7 +632,7 @@ public class BootcampService {
         Integer articleId = c.getArticleId() != null && articleIds.contains(c.getArticleId()) ? c.getArticleId() : null;
         return new BootcampRes.Card(c.getId(), c.getBootcampId(), articleId, c.getTitle(), c.getSummary(),
                 learned.containsKey(c.getId()), started.contains(c.getId()), trim(c.getCategory()),
-                c.getPlanDate(), c.getEstMinutes());
+                c.getPlanDate(), c.getEstMinutes(), c.getAudioUrl() == null ? "" : c.getAudioUrl());
     }
 
     private static BootcampRes.Option option(LearnCard c) {

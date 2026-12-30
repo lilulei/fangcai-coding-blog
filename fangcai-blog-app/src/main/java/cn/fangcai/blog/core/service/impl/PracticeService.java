@@ -6,6 +6,7 @@ import cn.fangcai.blog.core.mapper.*;
 import cn.fangcai.blog.core.model.entity.*;
 import cn.fangcai.blog.core.model.req.paper.PracticeReq;
 import cn.fangcai.blog.core.model.res.paper.PracticeRes;
+import cn.fangcai.blog.uitls.AiClient;
 import cn.fangcai.blog.uitls.ChoiceGrader;
 import cn.fangcai.common.model.dto.FcPageRes;
 import cn.fangcai.common.model.exception.FcBusinessException;
@@ -56,6 +57,8 @@ public class PracticeService {
     private final PaperQuestionMapper paperQuestionMapper;
     private final QuestionMapper questionMapper;
     private final PointsService points;
+    private final AiClient aiClient;
+    private final AiConfigService aiConfig;
 
     // ---------- 试卷练习 ----------
 
@@ -239,22 +242,24 @@ public class PracticeService {
         if (q == null || !answerable(q, r.getMode())) {
             throw new FcBusinessException(BlogErrorCodeEnum.PRACTICE_QUESTION_NOT_FOUND);
         }
-        Set<Integer> answered = answerMapper.selectList(Wrappers.<PracticeAnswer>lambdaQuery()
-                        .select(PracticeAnswer::getQuestionId)
-                        .eq(PracticeAnswer::getRecordId, r.getId())
-                        .eq(PracticeAnswer::getUserId, userId))
-                .stream().map(PracticeAnswer::getQuestionId).collect(Collectors.toSet());
-        if (answered.contains(qid)) {
+        List<PracticeAnswer> previous = answerMapper.selectList(Wrappers.<PracticeAnswer>lambdaQuery()
+                .eq(PracticeAnswer::getRecordId, r.getId())
+                .eq(PracticeAnswer::getUserId, userId));
+        Set<Integer> answered = previous.stream().map(PracticeAnswer::getQuestionId).collect(Collectors.toSet());
+        PracticeAnswer existing = previous.stream().filter(a -> qid.equals(a.getQuestionId())).findFirst().orElse(null);
+        boolean rewrite = r.getMode() == MODE_DAILY || (r.getExamMode() != null && r.getExamMode() == 1);
+        if (existing != null && !rewrite) {
             throw new FcBusinessException(BlogErrorCodeEnum.PRACTICE_ALREADY_ANSWERED);
         }
 
         LocalDateTime now = now();
-        PracticeAnswer a = new PracticeAnswer();
+        PracticeAnswer a = existing == null ? new PracticeAnswer() : existing;
         a.setRecordId(r.getId());
         a.setUserId(userId);
         a.setQuestionId(qid);
         a.setQuestionName(q.getName());
         a.setAnswerTime(now);
+        int oldResult = existing == null ? -1 : existing.getResult();
         if (ChoiceGrader.isChoice(q.getQuestionType())) {
             String key = ChoiceGrader.validKey(q.getQuestionType(), q.getChoiceOptions(), q.getChoiceAnswer());
             String given = ChoiceGrader.normalize(q.getQuestionType(),
@@ -269,16 +274,20 @@ public class PracticeService {
             a.setUserAnswer(req.getAnswer().trim());
             a.setResult(ChoiceGrader.UNGRADED);
         }
-        try {
-            answerMapper.insert(a);
-        } catch (DuplicateKeyException e) {
-            throw new FcBusinessException(BlogErrorCodeEnum.PRACTICE_ALREADY_ANSWERED);
+        if (existing == null) {
+            try {
+                answerMapper.insert(a);
+            } catch (DuplicateKeyException e) {
+                throw new FcBusinessException(BlogErrorCodeEnum.PRACTICE_ALREADY_ANSWERED);
+            }
+        } else {
+            answerMapper.updateById(a);
         }
 
-        if (a.getResult() == ChoiceGrader.WRONG) {
+        if (a.getResult() == ChoiceGrader.WRONG && oldResult != ChoiceGrader.WRONG) {
             Paper source = sources.get(qid);
             errorMapper.recordWrong(userId, qid, source.getId(), source.getPaperCateId(), a.getUserAnswer(), now);
-        } else if (a.getResult() == ChoiceGrader.CORRECT) {
+        } else if (a.getResult() == ChoiceGrader.CORRECT && oldResult != ChoiceGrader.CORRECT) {
             errorMapper.update(null, Wrappers.<ErrorQuestion>lambdaUpdate()
                     .eq(ErrorQuestion::getUserId, userId).eq(ErrorQuestion::getQuestionId, qid)
                     .setSql("correct_count = correct_count + 1")
@@ -292,17 +301,75 @@ public class PracticeService {
         r.setQuestionIds(joinIds(ids));
         r.setTotalCount(ids.size());
         r.setAnsweredCount(answered.size());
-        r.setCorrectCount(r.getCorrectCount() + (a.getResult() == ChoiceGrader.CORRECT ? 1 : 0));
-        r.setWrongCount(r.getWrongCount() + (a.getResult() == ChoiceGrader.WRONG ? 1 : 0));
+        if (existing == null) {
+            r.setCorrectCount(r.getCorrectCount() + (a.getResult() == ChoiceGrader.CORRECT ? 1 : 0));
+            r.setWrongCount(r.getWrongCount() + (a.getResult() == ChoiceGrader.WRONG ? 1 : 0));
+        } else {
+            r.setCorrectCount(r.getCorrectCount() - (oldResult == ChoiceGrader.CORRECT ? 1 : 0)
+                    + (a.getResult() == ChoiceGrader.CORRECT ? 1 : 0));
+            r.setWrongCount(r.getWrongCount() - (oldResult == ChoiceGrader.WRONG ? 1 : 0)
+                    + (a.getResult() == ChoiceGrader.WRONG ? 1 : 0));
+        }
         r.setLastActiveTime(now);
-        if (answered.containsAll(ids)) {
+        // 每日一练由用户交卷后完成，方便先浏览再改答案
+        if (r.getMode() != MODE_DAILY && answered.containsAll(ids)) {
             markFinished(r, now);
         }
         saveProgress(r);
-        if (r.getMode() == MODE_DAILY && r.getStatus() == FINISHED) {
-            points.awardDaily(userId, PointsService.Rule.DAILY_PRACTICE, r.getTitle());
+        return new PracticeRes.Answered(toRecord(r, cateNames()), toAnswer(a, q, reveal(r)));
+    }
+
+    /** 每日一练在尚未作答前可切换练习模式或考试模式 */
+    @Transactional
+    public PracticeRes.Record setExamMode(Integer recordId, int examMode, Integer userId) {
+        PracticeRecord r = requireRecord(recordId, requireUser(userId), true);
+        if (r.getStatus() == FINISHED) {
+            throw new FcBusinessException(BlogErrorCodeEnum.PRACTICE_FINISHED);
         }
-        return new PracticeRes.Answered(toRecord(r, cateNames()), toAnswer(a, q));
+        if (r.getAnsweredCount() > 0) {
+            throw badRequest("已经作答后不能切换模式");
+        }
+        if (examMode != 0 && examMode != 1) {
+            throw badRequest("作答模式无效");
+        }
+        r.setExamMode(examMode);
+        saveProgress(r);
+        return toRecord(r, cateNames());
+    }
+
+    /** 交卷后的学习分析。模型未配置时明确失败 */
+    public PracticeRes.AiNote analyze(Integer recordId, Integer userId) {
+        PracticeRes.Detail detail = recordDetail(recordId, userId);
+        if (detail.record().status() != FINISHED) {
+            throw badRequest("请先交卷，再生成分析");
+        }
+        aiClient.requireConfigured();
+        AiModel model = AiConfigService.pickModel(aiConfig.models(), null);
+        StringBuilder prompt = new StringBuilder("下面是一名学员刚完成的练习结果。请用中文给出三到五条下一步学习建议，不要编造题目原文以外的数据。\n");
+        prompt.append("标题：").append(detail.record().title()).append('\n');
+        prompt.append("答对 ").append(detail.record().correctCount()).append("，答错 ")
+                .append(detail.record().wrongCount()).append("，共 ").append(detail.record().totalCount()).append(" 题。\n");
+        for (PracticeRes.Item item : detail.items()) {
+            prompt.append("- ").append(item.name());
+            if (item.knowledgePoint() != null && !item.knowledgePoint().isBlank()) {
+                prompt.append("（").append(item.knowledgePoint()).append('）');
+            }
+            if (item.answer() == null) {
+                prompt.append("：未作答");
+            } else if (item.answer().result() == ChoiceGrader.CORRECT) {
+                prompt.append("：正确");
+            } else if (item.answer().result() == ChoiceGrader.WRONG) {
+                prompt.append("：错误");
+            } else {
+                prompt.append("：已提交");
+            }
+            prompt.append('\n');
+        }
+        String reply = aiClient.complete(model.getModelCode(), model.getTemperature(),
+                model.getMaxTokens() == null ? 800 : model.getMaxTokens(),
+                List.of(new AiClient.Message("system", "你是学习助手，只根据给出的练习结果提出复习重点。"),
+                        new AiClient.Message("user", prompt.toString())));
+        return new PracticeRes.AiNote(reply);
     }
 
     private PracticeRecord lockRecordForAnswer(PracticeReq.Answer req, Integer userId) {
@@ -339,11 +406,14 @@ public class PracticeService {
     public PracticeRes.Record finish(Integer recordId, Integer userId) {
         PracticeRecord r = requireRecord(recordId, requireUser(userId), true);
         if (r.getStatus() != FINISHED) {
-            if (r.getMode() == MODE_DAILY) {
-                throw badRequest("每日一练在全部作答后自动完成");
+            if (r.getAnsweredCount() == null || r.getAnsweredCount() == 0) {
+                throw badRequest("请先作答再交卷");
             }
             markFinished(r, now());
             saveProgress(r);
+            if (r.getMode() == MODE_DAILY) {
+                points.awardDaily(userId, PointsService.Rule.DAILY_PRACTICE, r.getTitle());
+            }
         }
         return toRecord(r, cateNames());
     }
@@ -368,7 +438,8 @@ public class PracticeService {
                 .set(PracticeRecord::getWrongCount, r.getWrongCount())
                 .set(PracticeRecord::getStatus, r.getStatus())
                 .set(PracticeRecord::getLastActiveTime, r.getLastActiveTime())
-                .set(PracticeRecord::getFinishTime, r.getFinishTime()));
+                .set(PracticeRecord::getFinishTime, r.getFinishTime())
+                .set(PracticeRecord::getExamMode, r.getExamMode() == null ? 0 : r.getExamMode()));
     }
 
     // ---------- 刷题记录 ----------
@@ -631,30 +702,45 @@ public class PracticeService {
                 .stream().collect(Collectors.toMap(PracticeAnswer::getQuestionId, Function.identity()));
         List<Integer> ids = parseIds(r.getQuestionIds());
         Map<Integer, Question> live = loadQuestions(sourcePapers(ids, r).keySet());
+        boolean reveal = reveal(r);
         List<PracticeRes.Item> items = new ArrayList<>();
         for (Integer id : ids) {
             Question q = live.get(id);
             PracticeAnswer a = answers.get(id);
             boolean available = q != null && answerable(q, r.getMode());
+            String knowledge = q == null || q.getKnowledgePoint() == null ? "" : q.getKnowledgePoint();
             if (a != null) {
                 items.add(new PracticeRes.Item(id, a.getQuestionName(), q == null ? null : q.getIntro(),
-                        a.getQuestionType(), ChoiceGrader.parseOptions(a.getOptionsSnapshot()), available, toAnswer(a, q)));
+                        a.getQuestionType(), ChoiceGrader.parseOptions(a.getOptionsSnapshot()), available,
+                        toAnswer(a, q, reveal), knowledge));
             } else if (available) {
                 items.add(new PracticeRes.Item(id, q.getName(), q.getIntro(), typeOf(q),
                         ChoiceGrader.isChoice(q.getQuestionType()) ? ChoiceGrader.parseOptions(q.getChoiceOptions()) : List.of(),
-                        true, null));
+                        true, null, knowledge));
             }
         }
         return new PracticeRes.Detail(toRecord(r, cateNames()), items);
     }
 
-    private static PracticeRes.Answer toAnswer(PracticeAnswer a, Question live) {
+    /** 练习模式作答后立即公布对错；考试模式要等交卷 */
+    private static boolean reveal(PracticeRecord r) {
+        return r.getStatus() == FINISHED || r.getExamMode() == null || r.getExamMode() == 0;
+    }
+
+    private static PracticeRes.Answer toAnswer(PracticeAnswer a, Question live, boolean reveal) {
         boolean choice = ChoiceGrader.isChoice(a.getQuestionType());
         // 题型被改过时不再展示新题的解析和参考答案
         Question same = live != null && ChoiceGrader.isChoice(live.getQuestionType()) == choice ? live : null;
+        if (!reveal) {
+            return new PracticeRes.Answer(a.getQuestionId(), a.getUserAnswer(), null, null, 3, a.getAnswerTime());
+        }
         String correct = choice ? a.getCorrectAnswer() : (same == null ? null : same.getAnswer());
+        String analysis = same == null ? null : same.getAnalysis();
+        if (analysis == null || analysis.isBlank()) {
+            analysis = correct == null || correct.isBlank() ? "本题暂无单独解析。" : "本题暂无单独解析。参考答案：" + correct;
+        }
         return new PracticeRes.Answer(a.getQuestionId(), a.getUserAnswer(), correct,
-                same == null ? null : same.getAnalysis(), a.getResult(), a.getAnswerTime());
+                analysis, a.getResult(), a.getAnswerTime());
     }
 
     private static PracticeRes.Record toRecord(PracticeRecord r, Map<Integer, String> names) {

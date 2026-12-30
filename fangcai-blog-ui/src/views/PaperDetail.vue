@@ -186,6 +186,7 @@
     </template>
 
 
+    <AiFloat/>
   </BasePage>
 </template>
 
@@ -201,6 +202,7 @@ import {useMobile} from "@/components/js/UseMobile.js";
 import 'md-editor-v3/lib/preview.css';
 import QuestionEdit from "@/components/vue/QuestionEdit.vue";
 import QuestionCard from "@/views/practice/QuestionCard.vue";
+import AiFloat from '@/components/vue/AiFloat.vue'
 import InteractionPanel from '@/views/community/InteractionPanel.vue'
 import {isChoice, isValidId, RESULT_CLASS} from "@/views/practice/usePractice.js";
 import '@/views/practice/practice.css';

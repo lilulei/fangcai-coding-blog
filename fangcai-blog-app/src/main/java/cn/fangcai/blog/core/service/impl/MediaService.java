@@ -5,7 +5,11 @@ import cn.fangcai.blog.core.mapper.MediaFileMapper;
 import cn.fangcai.blog.core.model.entity.MediaFile;
 import cn.fangcai.blog.core.model.req.community.CommunityReq;
 import cn.fangcai.blog.core.model.res.community.CommunityRes;
+import cn.fangcai.blog.uitls.LocalBlobStore;
 import cn.fangcai.blog.uitls.MediaStorage;
+import cn.fangcai.blog.uitls.MinioBlobStore;
+import cn.fangcai.blog.uitls.ObjectBlobStore;
+import cn.fangcai.blog.uitls.OssBlobStore;
 import cn.fangcai.common.model.dto.FcPageRes;
 import cn.fangcai.common.model.exception.FcBusinessException;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -16,9 +20,9 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static cn.fangcai.blog.core.service.impl.BootcampSupport.*;
 import static cn.fangcai.blog.core.service.impl.CommunitySupport.*;
@@ -28,20 +32,36 @@ public class MediaService {
 
     public static final String PUBLIC_PATH = "/community/public/media/";
 
-    public record Stored(Path path, MediaStorage.Kind kind, String name) {
+    public record Stored(byte[] data, MediaStorage.Kind kind, String name) {
     }
 
     private final MediaFileMapper mapper;
     private final CommunitySupport support;
+    private final SiteConfigService configs;
     private final MediaStorage storage;
+    private final ObjectBlobStore local;
+    private final ObjectBlobStore minio;
+    private final ObjectBlobStore oss;
     private final String contextPath;
 
-    public MediaService(MediaFileMapper mapper, CommunitySupport support,
+    public MediaService(MediaFileMapper mapper, CommunitySupport support, SiteConfigService configs,
                         @Value("${blog-app-config.media-dir:./media-files}") String dir,
-                        @Value("${server.servlet.context-path:}") String contextPath) {
+                        @Value("${server.servlet.context-path:}") String contextPath,
+                        @Value("${blog-app-config.storage.minio.endpoint:}") String minioEndpoint,
+                        @Value("${blog-app-config.storage.minio.access-key:}") String minioAccessKey,
+                        @Value("${blog-app-config.storage.minio.secret-key:}") String minioSecretKey,
+                        @Value("${blog-app-config.storage.minio.bucket:}") String minioBucket,
+                        @Value("${blog-app-config.storage.oss.endpoint:}") String ossEndpoint,
+                        @Value("${blog-app-config.storage.oss.access-key-id:}") String ossAccessKeyId,
+                        @Value("${blog-app-config.storage.oss.access-key-secret:}") String ossAccessKeySecret,
+                        @Value("${blog-app-config.storage.oss.bucket:}") String ossBucket) {
         this.mapper = mapper;
         this.support = support;
+        this.configs = configs;
         this.storage = new MediaStorage(dir);
+        this.local = new LocalBlobStore(this.storage);
+        this.minio = new MinioBlobStore(minioEndpoint, minioAccessKey, minioSecretKey, minioBucket);
+        this.oss = new OssBlobStore(ossEndpoint, ossAccessKeyId, ossAccessKeySecret, ossBucket);
         this.contextPath = contextPath;
     }
 
@@ -58,17 +78,21 @@ public class MediaService {
             throw new UncheckedIOException(e);
         }
         MediaStorage.Kind kind = MediaStorage.detect(file.getOriginalFilename(), file.getContentType(), data);
+        String storedName = UUID.randomUUID().toString().replace("-", "") + "." + kind.ext;
+        ObjectBlobStore store = currentStore();
         MediaFile m = new MediaFile();
         m.setOriginalName(MediaStorage.displayName(file.getOriginalFilename()));
         m.setContentType(kind.mime);
         m.setFileSize((long) data.length);
         m.setUploaderId(userId);
         m.setUploadTime(now());
-        m.setStoredName(storage.save(kind, data));
+        m.setStoredName(storedName);
+        m.setStorageType(store.type());
+        store.put(storedName, kind.mime, data);
         try {
             mapper.insert(m);
         } catch (RuntimeException e) {
-            storage.delete(m.getStoredName());
+            store.delete(storedName);
             throw e;
         }
         return toRes(m, support.authors(List.of(userId)));
@@ -95,18 +119,36 @@ public class MediaService {
             throw new FcBusinessException(BlogErrorCodeEnum.MEDIA_NOT_FOUND);
         }
         mapper.deleteById(id);
-        storage.delete(m.getStoredName());
+        storeOf(m.getStorageType()).delete(m.getStoredName());
     }
 
     public Stored open(String storedName) {
         MediaStorage.Kind kind = MediaStorage.kindOfStored(storedName);
         MediaFile m = kind == null ? null : mapper.selectOne(Wrappers.<MediaFile>lambdaQuery()
                 .eq(MediaFile::getStoredName, storedName));
-        Path path = m == null ? null : storage.find(m.getStoredName());
-        if (path == null) {
+        byte[] data = m == null ? null : storeOf(m.getStorageType()).get(m.getStoredName());
+        if (data == null) {
             throw new FcBusinessException(BlogErrorCodeEnum.MEDIA_NOT_FOUND);
         }
-        return new Stored(path, kind, m.getOriginalName());
+        return new Stored(data, kind, m.getOriginalName());
+    }
+
+    /** 每次上传读取当前配置，保存后立即生效 */
+    private ObjectBlobStore currentStore() {
+        return storeOf(configs.values().text(SiteConfigService.Item.STORAGE_TYPE));
+    }
+
+    private ObjectBlobStore storeOf(String type) {
+        if (type == null || type.isBlank() || type.equals("local")) {
+            return local;
+        }
+        if (type.equals("minio")) {
+            return minio;
+        }
+        if (type.equals("oss")) {
+            return oss;
+        }
+        throw badRequest("存储位置只能是 local、minio 或 oss");
     }
 
     private CommunityRes.Media toRes(MediaFile m, Map<Integer, CommunityRes.Author> authors) {

@@ -90,7 +90,8 @@ class BootcampSupport {
         LambdaQueryWrapper<LearnCard> query = Wrappers.<LearnCard>lambdaQuery()
                 .select(LearnCard::getId, LearnCard::getBootcampId, LearnCard::getArticleId,
                         LearnCard::getTitle, LearnCard::getSummary, LearnCard::getOrderNum,
-                        LearnCard::getCategory, LearnCard::getPlanDate, LearnCard::getEstMinutes)
+                        LearnCard::getCategory, LearnCard::getPlanDate, LearnCard::getEstMinutes,
+                        LearnCard::getAudioUrl, LearnCard::getPaperId)
                 .eq(LearnCard::getBootcampId, bootcampId)
                 .eq(LearnCard::getStatus, PUBLISHED)
                 .and(!kw.isEmpty(), q -> q.like(LearnCard::getTitle, kw)

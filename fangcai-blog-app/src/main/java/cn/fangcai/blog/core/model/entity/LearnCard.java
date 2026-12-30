@@ -45,6 +45,12 @@ public class LearnCard extends BaseEntityWithDel {
     /** 预计学习时长（分钟） */
     private Integer estMinutes;
 
+    /** 讲解音频地址 */
+    private String audioUrl;
+
+    /** 配套练习试卷 */
+    private Integer paperId;
+
     /** 状态：0-未发布，1-已发布 */
     private Integer status;
 

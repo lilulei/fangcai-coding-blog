@@ -2,14 +2,29 @@
   <aside class="toc" aria-label="本文目录">
     <div class="toc-head">
       <b>本文目录</b>
-      <button type="button" class="link" @click="folded = !folded">{{ folded ? '展开' : '收起' }}</button>
+      <button type="button" class="link" data-test="toc-fold" @click="folded = !folded">{{ folded ? '展开' : '收起' }}</button>
     </div>
-    <button type="button" class="link comment-link" @click="toComments">去留言</button>
     <nav v-show="!folded">
-      <a v-for="h in headings" :key="h.id" :href="'#' + h.id" :class="['item', {active: h.id === current, sub: h.level > 2}]"
-         @click.prevent="jump(h.id)">{{ h.text }}</a>
+      <div v-for="node in tree" :key="node.id">
+        <div class="row">
+          <button v-if="node.children.length" type="button" class="twist" :aria-label="node.open ? '收起下级' : '展开下级'"
+                  @click="node.open = !node.open">{{ node.open ? '▾' : '▸' }}</button>
+          <a :href="'#' + node.id" :class="['item', {active: node.id === current}]" @click.prevent="jump(node.id)">{{ node.text }}</a>
+        </div>
+        <div v-if="node.open" class="kids">
+          <div v-for="child in node.children" :key="child.id">
+            <div class="row sub">
+              <button v-if="child.children.length" type="button" class="twist" @click="child.open = !child.open">{{ child.open ? '▾' : '▸' }}</button>
+              <a :href="'#' + child.id" :class="['item', {active: child.id === current}]" @click.prevent="jump(child.id)">{{ child.text }}</a>
+            </div>
+            <a v-for="leaf in child.open ? child.children : []" :key="leaf.id" :href="'#' + leaf.id"
+               :class="['item', 'leaf', {active: leaf.id === current}]" @click.prevent="jump(leaf.id)">{{ leaf.text }}</a>
+          </div>
+        </div>
+      </div>
       <p v-if="!headings.length" class="empty">暂无目录</p>
     </nav>
+    <button type="button" class="link comment-link" data-test="toc-comments" @click="toComments">去留言</button>
   </aside>
 </template>
 
@@ -18,12 +33,26 @@ import {nextTick, onBeforeUnmount, ref, watch} from 'vue'
 
 const props = defineProps({root: {type: String, default: ''}, content: String})
 const headings = ref([])
+const tree = ref([])
 const current = ref('')
 const folded = ref(false)
 
 const slug = (text, i) => `h-${i}-${text.replace(/\s+/g, '-').slice(0, 24)}`
 let timer = 0
 let tries = 0
+
+const buildTree = (list) => {
+  const roots = []
+  const stack = []
+  for (const h of list) {
+    const node = {...h, children: [], open: true}
+    while (stack.length && stack[stack.length - 1].level >= node.level) stack.pop()
+    if (!stack.length) roots.push(node)
+    else stack[stack.length - 1].children.push(node)
+    stack.push(node)
+  }
+  return roots
+}
 
 const scan = async () => {
   await nextTick()
@@ -33,6 +62,7 @@ const scan = async () => {
     if (!el.id) el.id = slug(el.textContent || `heading-${i}`, i)
     return {id: el.id, text: (el.textContent || '').trim(), level: Number(el.tagName.slice(1))}
   }).filter(h => h.text)
+  tree.value = buildTree(headings.value)
   current.value = headings.value[0]?.id || ''
   if (!headings.value.length && tries < 8) {
     tries += 1
@@ -88,7 +118,10 @@ onBeforeUnmount(() => {
   cursor: pointer;
   font-size: 12px;
 }
-.comment-link { display: block; margin: 0 0 8px; padding: 0; }
+.comment-link { display: block; margin: 12px 0 0; padding: 0; }
+.row { display: flex; align-items: flex-start; gap: 2px; }
+.row.sub { padding-left: 12px; }
+.twist { border: 0; background: none; color: #909399; cursor: pointer; padding: 4px 0; }
 .item {
   display: block;
   padding: 6px 4px;
@@ -97,7 +130,7 @@ onBeforeUnmount(() => {
   text-decoration: none;
   line-height: 1.4;
 }
-.item.sub { padding-left: 14px; }
+.item.leaf { padding-left: 28px; }
 .item.active, .item:hover { color: #f07c16; }
 .empty { margin: 8px 0 0; color: #a8abb2; font-size: 12px; }
 </style>
