@@ -46,7 +46,10 @@ public final class BootcampRes {
                              String audioUrl, Integer paperId, String ankiFront) {
     }
 
-    public record TutorialArticle(Integer id, String title, Integer limitType) {
+    public record TutorialArticle(Integer id, String title, Integer limitType, boolean learned, int readPercent) {
+        public TutorialArticle(Integer id, String title, Integer limitType) {
+            this(id, title, limitType, false, 0);
+        }
     }
 
     public record PunchFeedItem(Integer id, Integer userId, String nickName, String avatarStr, LocalDate punchDate,

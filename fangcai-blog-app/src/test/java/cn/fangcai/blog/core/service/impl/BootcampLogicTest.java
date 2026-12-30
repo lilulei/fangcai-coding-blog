@@ -73,6 +73,14 @@ class BootcampLogicTest {
     }
 
     @Test
+    void articleProgressStaysBelowCompleteUntilEveryArticleIsLearned() {
+        assertThat(BootcampService.articleProgress(0, 2)).isZero();
+        assertThat(BootcampService.articleProgress(1, 2)).isEqualTo(50);
+        assertThat(BootcampService.articleProgress(2, 2)).isEqualTo(100);
+        assertThat(BootcampService.articleProgress(0, 0)).isZero();
+    }
+
+    @Test
     void adminEndpointsRequireSeededAuthCodes() throws Exception {
         for (String script : List.of("../upgrade/init.sql")) {
             String sql = Files.readString(Path.of(script));

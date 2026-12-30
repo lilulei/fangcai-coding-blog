@@ -43,6 +43,7 @@ class BootcampSupport {
     final CourseDetailMapper courseDetailMapper;
     final ArticleMapper articleMapper;
     final LearnCardArticleMapper learnCardArticleMapper;
+    final LearnArticleRecordMapper learnArticleRecordMapper;
 
     static LocalDateTime now() {
         return LocalDateTime.now(ZONE).withNano(0);

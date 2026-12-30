@@ -1,6 +1,7 @@
 package cn.fangcai.blog.core.service.impl;
 
 import cn.fangcai.blog.consts.BlogErrorCodeEnum;
+import cn.fangcai.blog.consts.ExamSubjects;
 import cn.fangcai.blog.core.model.entity.*;
 import cn.fangcai.blog.core.model.res.bootcamp.BootcampRes;
 import cn.fangcai.blog.uitls.AnkiScheduler;
@@ -41,6 +42,7 @@ public class BootcampService {
     public List<BootcampRes.Bootcamp> list(Integer userId) {
         List<Bootcamp> bootcamps = db.bootcampMapper.selectList(Wrappers.<Bootcamp>lambdaQuery()
                 .eq(Bootcamp::getStatus, PUBLISHED)
+                .in(Bootcamp::getSubjectTag, ExamSubjects.ALL)
                 .orderByAsc(Bootcamp::getOrderNum, Bootcamp::getId));
         return toRes(bootcamps, userId);
     }
@@ -154,15 +156,16 @@ public class BootcampService {
         Course course = db.publishedCourse(bootcamp);
         List<BootcampRes.TutorialArticle> tutorialArticles = course == null
                 ? List.of() : db.courseArticleItems(course.getId(), true);
-        List<BootcampRes.TutorialArticle> cardArticles = cardArticles(card, tutorialArticles);
+        List<BootcampRes.TutorialArticle> cardArticles = cardArticles(card, tutorialArticles, userId);
         BootcampRes.TutorialArticle article = cardArticles.isEmpty() ? null : cardArticles.get(0);
+        LearnRecord rec = userId == null ? null : db.learnRecordMapper.selectOne(Wrappers.<LearnRecord>lambdaQuery()
+                .eq(LearnRecord::getUserId, userId).eq(LearnRecord::getLearnCardId, cardId));
+        int readPercent = cardReadPercent(cardArticles, rec, learned.containsKey(cardId));
         Integer articleReadCt = null;
         if (article != null) {
             Article linked = db.articleMapper.selectById(article.id());
             articleReadCt = linked == null ? 0 : linked.getReadCt();
         }
-        LearnRecord rec = userId == null ? null : db.learnRecordMapper.selectOne(Wrappers.<LearnRecord>lambdaQuery()
-                .eq(LearnRecord::getUserId, userId).eq(LearnRecord::getLearnCardId, cardId));
         Set<Integer> started = startedCards(userId, bootcamp.getId());
         List<BootcampRes.Card> siblingCards = siblings.stream()
                 .map(c -> toCard(c, learned, started, articleIds(bootcamp))).toList();
@@ -202,7 +205,7 @@ public class BootcampService {
                 card.getTitle(), card.getSummary(), card.getContent(),
                 learned.containsKey(cardId), learned.get(cardId), prev, next,
                 trim(card.getCategory()), card.getPlanDate(), card.getEstMinutes(),
-                rec == null || rec.getReadPercent() == null ? (learned.containsKey(cardId) ? 100 : 0) : rec.getReadPercent(),
+                readPercent,
                 rec == null ? null : rec.getFirstAccuracy(), rec == null ? null : rec.getFirstScore(),
                 rec == null || rec.getStudySeconds() == null ? 0 : rec.getStudySeconds(),
                 rec == null || rec.getPracticeCount() == null ? 0 : rec.getPracticeCount(),
@@ -212,17 +215,54 @@ public class BootcampService {
     }
 
     /** 卡片关联的文章。没有关联表记录时，退回卡片上原来的单篇文章。 */
-    private List<BootcampRes.TutorialArticle> cardArticles(LearnCard card, List<BootcampRes.TutorialArticle> tutorial) {
+    private List<BootcampRes.TutorialArticle> cardArticles(LearnCard card, List<BootcampRes.TutorialArticle> tutorial, Integer userId) {
         Map<Integer, BootcampRes.TutorialArticle> byId = tutorial.stream()
                 .collect(Collectors.toMap(BootcampRes.TutorialArticle::id, Function.identity(), (a, b) -> a, LinkedHashMap::new));
+        List<Integer> ids = linkedArticleIds(card);
+        Set<Integer> learnedIds = learnedArticleIds(userId, card.getId());
+        return ids.stream().map(byId::get).filter(Objects::nonNull)
+                .map(a -> {
+                    boolean done = learnedIds.contains(a.id());
+                    return new BootcampRes.TutorialArticle(a.id(), a.title(), a.limitType(), done, done ? 100 : 0);
+                }).toList();
+    }
+
+    private List<Integer> linkedArticleIds(LearnCard card) {
         List<Integer> ids = db.learnCardArticleMapper.selectList(Wrappers.<LearnCardArticle>lambdaQuery()
                         .eq(LearnCardArticle::getLearnCardId, card.getId())
                         .orderByAsc(LearnCardArticle::getOrderNum, LearnCardArticle::getId))
                 .stream().map(LearnCardArticle::getArticleId).toList();
         if (ids.isEmpty() && card.getArticleId() != null) {
-            ids = List.of(card.getArticleId());
+            return List.of(card.getArticleId());
         }
-        return ids.stream().map(byId::get).filter(Objects::nonNull).toList();
+        return ids;
+    }
+
+    private Set<Integer> learnedArticleIds(Integer userId, Integer cardId) {
+        if (userId == null) {
+            return Set.of();
+        }
+        return db.learnArticleRecordMapper.selectList(Wrappers.<LearnArticleRecord>lambdaQuery()
+                        .eq(LearnArticleRecord::getUserId, userId)
+                        .eq(LearnArticleRecord::getLearnCardId, cardId)
+                        .eq(LearnArticleRecord::getLearned, 1))
+                .stream().map(LearnArticleRecord::getArticleId).collect(Collectors.toSet());
+    }
+
+    /** 有下属文章时，卡片进度等于已学完篇数占比；没有文章时沿用卡片自己的阅读进度。 */
+    static int articleProgress(int learnedCount, int total) {
+        return total <= 0 ? 0 : Math.round(learnedCount * 100f / total);
+    }
+
+    private static int cardReadPercent(List<BootcampRes.TutorialArticle> articles, LearnRecord rec, boolean cardLearned) {
+        if (!articles.isEmpty()) {
+            int done = (int) articles.stream().filter(BootcampRes.TutorialArticle::learned).count();
+            return articleProgress(done, articles.size());
+        }
+        if (rec == null || rec.getReadPercent() == null) {
+            return cardLearned ? 100 : 0;
+        }
+        return rec.getReadPercent();
     }
 
     public BootcampRes.Tutorial tutorial(Integer bootcampId) {
@@ -274,9 +314,51 @@ public class BootcampService {
         LearnCard card = db.requirePublishedCard(cardId);
         LocalDateTime now = now();
         db.bootcampUserMapper.touch(userId, card.getBootcampId(), now);
-        db.learnRecordMapper.upsert(userId, card.getBootcampId(), cardId, learned ? 1 : 0, learned ? now : null);
+        List<Integer> articleIds = linkedArticleIds(card);
+        for (Integer articleId : articleIds) {
+            db.learnArticleRecordMapper.upsert(userId, card.getBootcampId(), cardId, articleId, learned ? 1 : 0, learned ? now : null);
+        }
+        if (articleIds.isEmpty()) {
+            db.learnRecordMapper.upsert(userId, card.getBootcampId(), cardId, learned ? 1 : 0, learned ? now : null);
+        }
+        syncCardProgress(card, userId, articleIds, now);
+    }
+
+    /** 标记卡片里的一篇文章。另一篇还没学完时，卡片进度不到 100%。 */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void markArticleLearned(Integer cardId, Integer articleId, Integer userId, boolean learned) {
+        requireUser(userId);
+        LearnCard card = db.requirePublishedCard(cardId);
+        List<Integer> articleIds = linkedArticleIds(card);
+        if (!articleIds.contains(articleId)) {
+            throw badRequest("这篇文章不属于该学习卡片");
+        }
+        LocalDateTime now = now();
+        db.bootcampUserMapper.touch(userId, card.getBootcampId(), now);
+        db.learnArticleRecordMapper.upsert(userId, card.getBootcampId(), cardId, articleId, learned ? 1 : 0, learned ? now : null);
+        syncCardProgress(card, userId, articleIds, now);
+    }
+
+    private void syncCardProgress(LearnCard card, Integer userId, List<Integer> articleIds, LocalDateTime now) {
+        boolean learned;
+        int percent;
+        if (articleIds.isEmpty()) {
+            LearnRecord rec = db.learnRecordMapper.selectOne(Wrappers.<LearnRecord>lambdaQuery()
+                    .eq(LearnRecord::getUserId, userId).eq(LearnRecord::getLearnCardId, card.getId()));
+            learned = rec != null && rec.getLearned() != null && rec.getLearned() == 1;
+            percent = learned ? 100 : (rec == null || rec.getReadPercent() == null ? 0 : rec.getReadPercent());
+        } else {
+            Set<Integer> done = learnedArticleIds(userId, card.getId());
+            int learnedCount = (int) articleIds.stream().filter(done::contains).count();
+            learned = learnedCount == articleIds.size();
+            percent = articleProgress(learnedCount, articleIds.size());
+        }
+        db.learnRecordMapper.upsert(userId, card.getBootcampId(), card.getId(), learned ? 1 : 0, learned ? now : null);
+        db.learnRecordMapper.update(null, Wrappers.<LearnRecord>lambdaUpdate()
+                .eq(LearnRecord::getUserId, userId).eq(LearnRecord::getLearnCardId, card.getId())
+                .set(LearnRecord::getReadPercent, percent));
         if (learned) {
-            points.award(userId, PointsService.Rule.LEARN_CARD, String.valueOf(cardId), "学完「" + card.getTitle() + "」");
+            points.award(userId, PointsService.Rule.LEARN_CARD, String.valueOf(card.getId()), "学完「" + card.getTitle() + "」");
         }
     }
 

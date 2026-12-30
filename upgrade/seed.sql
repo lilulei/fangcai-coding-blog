@@ -8364,6 +8364,57 @@ WHERE learn_card_id = @archDay AND front = '国际标准主要由哪些组织制
 
 COMMIT;
 
+-- 训练营列表只保留五个高级资格科目。示例营下架，其余四个科目先放入口，不造十八天课件。
+-- 重复执行只更新状态和入口，不增加重复行。今天的假数据卡片和十八天课件保持原样。
+START TRANSACTION;
+
+SET @today = DATE(UTC_TIMESTAMP() + INTERVAL 8 HOUR);
+
+UPDATE bootcamp SET status = 0
+WHERE title IN (
+  '【示例】计算机基础 30 天训练营',
+  '【示例】操作系统冲刺营',
+  '【示例】计算机网络通关营'
+) AND is_deleted = 0;
+
+INSERT INTO bootcamp (title, summary, picture, exam_tag, subject_tag, camp_type, start_date, end_date, anki_vip_only, exam_name, exam_date, daily_card_count, status, order_num)
+SELECT '信息系统项目管理师', '信息系统项目管理师训练营入口。课件稍后补充。', '/bootcamp-cover-1.png', '', '信息系统项目管理师', '必过营',
+       @today, @today + INTERVAL 18 DAY, 0, '', NULL, 1, 1, 1
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM bootcamp WHERE title = '信息系统项目管理师' AND is_deleted = 0);
+UPDATE bootcamp SET subject_tag = '信息系统项目管理师', picture = '/bootcamp-cover-1.png',
+       start_date = @today, end_date = @today + INTERVAL 18 DAY, daily_card_count = 1, status = 1, order_num = 1
+WHERE title = '信息系统项目管理师' AND is_deleted = 0;
+
+INSERT INTO bootcamp (title, summary, picture, exam_tag, subject_tag, camp_type, start_date, end_date, anki_vip_only, exam_name, exam_date, daily_card_count, status, order_num)
+SELECT '系统分析师', '系统分析师训练营入口。课件稍后补充。', '/bootcamp-cover-2.png', '', '系统分析师', '必过营',
+       @today, @today + INTERVAL 18 DAY, 0, '', NULL, 1, 1, 2
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM bootcamp WHERE title = '系统分析师' AND is_deleted = 0);
+UPDATE bootcamp SET subject_tag = '系统分析师', picture = '/bootcamp-cover-2.png',
+       start_date = @today, end_date = @today + INTERVAL 18 DAY, daily_card_count = 1, status = 1, order_num = 2
+WHERE title = '系统分析师' AND is_deleted = 0;
+
+UPDATE bootcamp SET subject_tag = '系统架构设计师', picture = '/bootcamp-cover-3.png',
+       start_date = @today, end_date = @today + INTERVAL 18 DAY, daily_card_count = 1, status = 1, order_num = 3
+WHERE title = '系统架构设计师' AND is_deleted = 0;
+
+INSERT INTO bootcamp (title, summary, picture, exam_tag, subject_tag, camp_type, start_date, end_date, anki_vip_only, exam_name, exam_date, daily_card_count, status, order_num)
+SELECT '网络规划设计师', '网络规划设计师训练营入口。课件稍后补充。', '/bootcamp-cover-1.png', '', '网络规划设计师', '必过营',
+       @today, @today + INTERVAL 18 DAY, 0, '', NULL, 1, 1, 4
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM bootcamp WHERE title = '网络规划设计师' AND is_deleted = 0);
+UPDATE bootcamp SET subject_tag = '网络规划设计师', picture = '/bootcamp-cover-1.png',
+       start_date = @today, end_date = @today + INTERVAL 18 DAY, daily_card_count = 1, status = 1, order_num = 4
+WHERE title = '网络规划设计师' AND is_deleted = 0;
+
+INSERT INTO bootcamp (title, summary, picture, exam_tag, subject_tag, camp_type, start_date, end_date, anki_vip_only, exam_name, exam_date, daily_card_count, status, order_num)
+SELECT '系统规划与管理师', '系统规划与管理师训练营入口。课件稍后补充。', '/bootcamp-cover-2.png', '', '系统规划与管理师', '必过营',
+       @today, @today + INTERVAL 18 DAY, 0, '', NULL, 1, 1, 5
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM bootcamp WHERE title = '系统规划与管理师' AND is_deleted = 0);
+UPDATE bootcamp SET subject_tag = '系统规划与管理师', picture = '/bootcamp-cover-2.png',
+       start_date = @today, end_date = @today + INTERVAL 18 DAY, daily_card_count = 1, status = 1, order_num = 5
+WHERE title = '系统规划与管理师' AND is_deleted = 0;
+
+COMMIT;
+
 -- 文件引用核对用的自编文章和试题。重复执行不增加行，不改已有学习卡片、题目或 Anki。
 START TRANSACTION;
 
