@@ -64,7 +64,7 @@
               <span>提问：{{ askCount }}</span>
               <ReaderFav :fav="fav" @toggle="toggleFav"/>
             </div>
-            <AudioBar :src="audioUrl" :title="current.title" kind="视频" always/>
+            <AudioBar :src="audioUrl" :title="current.title" kind="音频" always/>
             <div v-if="article.summary" class="study-note" data-test="study-note">
               <b>学习说明：</b>
               <p>{{ article.summary }}</p>
