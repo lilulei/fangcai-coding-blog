@@ -2,6 +2,10 @@
 
 日期按提交日。功能现状见 [功能清单](features.md)。表结构见 [init.sql](../upgrade/init.sql)。
 
+## 2026-12-31
+
+- 远程种子里的学习卡片不再写入课件考试真题的题干、选项和答案。Anki 卡片本身不含这批真题正文。试卷目录和改写后的练习题保留。
+
 ## 2026-12-30
 
 - 上传大小上限改到配置。`blog-app-config.media-max-file-size` 默认 5MB，用于图片和 PDF；`blog-app-config.media-max-video-size` 默认 20MB，用于视频。后端校验、超限提示和前端上传都读取这两个值。`spring.servlet.multipart.max-file-size` 和 `server.tomcat.max-swallow-size` 默认跟随视频上限。后台通用配置页不能改这两项。
