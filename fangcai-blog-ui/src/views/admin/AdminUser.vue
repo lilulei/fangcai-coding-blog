@@ -78,10 +78,12 @@
       <el-pagination
           class="pagination-right"
           @current-change="loadUsers"
+          @size-change="changeUserPageSize"
           size="large"
-          :current-page="userQueryReq.currentPage"
+          :current-page="userQueryReq.page"
           :page-size="userQueryReq.pageSize"
-          layout="total,prev, pager, next"
+          :page-sizes="[10, 20, 50]"
+          layout="total, sizes, prev, pager, next"
           :total="totalUsers"
       />
     </template>
@@ -205,10 +207,18 @@ const loadUsers = async (currentPage = 1) => {
   totalUsers.value = pageResult?.total || 0;
 }
 
+const changeUserPageSize = (pageSize) => {
+  userQueryReq.value.pageSize = pageSize;
+  loadUsers(1);
+};
+
 const resetSearch = () => {
   userQueryReq.value = {
     page: 1,
-    pageSize: 10
+    pageSize: 10,
+    username: '',
+    enabled: null,
+    isVip: null
   }
   loadUsers(1);
 };

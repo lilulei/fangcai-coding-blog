@@ -7,7 +7,7 @@
         <el-input
             style="width: 300px"
             size="large"
-            v-model="articleQueryReq.searchStr"
+            v-model="articleQueryReq.title"
             clearable
             placeholder="根据标题搜索"
             :prefix-icon="Search"
@@ -99,10 +99,12 @@
       <el-pagination
           class="pagination-right"
           @current-change="loadArticles"
+          @size-change="changeArticlePageSize"
           size="large"
-          :current-page="articleQueryReq.currentPage"
+          :current-page="articleQueryReq.page"
           :page-size="articleQueryReq.pageSize"
-          layout="total,prev, pager, next"
+          :page-sizes="[10, 20, 50]"
+          layout="total, sizes, prev, pager, next"
           :total="totalArticles"
       />
     </template>
@@ -121,8 +123,8 @@ import {EXAM_SUBJECTS} from "@/constants/examSubjects.js";
 
 const totalArticles = ref(0);
 
-const articleQueryReq = ref({
-  currentPage: 1,
+const blankArticleQuery = () => ({
+  page: 1,
   pageSize: 10,
   title: '',
   examSubject: '',
@@ -132,25 +134,33 @@ const articleQueryReq = ref({
   isAsc: true
 });
 
+const articleQueryReq = ref(blankArticleQuery());
+
 const router = useRouter();
 const articles = ref([]);
 
-// 加载文章数据
-const loadArticles = async (currentPage = 1) => {
-articleQueryReq.value.currentPage = currentPage;
-  const pagePublicArticle = await articleApi.pageArticle(articleQueryReq.value);
+// 加载文章数据。后端页码从 1 开始，字段名是 page。
+const loadArticles = async (page = 1) => {
+  articleQueryReq.value.page = page;
+  const pagePublicArticle = await articleApi.pageArticle({
+    ...articleQueryReq.value,
+    title: (articleQueryReq.value.title || '').trim(),
+    examSubject: articleQueryReq.value.examSubject || undefined,
+  });
   articles.value = [];
   totalArticles.value = pagePublicArticle?.total || 0;
-  if (pagePublicArticle && pagePublicArticle.records.length > 0) {
+  if (pagePublicArticle && pagePublicArticle.records && pagePublicArticle.records.length > 0) {
     articles.value.push(...pagePublicArticle.records);
   }
 }
 
+const changeArticlePageSize = (pageSize) => {
+  articleQueryReq.value.pageSize = pageSize;
+  loadArticles(1);
+}
+
 const resetSearch = () => {
-  articleQueryReq.value = {
-    currentPage: 1,
-    pageSize: 10
-  }
+  articleQueryReq.value = blankArticleQuery();
   loadArticles(1);
 };
 const viewArticle = (id) => {

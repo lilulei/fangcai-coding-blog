@@ -77,8 +77,8 @@ async function loadMoreCourses() {
       // 将新加载的文章添加到文章列表中
       await fillCommentCounts('courses', pagePublicCourse.records);
       courses.value.push(...pagePublicCourse.records);
-      currentPage.value += 1;
       noMore.value = pagePublicCourse.total <= currentPage.value * pageSize;
+      currentPage.value += 1;
     }
     // 如果没有更多文章了，禁用滚动加载
     if (noMore.value) {

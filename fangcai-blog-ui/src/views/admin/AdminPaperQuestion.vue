@@ -9,7 +9,7 @@
             clearable
             placeholder="根据题目搜索"
             :prefix-icon="Search"
-            @input="loadQuestions(1)"
+            @input="searchDto.paperId ? showPaperQuestions(1) : loadQuestions(1)"
         />
         <el-select
             v-model="searchDto.examSubject"
@@ -17,7 +17,7 @@
             clearable
             style="margin-left: 10px; width: 180px"
             size="large"
-            @change="loadQuestions(1)"
+            @change="searchDto.paperId ? showPaperQuestions(1) : loadQuestions(1)"
         >
           <el-option v-for="name in EXAM_SUBJECTS" :key="name" :label="name" :value="name"/>
         </el-select>
@@ -92,10 +92,12 @@
       <el-pagination
           class="pagination-right"
           @current-change="loadQuestions"
+          @size-change="changeQuestionPageSize"
           size="large"
           :current-page="currentPage"
           :page-size="pageSize"
-          layout="total,prev, pager, next"
+          :page-sizes="[10, 20, 50]"
+          layout="total, sizes, prev, pager, next"
           :total="totalQuestion"
       />
     </template>
@@ -226,7 +228,8 @@ const saveExamDate = async (cate, date) => {
 
 const currentPage = ref(1);
 const totalQuestion = ref(0);
-const pageSize = 20;
+const pageSize = ref(20);
+const paperQuestions = ref([]);
 
 const searchDto = ref({
   cateId: null,
@@ -248,16 +251,29 @@ const listPaperByCateId = async () => {
   }
 }
 
+const showPaperQuestions = (page = 1) => {
+  currentPage.value = page;
+  const name = (searchDto.value.uptQuestionName || '').trim();
+  const subject = searchDto.value.examSubject || '';
+  const rows = paperQuestions.value.filter((q) => {
+    if (name && !((q.name || '').includes(name) || (q.nameAlias || '').includes(name))) return false;
+    if (subject && q.examSubject !== subject) return false;
+    return true;
+  });
+  totalQuestion.value = rows.length;
+  const size = pageSize.value;
+  questionList.value = rows.slice((page - 1) * size, page * size);
+}
+
 const getPaperDetail = async () => {
   if (!searchDto.value.paperId) {
-    await loadQuestions();
+    paperQuestions.value = [];
+    await loadQuestions(1);
     return;
   }
   const res = await paperAdminApi.getPaperDetail(searchDto.value.paperId);
-  if (res) {
-    questionList.value = res.questionList;
-    totalQuestion.value = res.questionTotal;
-  }
+  paperQuestions.value = res?.questionList || [];
+  showPaperQuestions(1);
 }
 
 const router = useRouter();
@@ -350,17 +366,31 @@ const saveEditor = async () => {
 }
 
 const loadQuestions = async (page = 1) => {
+  if (searchDto.value.paperId) {
+    if (!paperQuestions.value.length) {
+      await getPaperDetail();
+      if (page !== 1) showPaperQuestions(page);
+      return;
+    }
+    showPaperQuestions(page);
+    return;
+  }
   currentPage.value = page;
   const trimmedQuery = searchDto.value.uptQuestionName.trim();
   const pageResult = await paperAdminApi.pageQuestion({
     page: currentPage.value,
-    pageSize: pageSize,
+    pageSize: pageSize.value,
     name: trimmedQuery,
     examSubject: searchDto.value.examSubject || undefined
   });
   questionList.value = [];
   totalQuestion.value = pageResult.total;
   questionList.value.push(...pageResult.records);
+}
+
+const changeQuestionPageSize = (size) => {
+  pageSize.value = size;
+  loadQuestions(1);
 }
 
 const viewPaperDetail = (questionId) => {

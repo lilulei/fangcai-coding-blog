@@ -88,10 +88,12 @@
       <el-pagination
           class="pagination-right"
           @current-change="loadSites"
+          @size-change="changeSitePageSize"
           size="large"
-          :current-page="currentPage.value"
+          :current-page="currentPage"
           :page-size="pageSize"
-          layout="total,prev, pager, next"
+          :page-sizes="[10, 20, 50]"
+          layout="total, sizes, prev, pager, next"
           :total="totalSites"
       />
     </template>
@@ -226,6 +228,10 @@ const loadSites = async (page = 1) => {
   });
   sites.value = pageSite.records;
   totalSites.value = pageSite.total;
+}
+const changeSitePageSize = (size) => {
+  pageSize.value = size;
+  loadSites(1);
 }
 const listCates = async () => {
   siteCates.value = await apiService.listSiteCate();

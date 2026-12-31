@@ -65,10 +65,12 @@
       <el-pagination
           class="pagination-right"
           @current-change="loadCourses"
+          @size-change="changeCoursePageSize"
           size="large"
-          :current-page="currentPage.value"
+          :current-page="currentPage"
           :page-size="pageSize"
-          layout="total,prev, pager, next"
+          :page-sizes="[10, 20, 50]"
+          layout="total, sizes, prev, pager, next"
           :total="totalArticles"
       />
     </template>
@@ -229,7 +231,7 @@ import {pictureSrc} from "@/api/communityApi.js";
 
 const currentPage = ref(1);
 const totalArticles = ref(0);
-const pageSize = 10;
+const pageSize = ref(10);
 const courseSearchStr = ref('');
 
 const router = useRouter();
@@ -255,12 +257,16 @@ const loadCourses = async (page = 1) => {
   const trimmedQuery = courseSearchStr.value.trim();
   const pageCourse = await apiService.pageCourse({
     page: currentPage.value,
-    pageSize: pageSize,
+    pageSize: pageSize.value,
     title: trimmedQuery
   });
   courses.value = [];
   totalArticles.value = pageCourse.total;
   courses.value.push(...pageCourse.records);
+}
+const changeCoursePageSize = (size) => {
+  pageSize.value = size;
+  loadCourses(1);
 }
 
 const viewCourse = (id) => {
