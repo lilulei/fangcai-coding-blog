@@ -1,9 +1,13 @@
 package cn.fangcai.blog.core.service.impl;
 
+import cn.fangcai.blog.consts.BlogErrorCodeEnum;
+import cn.fangcai.blog.consts.ExamSubjects;
+import cn.fangcai.blog.core.mapper.UserMapper;
 import cn.fangcai.blog.core.model.entity.*;
 import cn.fangcai.blog.core.model.req.bootcamp.BootcampReq;
 import cn.fangcai.blog.core.model.res.bootcamp.BootcampRes;
 import cn.fangcai.common.model.dto.FcPageRes;
+import cn.fangcai.common.model.exception.FcBusinessException;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +28,8 @@ import static cn.fangcai.blog.core.service.impl.BootcampSupport.*;
 public class BootcampAdminService {
 
     private final BootcampSupport db;
+    private final UserMapper userMapper;
+    private final MediaRefService mediaRefs;
 
     // ---------- 训练营 ----------
 
@@ -42,25 +48,30 @@ public class BootcampAdminService {
                 : db.courseMapper.selectList(Wrappers.<Course>lambdaQuery().in(Course::getId, courseIds))
                 .stream().collect(Collectors.toMap(Course::getId, Course::getTitle));
         List<BootcampRes.AdminBootcamp> records = page.getRecords().stream().map(b -> new BootcampRes.AdminBootcamp(
-                b.getId(), b.getTitle(), b.getSummary(), b.getCourseId(),
+                b.getId(), b.getTitle(), b.getSummary(), trim(b.getPicture()), b.getCourseId(),
                 b.getCourseId() == null ? null : courses.get(b.getCourseId()),
                 b.getExamName(), b.getExamDate(), b.getDailyCardCount(), b.getStatus(), b.getOrderNum(),
-                cards.getOrDefault(b.getId(), 0), members.getOrDefault(b.getId(), 0), b.getUpdateTime())).toList();
+                cards.getOrDefault(b.getId(), 0), members.getOrDefault(b.getId(), 0), b.getUpdateTime(),
+                b.getSubjectTag() == null ? "" : b.getSubjectTag())).toList();
         return new FcPageRes<BootcampRes.AdminBootcamp>(req).total(page.getTotal()).records(records);
     }
 
+    @Transactional
     public Integer addBootcamp(BootcampReq.BootcampSave req) {
         checkCourse(req.getCourseId());
         Bootcamp b = new Bootcamp();
         b.setTitle(trim(req.getTitle()));
         b.setSummary(trim(req.getSummary()));
+        b.setPicture(picture(req.getPicture()));
         b.setCourseId(req.getCourseId());
         b.setExamName(trim(req.getExamName()));
         b.setExamDate(req.getExamDate());
         b.setDailyCardCount(req.getDailyCardCount());
         b.setOrderNum(req.getOrderNum());
+        b.setSubjectTag(subjectTag(req.getSubjectTag()));
         b.setStatus(UNPUBLISHED);
         db.bootcampMapper.insert(b);
+        mediaRefs.syncBootcamp(b.getId(), b.getTitle(), b.getPicture());
         return b.getId();
     }
 
@@ -68,15 +79,20 @@ public class BootcampAdminService {
     public Integer editBootcamp(BootcampReq.BootcampSave req) {
         Bootcamp old = requireBootcamp(req.getId());
         checkCourse(req.getCourseId());
+        String title = trim(req.getTitle());
+        String pic = picture(req.getPicture());
         db.bootcampMapper.update(null, Wrappers.<Bootcamp>lambdaUpdate()
                 .eq(Bootcamp::getId, old.getId())
-                .set(Bootcamp::getTitle, trim(req.getTitle()))
+                .set(Bootcamp::getTitle, title)
                 .set(Bootcamp::getSummary, trim(req.getSummary()))
+                .set(Bootcamp::getPicture, pic)
                 .set(Bootcamp::getCourseId, req.getCourseId())
                 .set(Bootcamp::getExamName, trim(req.getExamName()))
                 .set(Bootcamp::getExamDate, req.getExamDate())
                 .set(Bootcamp::getDailyCardCount, req.getDailyCardCount())
-                .set(Bootcamp::getOrderNum, req.getOrderNum()));
+                .set(Bootcamp::getOrderNum, req.getOrderNum())
+                .set(Bootcamp::getSubjectTag, subjectTag(req.getSubjectTag())));
+        mediaRefs.syncBootcamp(old.getId(), title, pic);
         if (!Objects.equals(old.getCourseId(), req.getCourseId())) {
             // 更换教程后，解除与旧教程文章的关联
             db.learnCardMapper.update(null, Wrappers.<LearnCard>lambdaUpdate()
@@ -98,6 +114,7 @@ public class BootcampAdminService {
         db.ankiCardMapper.delete(Wrappers.<AnkiCard>lambdaQuery().eq(AnkiCard::getBootcampId, id));
         db.learnCardMapper.delete(Wrappers.<LearnCard>lambdaQuery().eq(LearnCard::getBootcampId, id));
         db.bootcampMapper.deleteById(id);
+        mediaRefs.clearOwner(MediaRefService.OWNER_BOOTCAMP, id);
     }
 
     public List<BootcampRes.Option> courseOptions() {
@@ -106,6 +123,70 @@ public class BootcampAdminService {
                 .stream().map(c -> new BootcampRes.Option(c.getId(),
                         c.getStatus() != null && c.getStatus() == PUBLISHED ? c.getTitle() : c.getTitle() + "（未发布）"))
                 .toList();
+    }
+
+    /** 五个正式训练营，供管理员给用户绑定 */
+    public List<BootcampRes.Option> officialCampOptions() {
+        return officialCamps().stream().map(b -> new BootcampRes.Option(b.getId(), b.getTitle())).toList();
+    }
+
+    public List<Integer> listUserOfficialCamps(Integer userId) {
+        requireUser(userId);
+        Set<Integer> officialIds = officialCamps().stream().map(Bootcamp::getId).collect(Collectors.toSet());
+        if (officialIds.isEmpty()) {
+            return List.of();
+        }
+        return db.bootcampUserMapper.selectList(Wrappers.<BootcampUser>lambdaQuery()
+                        .select(BootcampUser::getBootcampId)
+                        .eq(BootcampUser::getUserId, userId)
+                        .in(BootcampUser::getBootcampId, officialIds))
+                .stream().map(BootcampUser::getBootcampId).toList();
+    }
+
+    /** 按勾选结果绑定或取消绑定五个正式训练营，一次保存完成 */
+    @Transactional
+    public Boolean saveUserOfficialCamps(Integer userId, List<Integer> bootcampIds) {
+        requireUser(userId);
+        List<Bootcamp> official = officialCamps();
+        Set<Integer> officialIds = official.stream().map(Bootcamp::getId).collect(Collectors.toCollection(LinkedHashSet::new));
+        Set<Integer> wanted = new LinkedHashSet<>();
+        if (bootcampIds != null) {
+            for (Integer id : bootcampIds) {
+                if (id == null) {
+                    continue;
+                }
+                if (!officialIds.contains(id)) {
+                    throw badRequest("只能绑定五个正式训练营");
+                }
+                wanted.add(id);
+            }
+        }
+        Set<Integer> current = new HashSet<>(listUserOfficialCamps(userId));
+        for (Integer id : current) {
+            if (!wanted.contains(id)) {
+                db.bootcampUserMapper.delete(Wrappers.<BootcampUser>lambdaQuery()
+                        .eq(BootcampUser::getUserId, userId).eq(BootcampUser::getBootcampId, id));
+            }
+        }
+        for (Integer id : wanted) {
+            if (!current.contains(id)) {
+                db.bootcampUserMapper.touch(userId, id, now());
+            }
+        }
+        return true;
+    }
+
+    private List<Bootcamp> officialCamps() {
+        return db.bootcampMapper.selectList(Wrappers.<Bootcamp>lambdaQuery()
+                .eq(Bootcamp::getStatus, PUBLISHED)
+                .in(Bootcamp::getSubjectTag, ExamSubjects.ALL)
+                .orderByAsc(Bootcamp::getOrderNum, Bootcamp::getId));
+    }
+
+    private void requireUser(Integer userId) {
+        if (userId == null || userMapper.selectById(userId) == null) {
+            throw new FcBusinessException(BlogErrorCodeEnum.USER_NOT_FOUND);
+        }
     }
 
     // ---------- 知识卡片 ----------
@@ -138,11 +219,16 @@ public class BootcampAdminService {
                         .in(AnkiCard::getLearnCardId, list.stream().map(LearnCard::getId).toList())
                         .orderByAsc(AnkiCard::getId))
                 .stream().collect(Collectors.toMap(AnkiCard::getLearnCardId, Function.identity(), (a, b) -> a));
+        Map<Integer, List<Integer>> links = cardArticleIds(list.stream().map(LearnCard::getId).toList());
         List<BootcampRes.AdminCard> records = list.stream().map(c -> {
             AnkiCard a = anki.get(c.getId());
+            List<Integer> articleIds = links.getOrDefault(c.getId(), c.getArticleId() == null ? List.of() : List.of(c.getArticleId()));
             return new BootcampRes.AdminCard(c.getId(), c.getBootcampId(), titles.get(c.getBootcampId()),
-                    c.getArticleId(), c.getTitle(), c.getSummary(), c.getContent(), c.getStatus(), c.getOrderNum(),
-                    a == null ? "" : a.getFront(), a == null ? "" : a.getBack(), c.getUpdateTime());
+                    articleIds.isEmpty() ? null : articleIds.get(0), c.getTitle(), c.getSummary(), c.getContent(),
+                    c.getStatus(), c.getOrderNum(),
+                    a == null ? "" : a.getFront(), a == null ? "" : a.getBack(), c.getUpdateTime(),
+                    trim(c.getCategory()), c.getPlanDate(), c.getEstMinutes(), articleIds,
+                    a == null || a.getExamSubject() == null ? "" : a.getExamSubject());
         }).toList();
         return new FcPageRes<BootcampRes.AdminCard>(req).total(page.getTotal()).records(records);
     }
@@ -153,13 +239,18 @@ public class BootcampAdminService {
         checkCard(req, bootcamp);
         LearnCard c = new LearnCard();
         c.setBootcampId(bootcamp.getId());
-        c.setArticleId(req.getArticleId());
+        List<Integer> articleIds = resolveArticleIds(req);
+        c.setArticleId(articleIds.isEmpty() ? null : articleIds.get(0));
         c.setTitle(trim(req.getTitle()));
         c.setSummary(trim(req.getSummary()));
-        c.setContent(req.getContent());
+        c.setContent("");
+        c.setCategory(trim(req.getCategory()));
+        c.setPlanDate(req.getPlanDate());
+        c.setEstMinutes(req.getEstMinutes());
         c.setOrderNum(req.getOrderNum());
         c.setStatus(UNPUBLISHED);
         db.learnCardMapper.insert(c);
+        syncCardArticles(c.getId(), articleIds);
         syncAnki(c.getId(), bootcamp.getId(), req);
         return c.getId();
     }
@@ -172,13 +263,17 @@ public class BootcampAdminService {
             throw badRequest("不能修改卡片所属的训练营");
         }
         checkCard(req, requireBootcamp(old.getBootcampId()));
+        List<Integer> articleIds = resolveArticleIds(req);
         db.learnCardMapper.update(null, Wrappers.<LearnCard>lambdaUpdate()
                 .eq(LearnCard::getId, old.getId())
-                .set(LearnCard::getArticleId, req.getArticleId())
+                .set(LearnCard::getArticleId, articleIds.isEmpty() ? null : articleIds.get(0))
                 .set(LearnCard::getTitle, trim(req.getTitle()))
                 .set(LearnCard::getSummary, trim(req.getSummary()))
-                .set(LearnCard::getContent, req.getContent())
+                .set(LearnCard::getCategory, trim(req.getCategory()))
+                .set(LearnCard::getPlanDate, req.getPlanDate())
+                .set(LearnCard::getEstMinutes, req.getEstMinutes())
                 .set(LearnCard::getOrderNum, req.getOrderNum()));
+        syncCardArticles(old.getId(), articleIds);
         syncAnki(old.getId(), old.getBootcampId(), req);
         return old.getId();
     }
@@ -194,6 +289,7 @@ public class BootcampAdminService {
     public void deleteCard(Integer id) {
         requireCard(id);
         db.ankiCardMapper.delete(Wrappers.<AnkiCard>lambdaQuery().eq(AnkiCard::getLearnCardId, id));
+        db.learnCardArticleMapper.delete(Wrappers.<LearnCardArticle>lambdaQuery().eq(LearnCardArticle::getLearnCardId, id));
         db.learnCardMapper.deleteById(id);
     }
 
@@ -214,6 +310,7 @@ public class BootcampAdminService {
         a.setLearnCardId(cardId);
         a.setFront(front);
         a.setBack(back);
+        a.setExamSubject(cn.fangcai.blog.consts.ExamSubjects.normalize(req.getExamSubject()));
         a.setOrderNum(req.getOrderNum());
         if (a.getId() == null) {
             db.ankiCardMapper.insert(a);
@@ -224,14 +321,72 @@ public class BootcampAdminService {
 
     // ---------- helpers ----------
 
+    /** 主图可空。空地址时前台列表使用本地封面。 */
+    private static String picture(String value) {
+        String url = trim(value);
+        if (url.length() > 255) {
+            throw badRequest("主图地址不能超过 255 个字符");
+        }
+        return url;
+    }
+
+    /** 科目可空。非空时保留原值，五个高级资格也走同一字段。 */
+    private static String subjectTag(String value) {
+        String tag = trim(value);
+        if (tag.length() > 32) {
+            throw badRequest("科目不能超过 32 字");
+        }
+        return tag;
+    }
+
     private void checkCard(BootcampReq.LearnCardSave req, Bootcamp bootcamp) {
         if (trim(req.getAnkiFront()).isEmpty() != trim(req.getAnkiBack()).isEmpty()) {
             throw badRequest("Anki 问题和答案需要同时填写或同时留空");
         }
-        if (req.getArticleId() != null && db.courseArticles(bootcamp.getCourseId(), false).stream()
-                .noneMatch(a -> a.id().equals(req.getArticleId()))) {
-            throw badRequest("所选文章不在该训练营关联的教程中");
+        List<Integer> allowed = db.courseArticles(bootcamp.getCourseId(), false).stream().map(BootcampRes.Option::id).toList();
+        for (Integer articleId : resolveArticleIds(req)) {
+            if (!allowed.contains(articleId)) {
+                throw badRequest("所选文章不在该训练营关联的教程中");
+            }
         }
+    }
+
+    private List<Integer> resolveArticleIds(BootcampReq.LearnCardSave req) {
+        List<Integer> raw = req.getArticleIds();
+        if (raw == null || raw.isEmpty()) {
+            return req.getArticleId() == null ? List.of() : List.of(req.getArticleId());
+        }
+        List<Integer> ids = new ArrayList<>();
+        for (Integer id : raw) {
+            if (id != null && !ids.contains(id)) {
+                ids.add(id);
+            }
+        }
+        return ids;
+    }
+
+    private void syncCardArticles(Integer cardId, List<Integer> articleIds) {
+        db.learnCardArticleMapper.delete(Wrappers.<LearnCardArticle>lambdaQuery().eq(LearnCardArticle::getLearnCardId, cardId));
+        int order = 1;
+        for (Integer articleId : articleIds) {
+            LearnCardArticle row = new LearnCardArticle();
+            row.setLearnCardId(cardId);
+            row.setArticleId(articleId);
+            row.setOrderNum(order++);
+            db.learnCardArticleMapper.insert(row);
+        }
+    }
+
+    private Map<Integer, List<Integer>> cardArticleIds(List<Integer> cardIds) {
+        Map<Integer, List<Integer>> map = new LinkedHashMap<>();
+        if (cardIds.isEmpty()) {
+            return map;
+        }
+        db.learnCardArticleMapper.selectList(Wrappers.<LearnCardArticle>lambdaQuery()
+                        .in(LearnCardArticle::getLearnCardId, cardIds)
+                        .orderByAsc(LearnCardArticle::getOrderNum, LearnCardArticle::getId))
+                .forEach(row -> map.computeIfAbsent(row.getLearnCardId(), k -> new ArrayList<>()).add(row.getArticleId()));
+        return map;
     }
 
     private void checkCourse(Integer courseId) {

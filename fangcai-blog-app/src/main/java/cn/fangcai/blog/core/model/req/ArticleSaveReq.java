@@ -69,4 +69,8 @@ public class ArticleSaveReq {
     @Schema(description = "用户ID", hidden = true)
     private Integer userId;
 
+    @Schema(description = "考试科目，空表示未归属")
+    @Length(max = 32, message = "考试科目不能超过32个字符")
+    private String examSubject;
+
 }

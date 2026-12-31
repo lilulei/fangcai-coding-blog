@@ -29,6 +29,8 @@ class CommunitySupport {
     static final int ARTICLE = 1;
     static final int LEARN_CARD = 2;
     static final int QUESTION = 3;
+    static final int AI_CHAT = 4;
+    static final int AI_MESSAGE = 5;
 
     record Key(int type, int id) {
     }
@@ -42,19 +44,29 @@ class CommunitySupport {
     private final QuestionMapper questionMapper;
     private final PaperMapper paperMapper;
     private final PaperQuestionMapper paperQuestionMapper;
+    private final cn.fangcai.blog.core.mapper.AiChatMapper aiChatMapper;
+    private final cn.fangcai.blog.core.mapper.AiChatMessageMapper aiChatMessageMapper;
 
     static Key key(Integer type, Integer id) {
-        if (type == null || id == null || type < ARTICLE || type > QUESTION) {
+        if (type == null || id == null || type < ARTICLE || type > AI_MESSAGE) {
             throw new FcBusinessException(BlogErrorCodeEnum.COMMUNITY_TARGET_NOT_FOUND);
         }
         return new Key(type, id);
     }
 
     static Integer checkType(Integer type) {
-        if (type != null && (type < ARTICLE || type > QUESTION)) {
+        if (type != null && (type < ARTICLE || type > AI_MESSAGE)) {
             throw badRequest("内容类型无效");
         }
         return type;
+    }
+
+    cn.fangcai.blog.core.model.entity.AiChat chatOf(int id) {
+        return aiChatMapper.selectById(id);
+    }
+
+    cn.fangcai.blog.core.model.entity.AiChatMessage messageOf(int id) {
+        return aiChatMessageMapper.selectById(id);
     }
 
     Target require(Key key) {
@@ -128,7 +140,28 @@ class CommunitySupport {
                 }
             }
         }
+
+        Set<Integer> chatIds = byType.get(AI_CHAT);
+        if (chatIds != null) {
+            aiChatMapper.selectList(Wrappers.<cn.fangcai.blog.core.model.entity.AiChat>lambdaQuery()
+                            .in(cn.fangcai.blog.core.model.entity.AiChat::getId, chatIds))
+                    .forEach(c -> put(out, AI_CHAT, c.getId(), c.getTitle(), "/ai-chat/" + c.getId(), 1));
+        }
+
+        Set<Integer> messageIds = byType.get(AI_MESSAGE);
+        if (messageIds != null) {
+            aiChatMessageMapper.selectList(Wrappers.<cn.fangcai.blog.core.model.entity.AiChatMessage>lambdaQuery()
+                            .in(cn.fangcai.blog.core.model.entity.AiChatMessage::getId, messageIds)
+                            .eq(cn.fangcai.blog.core.model.entity.AiChatMessage::getRole, "assistant"))
+                    .forEach(m -> put(out, AI_MESSAGE, m.getId(), abbreviate(m.getContent()),
+                            "/ai-chat/" + m.getChatId(), 1));
+        }
         return out;
+    }
+
+    private static String abbreviate(String content) {
+        String text = content == null ? "" : content.replace('\n', ' ').trim();
+        return text.length() <= 30 ? (text.isEmpty() ? "AI 回复" : text) : text.substring(0, 30);
     }
 
     private static void put(Map<Key, Target> out, int type, int id, String title, String link, int limit) {

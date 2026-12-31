@@ -1,7 +1,6 @@
 <template>
   <AdminBasePage>
     <template v-slot:main-content>
-      <!-- 顶部工具栏 -->
       <div class="toolbar">
         <el-input
             style="width: 300px"
@@ -10,10 +9,18 @@
             clearable
             placeholder="根据题目搜索"
             :prefix-icon="Search"
-            @input="loadQuestions(1)"
+            @input="searchDto.paperId ? showPaperQuestions(1) : loadQuestions(1)"
         />
-
-        <!-- 分类搜索框 -->
+        <el-select
+            v-model="searchDto.examSubject"
+            placeholder="考试科目"
+            clearable
+            style="margin-left: 10px; width: 180px"
+            size="large"
+            @change="searchDto.paperId ? showPaperQuestions(1) : loadQuestions(1)"
+        >
+          <el-option v-for="name in EXAM_SUBJECTS" :key="name" :label="name" :value="name"/>
+        </el-select>
         <el-select
             v-model="searchDto.cateId"
             placeholder="选择题库分类"
@@ -28,10 +35,7 @@
               :label="cate.name"
               :value="cate.id"
           />
-
         </el-select>
-
-        <!-- 分类搜索框 -->
         <el-select
             v-model="searchDto.paperId"
             placeholder="请先选择分类，再选择题库"
@@ -48,9 +52,10 @@
           />
         </el-select>
         <div class="button-group">
-
           <el-button v-if="userCtx.hasAuthCode('question:edit')" icon="Calendar" @click="examVisible = true">考试日期</el-button>
-          <el-button type="primary" icon="Plus" @click="editQuestion({})">新增题目</el-button>
+          <el-button v-if="userCtx.hasAuthCode('question:edit')" icon="CollectionTag" @click="openTypes">试卷类型</el-button>
+          <el-button v-if="userCtx.hasAuthCode('question:add') || userCtx.hasAuthCode('question:edit')"
+                     type="primary" icon="Plus" data-test="question-add" @click="openEditor()">新增题目</el-button>
         </div>
       </div>
 
@@ -75,65 +80,102 @@
         <el-table-column align="center" prop="readCt" label="阅读数" width="80"/>
         <el-table-column align="center" prop="createTime" label="创建时间"/>
         <el-table-column align="center" prop="updateTime" label="更新时间"/>
-        <el-table-column align="center" fixed="right" label="操作" min-width="120">
+        <el-table-column align="center" fixed="right" label="操作" min-width="140">
           <template #default="scope">
-            <el-button link type="primary" @click="editQuestion(scope.row)">编辑题目</el-button>
-            <el-button link type="primary" @click="editQuestionCallSon(scope.row.id, 'intro')">编辑问题</el-button>
-            <el-button v-if="userCtx.hasAuthCode('question:edit')" link type="warning"
-                       @click="choiceEditorRef.open(scope.row.id)">题型选项</el-button>
-            <el-button v-if="!isChoice(scope.row.questionType)" link type="success"
-                       @click="editQuestionCallSon(scope.row.id, 'answer')">编辑答案</el-button>
-            <el-button link type="success" @click="editQuestionCallSon(scope.row.id, 'analysis')">编辑解析</el-button>
-            <el-button link type="danger" @click="delQuestion(scope.row.id)">删除</el-button>
+            <el-button v-if="userCtx.hasAuthCode('question:edit')" link type="primary"
+                       data-test="question-edit" @click="openEditor(scope.row.id)">编辑</el-button>
+            <el-button v-if="userCtx.hasAuthCode('question:edit')" link type="danger"
+                       @click="delQuestion(scope.row.id)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
       <el-pagination
           class="pagination-right"
           @current-change="loadQuestions"
+          @size-change="changeQuestionPageSize"
           size="large"
-          :current-page="currentPage.value"
+          :current-page="currentPage"
           :page-size="pageSize"
-          layout="total,prev, pager, next"
+          :page-sizes="[10, 20, 50]"
+          layout="total, sizes, prev, pager, next"
           :total="totalQuestion"
       />
     </template>
   </AdminBasePage>
 
-  <!-- 抽屉组件 -->
-  <el-drawer
-      title="编辑题目"
-      :model-value="drawerVisible"
-      direction="rtl"
-      :show-close="false"
-      :destroy-on-close="true"
-      @close="drawerVisible = false"
-      size="40%">
-    <el-form :model="question" ref="editForm" label-width="70px">
-      <el-form-item label="题目名">
-        <el-input type="textarea" v-model="question.name" :rows="6"></el-input>
+  <el-dialog v-model="editorVisible" :title="form.id ? '编辑题目' : '新增题目'"
+             width="min(920px, 96vw)" :close-on-click-modal="false" destroy-on-close
+             data-test="question-editor">
+    <el-form label-width="88px" @submit.prevent>
+      <el-form-item label="题目名" required>
+        <el-input v-model="form.name" maxlength="128" data-test="question-name"/>
       </el-form-item>
-
-      <el-form-item label="创建时间">
-        <el-date-picker v-model="question.createTime" type="datetime" disabled></el-date-picker>
+      <el-form-item label="问题">
+        <MdInsertBar v-model="form.intro"/>
+        <MdEditor v-model="form.intro" :theme="mdTheme" :preview="true"
+                  :footers="mdFooters" @onUploadImg="uploadMarkdownImages" style="height: 280px"/>
       </el-form-item>
-      <el-form-item label="更新时间">
-        <el-date-picker v-model="question.updateTime" type="datetime" disabled></el-date-picker>
+      <el-form-item label="题型">
+        <el-radio-group v-model="form.questionType" @change="onTypeChange">
+          <el-radio-button v-for="(name, key) in TYPE_NAMES" :key="key" :value="Number(key)">{{ name }}</el-radio-button>
+        </el-radio-group>
       </el-form-item>
-      <el-form-item label="阅读数">
-        <el-input-number v-model="question.readCt" :min="0" disabled></el-input-number>
+      <el-form-item v-if="isChoice(form.questionType)" label="选项">
+        <div class="opts">
+          <div class="hint">勾选左侧作为正确答案{{ form.questionType === 2 ? '（至少两项）' : '' }}</div>
+          <div v-for="(o, i) in form.options" :key="o.uid" class="opt">
+            <el-checkbox :model-value="o.correct" @change="v => setCorrect(o, v)">{{ optionKey(i) }}</el-checkbox>
+            <el-input v-model="o.text" maxlength="500" :placeholder="`选项 ${optionKey(i)}`"/>
+            <el-button link type="danger" :disabled="form.options.length <= 2"
+                       @click="form.options.splice(i, 1)">删除</el-button>
+          </div>
+          <el-button :disabled="form.options.length >= 8" @click="form.options.push(opt())">添加选项</el-button>
+        </div>
+      </el-form-item>
+      <el-form-item v-else label="参考答案">
+        <MdInsertBar v-model="form.answer"/>
+        <MdEditor v-model="form.answer" :theme="mdTheme" :preview="true"
+                  :footers="mdFooters" @onUploadImg="uploadMarkdownImages" style="height: 220px"/>
+      </el-form-item>
+      <el-form-item label="解析">
+        <MdInsertBar v-model="form.analysis"/>
+        <MdEditor v-model="form.analysis" :theme="mdTheme" :preview="true"
+                  :footers="mdFooters" @onUploadImg="uploadMarkdownImages" style="height: 220px"/>
+      </el-form-item>
+      <el-form-item label="考试科目">
+        <el-select v-model="form.examSubject" clearable placeholder="未归属">
+          <el-option v-for="name in EXAM_SUBJECTS" :key="name" :label="name" :value="name"/>
+        </el-select>
+      </el-form-item>
+      <el-form-item label="加入试卷">
+        <el-select v-model="form.paperId" clearable filterable placeholder="可选，加入后前台才能练习">
+          <el-option-group v-for="g in paperGroups" :key="g.cateId" :label="g.cateName">
+            <el-option v-for="p in g.paperList" :key="p.id" :value="p.id"
+                       :label="p.status === 1 ? p.name : `${p.name}（未发布）`"/>
+          </el-option-group>
+        </el-select>
       </el-form-item>
     </el-form>
-    <div style="text-align: center; margin-top: 20px;">
-      <el-button @click="drawerVisible = false">取消</el-button>
-      <el-button type="primary" @click="uptQuestionName">保存</el-button>
-    </div>
-  </el-drawer>
+    <template #footer>
+      <el-button @click="editorVisible = false">取消</el-button>
+      <el-button type="primary" :loading="saving" data-test="question-save" @click="saveEditor">保存</el-button>
+    </template>
+  </el-dialog>
 
-
-  <!-- md内容编辑弹窗 -->
-  <question-edit ref="editQuestionSonRef"/>
-  <ChoiceEditor ref="choiceEditorRef" @saved="refresh"/>
+  <el-dialog v-model="typeVisible" title="设置试卷类型" width="min(640px, 94vw)">
+    <el-empty v-if="!typeRows.length" description="暂无试卷"/>
+    <el-table v-else :data="typeRows" max-height="60vh" data-test="paper-types">
+      <el-table-column prop="cateName" label="科目" min-width="130"/>
+      <el-table-column prop="name" label="试卷" min-width="200"/>
+      <el-table-column label="类型" width="160">
+        <template #default="{row}">
+          <el-select :model-value="row.paperType || 1" :aria-label="`${row.name} 的类型`" @change="t => saveType(row, t)">
+            <el-option v-for="(name, k) in PAPER_TYPES" :key="k" :label="name" :value="Number(k)"/>
+          </el-select>
+        </template>
+      </el-table-column>
+    </el-table>
+  </el-dialog>
 
   <el-dialog v-model="examVisible" title="设置考试日期" width="min(480px, 94vw)">
     <el-empty v-if="!cateList.length" description="暂无题库分类"/>
@@ -144,26 +186,39 @@
       </el-form-item>
     </el-form>
   </el-dialog>
-
 </template>
 
 <script setup>
 import {onMounted, ref} from 'vue';
-import {useRouter} from 'vue-router';
+import {useRoute, useRouter} from 'vue-router';
 import {ElMessage, ElMessageBox} from "element-plus";
 import {Search} from "@element-plus/icons-vue";
-import paperAdminApi from "@/api/paperAdminApi.js";
-import paperApi from "@/api/paperApi.js";
+import {MdEditor} from "md-editor-v3";
 import 'md-editor-v3/lib/style.css';
-import QuestionEdit from "@/components/vue/QuestionEdit.vue";
-import ChoiceEditor from "@/views/practice/ChoiceEditor.vue";
-import {isChoice, TYPE_NAMES} from "@/views/practice/usePractice.js";
+import paperAdminApi from "@/api/paperAdminApi.js";
+import {isChoice, optionKey, PAPER_TYPES, splitKeys, TYPE_NAMES} from "@/views/practice/usePractice.js";
 import {practiceAdminApi} from "@/api/practiceApi.js";
 import {userContextStore} from "@/stores/UserContextStore.js";
+import {mdFooters, uploadMarkdownImages} from '@/components/vue/mdUpload.js'
+import MdInsertBar from '@/components/vue/MdInsertBar.vue'
+import {EXAM_SUBJECTS} from '@/constants/examSubjects.js'
 
 const userCtx = userContextStore();
-const choiceEditorRef = ref(null);
 const examVisible = ref(false);
+const mdTheme = 'light';
+
+const typeVisible = ref(false);
+const typeRows = ref([]);
+const openTypes = async () => {
+  const groups = await practiceAdminApi.allPapers();
+  typeRows.value = groups.flatMap(g => g.paperList.map(p => ({...p, cateName: g.cateName})));
+  typeVisible.value = true;
+}
+const saveType = async (row, type) => {
+  await practiceAdminApi.savePaperType(row.id, type);
+  row.paperType = type;
+  ElMessage.success('试卷类型已保存');
+}
 
 const saveExamDate = async (cate, date) => {
   await practiceAdminApi.saveExamDate(cate.id, date || null);
@@ -171,21 +226,15 @@ const saveExamDate = async (cate, date) => {
   ElMessage.success('考试日期已保存');
 }
 
-const refresh = () => searchDto.value.paperId ? getPaperDetail() : loadQuestions(currentPage.value);
-
-const mdDto = ref({
-  theme: 'light',
-  pageFullscreen: false,
-  preview: true,
-});
-
-const currentPage = ref(1);  // 当前加载的页码
+const currentPage = ref(1);
 const totalQuestion = ref(0);
-const pageSize = 20;  // 每页加载的文章数量
+const pageSize = ref(20);
+const paperQuestions = ref([]);
 
 const searchDto = ref({
   cateId: null,
   paperId: null,
+  examSubject: '',
   uptQuestionName: ''
 });
 
@@ -193,7 +242,7 @@ const cateList = ref([]);
 const paperList = ref([]);
 
 const listAllCate = async () => {
-  cateList.value = await paperApi.listAllCate();
+  cateList.value = await paperAdminApi.listAllCate();
 }
 const listPaperByCateId = async () => {
   const res = await paperAdminApi.listAllByCate(searchDto.value.cateId);
@@ -202,103 +251,158 @@ const listPaperByCateId = async () => {
   }
 }
 
+const showPaperQuestions = (page = 1) => {
+  currentPage.value = page;
+  const name = (searchDto.value.uptQuestionName || '').trim();
+  const subject = searchDto.value.examSubject || '';
+  const rows = paperQuestions.value.filter((q) => {
+    if (name && !((q.name || '').includes(name) || (q.nameAlias || '').includes(name))) return false;
+    if (subject && q.examSubject !== subject) return false;
+    return true;
+  });
+  totalQuestion.value = rows.length;
+  const size = pageSize.value;
+  questionList.value = rows.slice((page - 1) * size, page * size);
+}
+
 const getPaperDetail = async () => {
   if (!searchDto.value.paperId) {
-    await loadQuestions();
+    paperQuestions.value = [];
+    await loadQuestions(1);
     return;
   }
   const res = await paperAdminApi.getPaperDetail(searchDto.value.paperId);
-  if (res) {
-    questionList.value = res.questionList;
-    totalQuestion.value = res.questionTotal;
+  paperQuestions.value = res?.questionList || [];
+  showPaperQuestions(1);
+}
+
+const router = useRouter();
+const route = useRoute();
+const questionList = ref([]);
+
+const editorVisible = ref(false);
+const saving = ref(false);
+const paperGroups = ref([]);
+const form = ref(blankForm());
+let uid = 0;
+const opt = (text = '', correct = false) => ({uid: ++uid, text, correct});
+
+function blankForm() {
+  return {
+    id: null,
+    name: '',
+    intro: '',
+    answer: '',
+    analysis: '',
+    questionType: 0,
+    paperId: null,
+    examSubject: '',
+    options: [],
+  };
+}
+
+const onTypeChange = (type) => {
+  if (isChoice(type) && !form.value.options.length) form.value.options = [opt(), opt(), opt(), opt()];
+  if (type === 1) form.value.options.filter(o => o.correct).slice(1).forEach(o => o.correct = false);
+}
+
+const setCorrect = (o, v) => {
+  if (v && form.value.questionType === 1) form.value.options.forEach(x => x.correct = false);
+  o.correct = v;
+}
+
+const openEditor = async (id) => {
+  paperGroups.value = await paperAdminApi.listAllByCate('');
+  if (!id) {
+    form.value = blankForm();
+    editorVisible.value = true;
+    return;
+  }
+  const q = await practiceAdminApi.question(id);
+  const keys = splitKeys(q.choiceAnswer);
+  form.value = {
+    id: q.id,
+    name: q.name || '',
+    intro: q.intro || '',
+    answer: q.answer || '',
+    analysis: q.analysis || '',
+    questionType: q.questionType || 0,
+    paperId: searchDto.value.paperId || null,
+    examSubject: q.examSubject || '',
+    options: (q.options || []).map((t, i) => opt(t, keys.includes(optionKey(i)))),
+  };
+  editorVisible.value = true;
+}
+
+const saveEditor = async () => {
+  const f = form.value;
+  if (!f.name.trim()) {
+    ElMessage.error('请填写题目名');
+    return;
+  }
+  const choice = isChoice(f.questionType);
+  saving.value = true;
+  try {
+    await practiceAdminApi.saveFull({
+      id: f.id,
+      name: f.name.trim(),
+      intro: f.intro,
+      answer: f.answer,
+      analysis: f.analysis,
+      questionType: f.questionType,
+      options: choice ? f.options.map(o => o.text) : null,
+      choiceAnswer: choice ? f.options.map((o, i) => o.correct ? optionKey(i) : null).filter(Boolean).join(',') : null,
+      paperId: f.paperId || null,
+      examSubject: f.examSubject || '',
+    });
+    ElMessage.success('保存成功');
+    editorVisible.value = false;
+    await (searchDto.value.paperId ? getPaperDetail() : loadQuestions(currentPage.value));
+  } catch (e) {
+    // 校验错误由请求拦截器展示
+  } finally {
+    saving.value = false;
   }
 }
 
-// 题目内容编辑器
-const showMdEditDialog = ref(false);
-
-const router = useRouter();
-// 定义响应式数据
-const questionList = ref([]);
-const drawerVisible = ref(false)
-const question = ref({
-  id: 0,
-  name: '',
-  readCt: 0
-})
-
-const questionEditReq = ref({
-  id: 0,
-  name: '',
-  intro: '',
-  answer: '',
-  analysis: ''
-})
-const questionMdEditor = ref({
-  id: 0,
-  contentMd: ' ',
-  editType: 'answer'
-});
-// 创建一个 ref 变量，用于引用子组件
-const editQuestionSonRef = ref(null);
-
-// 定义调用子组件方法的函数
-const editQuestionCallSon = async (id, editType) => {
-  // 调用子组件的 addReadCount 方法
-  editQuestionSonRef.value.editQuestion(id, editType);
-}
-
-
 const loadQuestions = async (page = 1) => {
+  if (searchDto.value.paperId) {
+    if (!paperQuestions.value.length) {
+      await getPaperDetail();
+      if (page !== 1) showPaperQuestions(page);
+      return;
+    }
+    showPaperQuestions(page);
+    return;
+  }
   currentPage.value = page;
   const trimmedQuery = searchDto.value.uptQuestionName.trim();
   const pageResult = await paperAdminApi.pageQuestion({
     page: currentPage.value,
-    pageSize: pageSize,
-    name: trimmedQuery
+    pageSize: pageSize.value,
+    name: trimmedQuery,
+    examSubject: searchDto.value.examSubject || undefined
   });
   questionList.value = [];
   totalQuestion.value = pageResult.total;
   questionList.value.push(...pageResult.records);
 }
 
+const changeQuestionPageSize = (size) => {
+  pageSize.value = size;
+  loadQuestions(1);
+}
 
 const viewPaperDetail = (questionId) => {
   if (!searchDto.value.paperId) {
     ElMessage.error('请先选择题库！');
     return;
   }
-  // 生成完整路由地址
   const routeData = router.resolve({
     name: 'paperDetail',
     params: {id: searchDto.value.paperId, questionId: questionId}
   });
-
-  // 新标签页打开
   window.open(routeData.href, '_blank');
-}
-
-
-// 编辑文章基础信息
-const editQuestion = (row) => {
-  // 将选中行的数据复制到表单模型中
-  question.value = row;
-  drawerVisible.value = true // 打开抽屉
-}
-
-const uptQuestionName = async () => {
-  let isSuccess;
-  if (!question.value.id) {
-    isSuccess = await paperAdminApi.addQuestion(question.value);
-  } else {
-    questionEditReq.value = question.value;
-    isSuccess = await paperAdminApi.uptQuestionName(questionEditReq.value);
-  }
-  if (isSuccess) {
-    ElMessage.success('文章保存成功！');
-    drawerVisible.value = false;
-    await loadQuestions();
-  }
 }
 
 const delQuestion = async (id) => {
@@ -312,7 +416,6 @@ const delQuestion = async (id) => {
         center: true,
       }
   ).then(() => {
-    // 用户确认删除，调用 API 删除题目
     paperAdminApi.delQuestion(id).then((isSuccess) => {
       if (isSuccess) {
         ElMessage({
@@ -330,21 +433,20 @@ const delQuestion = async (id) => {
   })
 }
 
-
-onMounted(() => {
-  listAllCate();
-  loadQuestions();
+onMounted(async () => {
+  await listAllCate();
+  await loadQuestions();
+  const editId = Number(route.query.edit);
+  if (editId) await openEditor(editId);
 });
 
-
 const headerRowStyle = {
-  color: '#606266', // 设置表头文字颜色
-  fontWeight: 'bold' // 设置表头文字加粗
+  color: '#606266',
+  fontWeight: 'bold'
 }
 const rowStyle = {
   height: '70px'
 }
-
 </script>
 
 <style>
@@ -354,21 +456,29 @@ const rowStyle = {
 }
 
 .button-group {
-  margin-left: auto; /* 将按钮推到最右侧 */
+  margin-left: auto;
   display: flex;
-  gap: 10px; /* 按钮之间的间距 */
+  gap: 10px;
 }
 
 .pagination-right {
-  width: 100%; /* 确保占满宽度 */
+  width: 100%;
   background-color: white;
 }
 
-.md-editor-dialog-class {
-  position: sticky;
-  width: 80%;
-  height: 90%;
-  min-height: 820px;
+.opts {
+  width: 100%;
 }
 
+.hint {
+  color: #909399;
+  font-size: 13px;
+}
+
+.opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
 </style>

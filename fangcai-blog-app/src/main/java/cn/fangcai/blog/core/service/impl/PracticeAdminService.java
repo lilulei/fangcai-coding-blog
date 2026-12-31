@@ -28,6 +28,7 @@ public class PracticeAdminService {
     private final PaperMapper paperMapper;
     private final PaperCateMapper cateMapper;
     private final PaperQuestionMapper paperQuestionMapper;
+    private final MediaRefService mediaRefs;
 
     static QuestionRes withChoice(Question q, boolean includeAnswer) {
         QuestionRes res = PaperConverter.INSTANCE.toQuestionRes(q);
@@ -42,6 +43,45 @@ public class PracticeAdminService {
 
     public QuestionRes getQuestion(Integer id) {
         return withChoice(requireQuestion(id), true);
+    }
+
+    /** 在同一处保存题目和相关问题。新建时返回题目 ID。 */
+    @Transactional
+    public Integer saveFull(PracticeReq.QuestionFullSave req) {
+        String name = req.getName() == null ? "" : req.getName().trim();
+        if (name.isEmpty()) {
+            throw badRequest("题目名不能为空");
+        }
+        Question q;
+        if (req.getId() == null) {
+            q = new Question();
+            q.setName(name);
+            q.setIntro(req.getIntro());
+            q.setAnswer(req.getAnswer());
+            q.setAnalysis(req.getAnalysis());
+            q.setQuestionType(req.getQuestionType());
+            q.setExamSubject(cn.fangcai.blog.consts.ExamSubjects.normalize(req.getExamSubject()));
+            questionMapper.insert(q);
+        } else {
+            q = requireQuestion(req.getId());
+            questionMapper.update(null, Wrappers.<Question>lambdaUpdate()
+                    .eq(Question::getId, q.getId())
+                    .set(Question::getName, name)
+                    .set(Question::getIntro, req.getIntro())
+                    .set(Question::getAnswer, req.getAnswer())
+                    .set(Question::getAnalysis, req.getAnalysis())
+                    .set(Question::getExamSubject, cn.fangcai.blog.consts.ExamSubjects.normalize(req.getExamSubject())));
+        }
+        PracticeReq.ChoiceSave choice = new PracticeReq.ChoiceSave();
+        choice.setId(q.getId());
+        choice.setQuestionType(req.getQuestionType());
+        choice.setOptions(req.getOptions());
+        choice.setChoiceAnswer(req.getChoiceAnswer());
+        choice.setPaperId(req.getPaperId());
+        saveChoice(choice);
+        Question saved = questionMapper.selectById(q.getId());
+        mediaRefs.syncQuestion(saved);
+        return q.getId();
     }
 
     /** 保存题型、选项和正确答案。改回问答题时清空选择题字段，原有的问答参考答案始终保留。 */
@@ -92,6 +132,14 @@ public class PracticeAdminService {
         }
         cateMapper.update(null, Wrappers.<PaperCate>lambdaUpdate()
                 .eq(PaperCate::getId, cateId).set(PaperCate::getExamDate, examDate));
+    }
+
+    public void savePaperType(Integer paperId, Integer paperType) {
+        if (paperMapper.selectById(paperId) == null) {
+            throw badRequest("试卷不存在");
+        }
+        paperMapper.update(null, Wrappers.<Paper>lambdaUpdate()
+                .eq(Paper::getId, paperId).set(Paper::getPaperType, paperType));
     }
 
     private Question requireQuestion(Integer id) {

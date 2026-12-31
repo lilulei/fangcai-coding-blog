@@ -55,13 +55,17 @@ public class ArticleServiceImpl implements IArticleService {
     @Autowired
     @Lazy
     private ICourseService courseService;
+    @Autowired
+    private MediaRefService mediaRefs;
 
     @Override
     public Integer addArticle(ArticleSaveReq saveReq) {
         Article article = ArticleConverter.INSTANCE.toArticle(saveReq);
+        article.setExamSubject(cn.fangcai.blog.consts.ExamSubjects.normalize(saveReq.getExamSubject()));
         article.setId(null);
         articleRepository.save(article);
         articleDetailRepository.save(ArticleConverter.INSTANCE.toArticleDetail(article, saveReq));
+        mediaRefs.syncArticle(article.getId(), article.getTitle(), saveReq.getContentMd(), article.getPicture());
         return article.getId();
     }
 
@@ -73,9 +77,15 @@ public class ArticleServiceImpl implements IArticleService {
         }
         // TODO : by mfc on 2024/8/25 暂时不做用户限制
         Article article = ArticleConverter.INSTANCE.toArticle(editReq);
+        article.setExamSubject(cn.fangcai.blog.consts.ExamSubjects.normalize(editReq.getExamSubject()));
         articleRepository.updateById(article);
         if (editReq.getEditContent()) {
             articleDetailRepository.updateById(ArticleConverter.INSTANCE.toArticleDetail(article, editReq));
+            mediaRefs.syncArticle(article.getId(), article.getTitle(), editReq.getContentMd(), article.getPicture());
+        } else {
+            ArticleDetail detail = articleDetailRepository.getById(article.getId());
+            mediaRefs.syncArticle(article.getId(), article.getTitle(),
+                    detail == null ? "" : detail.getContentMd(), article.getPicture());
         }
         return article.getId();
     }
@@ -114,9 +124,23 @@ public class ArticleServiceImpl implements IArticleService {
             excludeArticleIdList = courseService.listArticleIdById(excludeCourseId);
         }
         Page<Article> page = articleRepository.lambdaQuery()
-                .like(StrUtil.isNotBlank(pageReq.getTitle()), Article::getTitle, pageReq.getTitle())
+                .and(StrUtil.isNotBlank(pageReq.getTitle()) || StrUtil.isNotBlank(pageReq.getSummary()), w -> {
+                    boolean title = StrUtil.isNotBlank(pageReq.getTitle());
+                    boolean summary = StrUtil.isNotBlank(pageReq.getSummary());
+                    if (title) {
+                        w.like(Article::getTitle, pageReq.getTitle());
+                    }
+                    if (title && summary) {
+                        w.or();
+                    }
+                    if (summary) {
+                        w.like(Article::getSummary, pageReq.getSummary());
+                    }
+                })
                 .eq(!Objects.isNull(pageReq.getStatus()), Article::getStatus, pageReq.getStatus())
                 .eq(!Objects.isNull(pageReq.getLimitType()), Article::getLimitType, pageReq.getLimitType())
+                .eq(!cn.fangcai.blog.consts.ExamSubjects.filter(pageReq.getExamSubject()).isEmpty(),
+                        Article::getExamSubject, cn.fangcai.blog.consts.ExamSubjects.filter(pageReq.getExamSubject()))
                 .notIn(CollUtil.isNotEmpty(excludeArticleIdList), Article::getId, excludeArticleIdList)
                 .orderBy(true, pageReq.getIsAsc(), ArticleOrderByFiledEnum.getOrderByFiled(pageReq.getOrderField()))
                 .orderByDesc(Article::getId)
@@ -136,6 +160,7 @@ public class ArticleServiceImpl implements IArticleService {
     @Override
     public Boolean delArticle(Integer id) {
         articleRepository.removeById(id);
+        mediaRefs.clearOwner(MediaRefService.OWNER_ARTICLE, id);
         return articleDetailRepository.removeById(id);
     }
 

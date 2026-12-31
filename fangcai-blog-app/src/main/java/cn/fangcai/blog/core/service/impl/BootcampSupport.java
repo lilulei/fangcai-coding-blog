@@ -42,6 +42,8 @@ class BootcampSupport {
     final CourseMapper courseMapper;
     final CourseDetailMapper courseDetailMapper;
     final ArticleMapper articleMapper;
+    final LearnCardArticleMapper learnCardArticleMapper;
+    final LearnArticleRecordMapper learnArticleRecordMapper;
 
     static LocalDateTime now() {
         return LocalDateTime.now(ZONE).withNano(0);
@@ -89,11 +91,14 @@ class BootcampSupport {
         String kw = likeKeyword(keyword);
         LambdaQueryWrapper<LearnCard> query = Wrappers.<LearnCard>lambdaQuery()
                 .select(LearnCard::getId, LearnCard::getBootcampId, LearnCard::getArticleId,
-                        LearnCard::getTitle, LearnCard::getSummary, LearnCard::getOrderNum)
+                        LearnCard::getTitle, LearnCard::getSummary, LearnCard::getOrderNum,
+                        LearnCard::getCategory, LearnCard::getPlanDate, LearnCard::getEstMinutes,
+                        LearnCard::getAudioUrl, LearnCard::getPaperId)
                 .eq(LearnCard::getBootcampId, bootcampId)
                 .eq(LearnCard::getStatus, PUBLISHED)
                 .and(!kw.isEmpty(), q -> q.like(LearnCard::getTitle, kw)
                         .or().like(LearnCard::getSummary, kw)
+                        .or().like(LearnCard::getCategory, kw)
                         .or().like(LearnCard::getContent, kw))
                 .orderByAsc(LearnCard::getOrderNum, LearnCard::getId);
         return learnCardMapper.selectList(query);
@@ -171,6 +176,32 @@ class BootcampSupport {
             if (a != null) {
                 String title = StrUtil.isNotBlank(d.getArticleAlias()) ? d.getArticleAlias() : a.getTitle();
                 result.putIfAbsent(a.getId(), new BootcampRes.Option(a.getId(), title));
+            }
+        }
+        return new ArrayList<>(result.values());
+    }
+
+    List<BootcampRes.TutorialArticle> courseArticleItems(Integer courseId, boolean publishedOnly) {
+        if (courseId == null) {
+            return List.of();
+        }
+        List<CourseDetail> details = courseDetailMapper.selectList(Wrappers.<CourseDetail>lambdaQuery()
+                .eq(CourseDetail::getCourseId, courseId)
+                .orderByAsc(CourseDetail::getOrderNum, CourseDetail::getId));
+        if (details.isEmpty()) {
+            return List.of();
+        }
+        Map<Integer, Article> articles = articleMapper.selectList(Wrappers.<Article>lambdaQuery()
+                        .in(Article::getId, details.stream().map(CourseDetail::getArticleId).toList())
+                        .eq(publishedOnly, Article::getStatus, PUBLISHED))
+                .stream().collect(Collectors.toMap(Article::getId, Function.identity()));
+        Map<Integer, BootcampRes.TutorialArticle> result = new LinkedHashMap<>();
+        for (CourseDetail d : details) {
+            Article a = articles.get(d.getArticleId());
+            if (a != null) {
+                String title = StrUtil.isNotBlank(d.getArticleAlias()) ? d.getArticleAlias() : a.getTitle();
+                Integer limitType = a.getLimitType() == null ? 0 : a.getLimitType().intValue();
+                result.putIfAbsent(a.getId(), new BootcampRes.TutorialArticle(a.getId(), title, limitType));
             }
         }
         return new ArrayList<>(result.values());

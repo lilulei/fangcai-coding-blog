@@ -36,12 +36,15 @@ export default {
     // 正文沿用文章公开接口，阅读限制由后端统一处理
     article: (id) => axiosInst.get(`/article/public/${id}`, {}, quiet),
 
-    join: (id) => axiosInst.post(`${study}/${id}/join`),
     markLearned: (cardId, learned) => axiosInst.put(`${study}/card/${cardId}/learned/${learned}`),
+    markArticleLearned: (cardId, articleId, learned) => axiosInst.put(`${study}/card/${cardId}/article/${articleId}/learned/${learned}`),
+    startCard: (cardId) => axiosInst.post(`${study}/card/${cardId}/start`, {}, quiet),
+    studyTime: (id, seconds) => axiosInst.post(`${study}/${id}/study-time`, {seconds}, quiet),
     learnStats: (id) => axiosInst.get(`${study}/${id}/learn-stats`, {}, quiet),
     punchStats: (id) => axiosInst.get(`${study}/${id}/punch-stats`, {}, quiet),
+    punchFeed: (id, mine) => axiosInst.get(`${study}/${id}/punch-feed`, {mine}, quiet),
     punch: (id, note) => axiosInst.post(`${study}/${id}/punch`, {note}),
     ankiStats: (id) => axiosInst.get(`${study}/${id}/anki-stats`, {}, quiet),
-    ankiQueue: (id) => axiosInst.get(`${study}/${id}/anki-queue`, {}, quiet),
+    ankiQueue: (id, params) => axiosInst.get(`${study}/${id}/anki-queue`, params, quiet),
     review: (ankiCardId, rating) => axiosInst.post(`${study}/anki-review`, {ankiCardId, rating}),
 }

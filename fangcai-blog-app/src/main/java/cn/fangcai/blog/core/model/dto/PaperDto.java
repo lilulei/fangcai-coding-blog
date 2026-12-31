@@ -46,4 +46,6 @@ public class PaperDto {
     @Schema(description = "更新时间")
     private LocalDateTime updateTime;
 
+    @Schema(description = "试卷类型：1-综合知识 2-案例真题 3-论文真题 4-专题分类")
+    private Integer paperType;
 }

@@ -1,6 +1,6 @@
 <template>
   <div class="qc">
-    <div class="qc-head">
+    <div v-if="!hideHead" class="qc-head">
       <el-tag size="small" :type="question.questionType === 2 ? 'warning' : 'info'">
         {{ TYPE_NAMES[question.questionType] || TYPE_NAMES[0] }}
       </el-tag>
@@ -20,7 +20,7 @@
     <el-input v-else-if="!locked" v-model="essay" type="textarea" :rows="5" maxlength="5000" show-word-limit
               placeholder="写下你的答案，提交后可对照参考答案" aria-label="我的答案"/>
 
-    <div v-if="!locked" class="qc-submit">
+    <div v-if="!locked && !(autoSubmit && choice && !multi)" class="qc-submit">
       <el-button type="primary" :disabled="!value" :loading="submitting" @click="$emit('submit', value)">
         提交答案
       </el-button>
@@ -29,7 +29,10 @@
 
     <div v-if="answer" class="qc-result" :class="RESULT_CLASS[answer.result]" data-test="result">
       <div class="qc-verdict">{{ RESULT_NAMES[answer.result] }}</div>
-      <template v-if="choice">
+      <template v-if="answer.result === 3">
+        <div>我的答案：<b>{{ choice ? showKeys(answer.userAnswer) : answer.userAnswer }}</b></div>
+      </template>
+      <template v-else-if="choice">
         <div>我的答案：<b>{{ showKeys(answer.userAnswer) }}</b>　正确答案：<b>{{ showKeys(answer.correctAnswer) }}</b></div>
       </template>
       <template v-else>
@@ -61,9 +64,11 @@ const props = defineProps({
   lockedHint: {type: String, default: '未作答'},
   hideName: Boolean,
   hideIntro: Boolean,
+  hideHead: Boolean,
+  autoSubmit: Boolean,
   prefix: {type: String, default: 'qc'},
 })
-defineEmits(['submit'])
+const emit = defineEmits(['submit'])
 
 const picked = ref([])
 const essay = ref('')
@@ -75,19 +80,21 @@ watch(() => props.question.questionId, () => {
 const uid = computed(() => `${props.prefix}-${props.question.questionId}`)
 const choice = computed(() => isChoice(props.question.questionType))
 const multi = computed(() => props.question.questionType === 2)
-const locked = computed(() => props.readonly || !!props.answer)
+const locked = computed(() => props.readonly || (!!props.answer && props.answer.result !== 3))
 const selected = computed(() => props.answer ? (choice.value ? splitKeys(props.answer.userAnswer) : []) : picked.value)
 const value = computed(() => choice.value ? [...picked.value].sort().join(',') : essay.value.trim())
 
 const toggle = (key) => {
   if (locked.value || props.submitting) return
-  if (!multi.value) picked.value = [key]
-  else picked.value = picked.value.includes(key) ? picked.value.filter(k => k !== key) : [...picked.value, key]
+  if (!multi.value) {
+    picked.value = [key]
+    if (props.autoSubmit) emit('submit', key)
+  } else picked.value = picked.value.includes(key) ? picked.value.filter(k => k !== key) : [...picked.value, key]
 }
 
 const optionClass = (key) => {
   const on = selected.value.includes(key)
-  if (!props.answer) return {on}
+  if (!props.answer || props.answer.result === 3) return {on}
   if (splitKeys(props.answer.correctAnswer).includes(key)) return {right: true}
   return {wrong: on}
 }

@@ -32,6 +32,9 @@ public class Paper extends BaseEntityWithDel {
     @TableField("paper_cate_id")
     private Integer paperCateId;
 
+    @Schema(description = "试卷类型：1-综合知识 2-案例真题 3-论文真题 4-专题分类")
+    private Integer paperType;
+
     @Schema(description = "试卷名称")
     @TableField("name")
     private String name;

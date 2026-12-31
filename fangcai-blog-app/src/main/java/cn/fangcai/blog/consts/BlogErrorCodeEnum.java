@@ -25,6 +25,20 @@ public enum BlogErrorCodeEnum implements IError {
 
     INVALID_VIP_TOKEN(HttpStatus.BAD_REQUEST.value(), "230", "兑换码无效！请校对后再试！如有疑问请联系站长！"),
 
+    USER_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "221", "用户不存在"),
+
+    ROLE_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "240", "角色不存在"),
+
+    ROLE_PROTECTED(HttpStatus.BAD_REQUEST.value(), "241", "内置角色不能删除或停用"),
+
+    ROLE_NAME_DUP(HttpStatus.BAD_REQUEST.value(), "242", "角色名已存在"),
+
+    ROLE_IN_USE(HttpStatus.BAD_REQUEST.value(), "243", "还有用户使用该角色，请先改派后再删除"),
+
+    ROLE_REQUIRED(HttpStatus.BAD_REQUEST.value(), "244", "请至少选择一个角色"),
+
+    LAST_SUPER_ADMIN(HttpStatus.BAD_REQUEST.value(), "245", "至少保留一名超级管理员"),
+
 
     VIP_EXCHANGE_LIMIT(HttpStatus.BAD_REQUEST.value(), "231", "你已经兑换过了！请勿重复兑换！"),
 
@@ -84,6 +98,19 @@ public enum BlogErrorCodeEnum implements IError {
     ALREADY_CHECKED_IN(HttpStatus.BAD_REQUEST.value(), "805", "今天已经签到过了"),
     MIND_MAP_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "806", "思维导图不存在"),
     MEDIA_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "807", "媒体文件不存在"),
+    MEDIA_IN_USE(HttpStatus.BAD_REQUEST.value(), "808", "该文件仍被引用，不能删除"),
+    MEDIA_DELETE_FAILED(HttpStatus.BAD_REQUEST.value(), "809", "物理删除失败，文件尚未删除"),
+    /**
+     * 9xx 系列：论文与 AI
+     */
+    THESIS_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "900", "论文不存在"),
+    THESIS_PROJECT_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "901", "项目不存在"),
+    THESIS_STATE_CHANGED(HttpStatus.BAD_REQUEST.value(), "902", "论文状态已变化，请刷新后重试"),
+    AI_NOT_CONFIGURED(HttpStatus.BAD_REQUEST.value(), "903", "AI 服务尚未配置，暂时无法使用"),
+    AI_CHAT_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "904", "对话不存在"),
+    AI_CALL_FAILED(HttpStatus.BAD_REQUEST.value(), "905", "AI 服务暂时不可用，请稍后重试"),
+    AI_BUSY(HttpStatus.BAD_REQUEST.value(), "906", "上一条请求还在处理中，请稍候"),
+    AI_STOPPED(HttpStatus.BAD_REQUEST.value(), "907", "已停止生成"),
 
   ;
 

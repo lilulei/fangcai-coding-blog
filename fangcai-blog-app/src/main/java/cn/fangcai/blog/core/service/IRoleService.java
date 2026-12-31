@@ -1,5 +1,8 @@
 package cn.fangcai.blog.core.service;
 
+import cn.fangcai.blog.core.model.req.RoleSaveReq;
+import cn.fangcai.blog.core.model.res.RoleRes;
+
 import java.util.List;
 import java.util.Set;
 
@@ -13,11 +16,17 @@ import java.util.Set;
  */
 public interface IRoleService {
 
-
     Boolean delById(Integer id);
-
-
 
     Set<String> listAuthCode(List<Integer> roleIds);
 
+    List<RoleRes> listAll();
+
+    Integer save(RoleSaveReq req);
+
+    Boolean uptStatus(Integer id, Boolean enabled);
+
+    List<Integer> listMenuIds(Integer roleId);
+
+    Boolean saveMenus(Integer roleId, List<Integer> menuIds);
 }

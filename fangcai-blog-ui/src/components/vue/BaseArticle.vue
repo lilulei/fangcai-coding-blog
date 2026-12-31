@@ -33,7 +33,7 @@
         </div>
         <!-- 文章内容 -->
         <div class="md-content">
-          <MdPreview :editorId="id" :modelValue="article.contentMd" :codeFoldable="false"/>
+          <MdPreview :editorId="id" :modelValue="readingMd" :codeFoldable="false"/>
         </div>
         <!-- 遮罩层 -->
         <div v-if="!article.contendIsEnd" class="overlay" @click="handleContentRestriction">
@@ -83,6 +83,7 @@
 
       <!-- 初始占位数据没有 status，文章加载成功后再显示评论与收藏 -->
       <InteractionPanel v-if="article.id && article.status !== undefined" :type="1" :target-id="article.id"/>
+      <AiFloat v-if="article.id" :article-id="article.id" :prompt="article.title ? `请讲解文章：${article.title}` : ''"/>
 
 
     </template>
@@ -121,7 +122,7 @@
       center
   >
     <div style="text-align: center;">
-      <img src="https://fangcaicoding.cn/oss/fagncai_vip.png" alt="个人二维码" style="height: 200px;"/>
+      <img src="/blog_msg.png" alt="" style="height: 200px;"/>
       <p style="margin-top: 15px; font-size: 16px; color: #606266;">请扫码添加微信，备注<span
           style="font-weight: bold; color: #409EFF;">VIP</span>付费开通</p>
       <p style="margin-top: 5px; font-size: 14px; color: #909399;">开通VIP后可享受全站文章无限制阅读</p>
@@ -140,7 +141,9 @@ import useClipboard from 'vue-clipboard3'
 import {ElMessage, ElMessageBox} from "element-plus"; // 添加 ElMessageBox
 import articleApi from "@/api/articleApi.js";
 import {useMobile} from "@/components/js/UseMobile.js";
+import {readingMarkdown} from "@/components/js/readingMarkdown.js";
 import InteractionPanel from '@/views/community/InteractionPanel.vue'
+import AiFloat from '@/components/vue/AiFloat.vue'
 
 const userStore = userContextStore()
 const id = 'article-preview-only';
@@ -176,6 +179,8 @@ const article = ref({
 // 判断是否为手机端
 const {isMobile} = useMobile();
 const showCatalogDrawer = ref(false); // 控制教程目录抽屉的显示
+
+const readingMd = computed(() => readingMarkdown(article.value.contentMd));
 
 // 计算文章字数
 const wordCount = computed(() => {
@@ -245,7 +250,7 @@ const copy = async () => {
   const currentUrl = window.location.href;
 
   // 定义要在复制内容前添加的转载信息
-  const sourceText = `本文转载自-方才coding的博客，原文链接：[${currentUrl}](${currentUrl})\n\n`;
+  const sourceText = `本文转载自-秋雨coding的博客，原文链接：[${currentUrl}](${currentUrl})\n\n`;
   const contentToCopy = sourceText + article.value.contentMd;
   try {
     await toClipboard(contentToCopy)

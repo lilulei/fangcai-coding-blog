@@ -1,13 +1,16 @@
 <template>
-  <MdPreview class="bc-md" :editorId="id" :modelValue="content || ''" :codeFoldable="false"
+  <MdPreview class="bc-md" :editorId="id" :modelValue="shown" :codeFoldable="false"
              noMermaid noKatex noHighlight noImgZoomIn :sanitize="sanitize"/>
 </template>
 
 <script setup>
+import {computed} from 'vue'
 import {MdPreview} from 'md-editor-v3'
 import 'md-editor-v3/lib/preview.css'
+import {readingMarkdown} from '@/components/js/readingMarkdown.js'
 
-defineProps({id: {type: String, required: true}, content: String})
+const props = defineProps({id: {type: String, required: true}, content: String})
+const shown = computed(() => readingMarkdown(props.content || ''))
 
 const BLOCKED = 'script,style,iframe,frame,object,embed,form,link,meta,base,svg,math'
 
@@ -39,5 +42,22 @@ const sanitize = (html) => {
 .bc-md :deep(.md-editor-preview) {
   font-size: 15px;
   overflow-wrap: anywhere;
+}
+.bc-md :deep(.md-player),
+.bc-md :deep(.md-pdf) {
+  width: 100%;
+  max-width: 100%;
+}
+.bc-md :deep(.md-video) {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  object-fit: contain;
+}
+.bc-md :deep(.md-mindmap) {
+  margin: 0 0 16px;
 }
 </style>

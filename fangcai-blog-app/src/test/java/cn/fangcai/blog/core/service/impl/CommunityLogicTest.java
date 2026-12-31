@@ -3,7 +3,10 @@ package cn.fangcai.blog.core.service.impl;
 import cn.fangcai.blog.controller.CommunityController;
 import cn.fangcai.blog.controller.admin.CommunityAdminController;
 import cn.fangcai.blog.core.model.req.community.CommunityReq;
+import cn.fangcai.blog.uitls.DocumentMarkdown;
+import cn.fangcai.blog.uitls.MediaMarkdown;
 import cn.fangcai.blog.uitls.MediaStorage;
+import cn.fangcai.blog.uitls.MediaUploadLimits;
 import cn.fangcai.blog.uitls.MindMapTree;
 import cn.fangcai.blog.uitls.MindMapTree.Node;
 import cn.fangcai.blog.uitls.PlainText;
@@ -106,16 +109,71 @@ class CommunityLogicTest {
         byte[] png = out.toByteArray();
         byte[] html = "<html><script>alert(1)</script></html>".getBytes(StandardCharsets.UTF_8);
 
-        assertThat(MediaStorage.detect("a.PNG", "image/png", png)).isEqualTo(MediaStorage.Kind.PNG);
+        long fileMax = 5L * 1024 * 1024;
+        long videoMax = 20L * 1024 * 1024;
+        assertThat(MediaStorage.detect("a.PNG", "image/png", png, fileMax, videoMax)).isEqualTo(MediaStorage.Kind.PNG);
         assertThat(MediaStorage.displayName("../../etc/a.png")).isEqualTo("a.png");
         assertThat(MediaStorage.displayName("C:\\tmp\\b.png")).isEqualTo("b.png");
-        assertThatThrownBy(() -> MediaStorage.detect("a.svg", "image/svg+xml", html)).isInstanceOf(FcBusinessException.class);
-        assertThatThrownBy(() -> MediaStorage.detect("a.png", "image/png", html)).isInstanceOf(FcBusinessException.class);
-        assertThatThrownBy(() -> MediaStorage.detect("a.jpg", "image/jpeg", png)).isInstanceOf(FcBusinessException.class);
-        assertThatThrownBy(() -> MediaStorage.detect("a.png", "text/html", png)).isInstanceOf(FcBusinessException.class);
-        assertThatThrownBy(() -> MediaStorage.detect("a.png", "image/png", Arrays.copyOf(png, 12))).isInstanceOf(FcBusinessException.class);
-        assertThatThrownBy(() -> MediaStorage.checkSize(MediaStorage.MAX_SIZE + 1)).isInstanceOf(FcBusinessException.class);
-        assertThatThrownBy(() -> MediaStorage.checkSize(0)).isInstanceOf(FcBusinessException.class);
+        assertThatThrownBy(() -> MediaStorage.detect("a.svg", "image/svg+xml", html, fileMax, videoMax)).isInstanceOf(FcBusinessException.class);
+        assertThatThrownBy(() -> MediaStorage.detect("a.png", "image/png", html, fileMax, videoMax)).isInstanceOf(FcBusinessException.class);
+        assertThatThrownBy(() -> MediaStorage.detect("a.jpg", "image/jpeg", png, fileMax, videoMax)).isInstanceOf(FcBusinessException.class);
+        assertThatThrownBy(() -> MediaStorage.detect("a.png", "text/html", png, fileMax, videoMax)).isInstanceOf(FcBusinessException.class);
+        assertThatThrownBy(() -> MediaStorage.detect("a.png", "image/png", Arrays.copyOf(png, 12), fileMax, videoMax)).isInstanceOf(FcBusinessException.class);
+        assertThatThrownBy(() -> MediaStorage.checkSize(videoMax + 1, videoMax, "文件不能超过 " + MediaUploadLimits.label(videoMax)))
+                .isInstanceOf(FcBusinessException.class);
+        assertThatThrownBy(() -> MediaStorage.detect("a.PNG", "image/png", png, png.length - 1L, videoMax))
+                .isInstanceOf(FcBusinessException.class)
+                .hasMessageContaining(MediaUploadLimits.label(png.length - 1L));
+        byte[] mp4 = new byte[16];
+        mp4[4] = 'f';
+        mp4[5] = 't';
+        mp4[6] = 'y';
+        mp4[7] = 'p';
+        assertThat(MediaStorage.detect("clip.mp4", "video/mp4", mp4, fileMax, videoMax)).isEqualTo(MediaStorage.Kind.MP4);
+        byte[] pdf = "%PDF-1.4 sample".getBytes(StandardCharsets.US_ASCII);
+        assertThat(MediaStorage.detect("note.pdf", "application/pdf", pdf, fileMax, videoMax)).isEqualTo(MediaStorage.Kind.PDF);
+        byte[] doc = new byte[64];
+        doc[0] = (byte) 0xD0;
+        doc[1] = (byte) 0xCF;
+        doc[2] = 0x11;
+        doc[3] = (byte) 0xE0;
+        doc[4] = (byte) 0xA1;
+        doc[5] = (byte) 0xB1;
+        doc[6] = 0x1A;
+        doc[7] = (byte) 0xE1;
+        byte[] wordName = "WordDocument".getBytes(StandardCharsets.UTF_16LE);
+        System.arraycopy(wordName, 0, doc, 16, wordName.length);
+        assertThat(MediaStorage.detect("note.doc", "application/msword", doc, fileMax, videoMax)).isEqualTo(MediaStorage.Kind.DOC);
+        assertThat(MediaStorage.detect("note.doc", "application/msword", doc, doc.length, videoMax)).isEqualTo(MediaStorage.Kind.DOC);
+        ByteArrayOutputStream zipOut = new ByteArrayOutputStream();
+        try (java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream(zipOut)) {
+            zip.putNextEntry(new java.util.zip.ZipEntry("[Content_Types].xml"));
+            zip.write("<Types/>".getBytes(StandardCharsets.UTF_8));
+            zip.closeEntry();
+            zip.putNextEntry(new java.util.zip.ZipEntry("word/document.xml"));
+            zip.write("<w:document/>".getBytes(StandardCharsets.UTF_8));
+            zip.closeEntry();
+        }
+        byte[] docx = zipOut.toByteArray();
+        assertThat(MediaStorage.detect("note.docx",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                docx, fileMax, videoMax)).isEqualTo(MediaStorage.Kind.DOCX);
+        assertThatThrownBy(() -> MediaStorage.detect("note.docx",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                docx, docx.length - 1L, videoMax))
+                .isInstanceOf(FcBusinessException.class)
+                .hasMessageContaining(MediaUploadLimits.label(docx.length - 1L));
+        byte[] txt = "第一段\n\n第二段".getBytes(StandardCharsets.UTF_8);
+        assertThat(MediaStorage.detect("note.txt", "text/plain", txt, fileMax, videoMax)).isEqualTo(MediaStorage.Kind.TXT);
+        assertThat(MediaStorage.detect("note.md", "text/markdown", txt, fileMax, videoMax)).isEqualTo(MediaStorage.Kind.MD);
+        assertThatThrownBy(() -> MediaStorage.detect("note.txt", "text/plain", new byte[]{'a', 0, 'b'}, fileMax, videoMax))
+                .isInstanceOf(FcBusinessException.class);
+        assertThatThrownBy(() -> MediaStorage.detect("note.doc", "application/msword", pdf, fileMax, videoMax))
+                .isInstanceOf(FcBusinessException.class);
+        assertThatThrownBy(() -> MediaStorage.detect("note.docx", "application/pdf", docx, fileMax, videoMax))
+                .isInstanceOf(FcBusinessException.class);
+        assertThatThrownBy(() -> MediaStorage.checkSize(0, videoMax, "文件不能超过 " + MediaUploadLimits.label(videoMax)))
+                .isInstanceOf(FcBusinessException.class);
 
         MediaStorage storage = new MediaStorage(dir.resolve("store").toString());
         String name = storage.save(MediaStorage.Kind.PNG, png);
@@ -130,10 +188,73 @@ class CommunityLogicTest {
     }
 
     @Test
+    void markdownKeepsUploadedFileNames() {
+        String md = "![图](/api/community/public/media/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png)\n"
+                + "[附件](http://127.0.0.1/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.pdf)\n"
+                + "[讲义](/api/community/public/media/dddddddddddddddddddddddddddddddd.docx)\n"
+                + "[旧稿](/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.doc)\n"
+                + "[笔记](/ffffffffffffffffffffffffffffffff.txt)\n"
+                + "[提纲](/11111111111111111111111111111111.md)\n"
+                + "![视频](/cccccccccccccccccccccccccccccccc.mp4)\n"
+                + "![外部](/sample-reader.mp4)";
+        assertThat(MediaMarkdown.storedNames(md)).containsExactly(
+                "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+                "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.pdf",
+                "dddddddddddddddddddddddddddddddd.docx",
+                "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.doc",
+                "ffffffffffffffffffffffffffffffff.txt",
+                "11111111111111111111111111111111.md",
+                "cccccccccccccccccccccccccccccccc.mp4");
+        assertThat(MediaMarkdown.storedNames("")).isEmpty();
+        assertThat(MediaMarkdown.storedNames("/api/community/public/media/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png"))
+                .containsExactly("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png");
+        assertThat(MediaMarkdown.storedNames("/logo.jpg")).isEmpty();
+    }
+
+    @Test
+    void documentConvertsToMarkdown() throws Exception {
+        byte[] txt = "第一段\n\n第二段\n◆要点一\n1、要点二".getBytes(StandardCharsets.UTF_8);
+        assertThat(DocumentMarkdown.convert(MediaStorage.Kind.TXT, txt))
+                .isEqualTo("第一段\n\n第二段\n\n- 要点一\n\n1. 要点二");
+        assertThat(DocumentMarkdown.convert(MediaStorage.Kind.MD, "## 标题\n\n正文".getBytes(StandardCharsets.UTF_8)))
+                .isEqualTo("## 标题\n\n正文");
+
+        ByteArrayOutputStream pdfOut = new ByteArrayOutputStream();
+        try (org.apache.pdfbox.pdmodel.PDDocument pdf = new org.apache.pdfbox.pdmodel.PDDocument()) {
+            org.apache.pdfbox.pdmodel.PDPage page = new org.apache.pdfbox.pdmodel.PDPage();
+            pdf.addPage(page);
+            try (org.apache.pdfbox.pdmodel.PDPageContentStream cs =
+                         new org.apache.pdfbox.pdmodel.PDPageContentStream(pdf, page)) {
+                cs.beginText();
+                cs.setFont(new org.apache.pdfbox.pdmodel.font.PDType1Font(
+                        org.apache.pdfbox.pdmodel.font.Standard14Fonts.FontName.HELVETICA), 12);
+                cs.newLineAtOffset(50, 700);
+                cs.showText("Hello PDF");
+                cs.endText();
+            }
+            pdf.save(pdfOut);
+        }
+        assertThat(DocumentMarkdown.convert(MediaStorage.Kind.PDF, pdfOut.toByteArray())).contains("Hello PDF");
+
+        ByteArrayOutputStream docxOut = new ByteArrayOutputStream();
+        try (org.apache.poi.xwpf.usermodel.XWPFDocument doc = new org.apache.poi.xwpf.usermodel.XWPFDocument()) {
+            org.apache.poi.xwpf.usermodel.XWPFParagraph heading = doc.createParagraph();
+            heading.setStyle("Heading1");
+            heading.createRun().setText("文档标题");
+            doc.createParagraph().createRun().setText("一段说明");
+            doc.write(docxOut);
+        }
+        String docxMd = DocumentMarkdown.convert(MediaStorage.Kind.DOCX, docxOut.toByteArray());
+        assertThat(docxMd).contains("文档标题").contains("一段说明");
+        assertThatThrownBy(() -> DocumentMarkdown.convert(MediaStorage.Kind.PNG, new byte[]{1}))
+                .isInstanceOf(FcBusinessException.class);
+    }
+
+    @Test
     void endpointsAreGuarded() throws Exception {
         List<Method> admin = endpoints(CommunityAdminController.class);
         assertThat(admin).isNotEmpty();
-        for (String script : List.of("../upgrade/init-data.sql", "../upgrade/upgrade-community.sql")) {
+        for (String script : List.of("../upgrade/init.sql")) {
             String sql = Files.readString(Path.of(script));
             for (Method m : admin) {
                 FcCheckAuth auth = m.getAnnotation(FcCheckAuth.class);

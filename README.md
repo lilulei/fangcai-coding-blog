@@ -2,6 +2,8 @@
 
 > 本文基于仓库当前代码（`revision = 1.2.20250408`）整理，用于快速理解工程结构与跑通本地环境。若与代码不一致，以代码为准。
 
+功能清单、修改记录和新增模块约定见 [docs/index.md](docs/index.md)。
+
 ## 一、项目速览
 
 一个**前后端分离的个人技术博客 / 知识付费站点**，包含前台展示、后台管理、微信生态接入、VIP 阅读限制与题库刷题等能力。
@@ -83,37 +85,19 @@ fangcai-coding-blog
 │     ├─ layout/                    BasePage（前台）、AdminBasePage（后台侧边菜单，由路由生成）
 │     ├─ router/                    路由守卫、导航配置，modules/ 下按模块注册前台与后台路由
 │     ├─ stores/                    UserContextStore（Pinia + localStorage 持久化，权限码集合）
-│     └─ views/                     前台：Home、Article、Course、CourseList、PaperList、PaperDetail、FcWebsite、EditArticle、bootcamp/*、practice/*、community/*
-│                                  后台：admin/AdminArticle、AdminCourse、AdminWebsite、AdminLogs、AdminPaperQuestion、AdminUser、AdminBootcamp、AdminLearnCard、AdminComment、AdminKnowledgeCategory、AdminMedia、AdminSiteConfig
-├─ upgrade/                         SQL 与升级记录
-│  ├─ init-sql.sql                  初版建表 DDL（历史快照）
-│  ├─ init-latest.sql               最新建表 DDL（无数据，39 张表，与实体一致）
-│  ├─ init-data.sql                 基础数据：菜单/权限、角色、角色-菜单、友链分类
-│  ├─ upgrade-bootcamp.sql          已有数据库的训练营增量升级（可重复执行）
-│  ├─ seed-bootcamp-dev.sql         训练营本地测试数据（可选，勿用于生产）
-│  ├─ upgrade-practice.sql          已有数据库的刷题增量升级（可重复执行）
-│  ├─ seed-practice-dev.sql         刷题本地测试数据（可选，勿用于生产）
-│  ├─ upgrade-community.sql         已有数据库的站点公共能力增量升级（可重复执行）
-│  ├─ seed-community-dev.sql        站点公共能力本地测试数据（可选，勿用于生产）
-│  └─ migration.md                  按版本记录的结构变更与补丁 SQL
+│     └─ views/                     前台：Home、Article、Course、CourseList、PaperList、PaperDetail、FcWebsite、EditArticle、bootcamp/*、practice/*、community/*、studio/*
+│                                  后台：admin/AdminArticle、AdminCourse、AdminWebsite、AdminLogs、AdminPaperQuestion、AdminUser、AdminRole、AdminBootcamp、AdminLearnCard、AdminComment、AdminKnowledgeCategory、AdminMedia、AdminSiteConfig、AdminThesis、AdminAi*
+├─ upgrade/                         SQL
+│  ├─ init.sql                      初始化：表结构和启动所需基础数据，可重复执行
+│  └─ seed.sql                      本地测试数据，可重复执行
+├─ docs/                            功能清单、修改记录、新增模块约定
+├─ AGENTS.md                        改功能时要同步更新文档
 └─ LICENSE
 ```
 
 ## 四、功能与模块对应
 
-| 业务域 | 前台页面 | 后台页面 | 后端入口 |
-| --- | --- | --- | --- |
-| 文章 | `Article.vue`、`Home.vue`、`EditArticle.vue` | `AdminArticle.vue` | `ArticlePublicController`、`admin/ArticleController` |
-| 教程/专栏 | `CourseList.vue`、`Course.vue` | `AdminCourse.vue` | `/article/public/course/*`、`admin/CourseController` |
-| 网站导航 | `FcWebsite.vue` | `AdminWebsite.vue` | `WebsitePublicController`、`admin/WebsiteController` |
-| 题库刷题 | `PaperList.vue`、`PaperDetail.vue`、`practice/*`（每日一练、错题、刷题记录） | `AdminPaperQuestion.vue` | `PaperPublicController`、`PracticeController`、`admin/PaperController` |
-| 训练营 | `bootcamp/*`（列表、首页、教程、卡片详情、Anki 复习） | `AdminBootcamp.vue`、`AdminLearnCard.vue` | `BootcampPublicController`、`BootcampStudyController`、`admin/BootcampAdminController`、`admin/LearnCardAdminController` |
-| 站点公共能力 | `community/*`（评论、收藏、站内信、积分、个人中心、思维导图） | `AdminComment.vue`、`AdminKnowledgeCategory.vue`、`AdminMedia.vue`、`AdminSiteConfig.vue` | `CommunityPublicController`、`CommunityController`、`admin/CommunityAdminController` |
-| 登录/用户 | 登录弹窗、微信扫码 | `AdminUser.vue` | `LoginController`、`rbac/UserController` |
-| 权限（RBAC） | 按 `authCodeSet` 动态显示按钮 | 菜单/角色管理接口 | `rbac/MenuController`、`rbac/RoleController` |
-| 日志 | — | `AdminLogs.vue` | `admin/LogRecordController` |
-| 微信 | 扫码登录、公众号关键词回复 | 微信配置接口 | `WechatController`、`admin/ConfigController` |
-| VIP | VIP 挂件、兑换、阅读限制 | 用户 VIP 管理 | `user/exchangeVip/{token}`、`VipToken*` |
+见 [docs/features.md](docs/features.md)。
 
 ## 五、启动前必须知道的关键约定
 
@@ -127,19 +111,11 @@ fangcai-coding-blog
    | `fangcai.db.pwd` | 密码 | `123456` |
    | `wx.token` | 微信 Token，`BlogAppProperties` 有 `@NotBlank` 校验，**缺失会启动失败** | dev 默认 `test` |
 
-2. **首次启动会自动创建超管账号**：`AppStartListener` 检测 `login_name = ToHeroAdmin`，不存在则注册并**随机生成 16 位密码打印在启动日志里**（`ERROR` 级别，注意去日志里捞），但**不会自动授权**，需要手工执行一次授权 SQL：
+2. **首次启动会自动创建默认账号**：`AppStartListener` 检测 `login_name = ToHeroAdmin`，不存在则注册并**随机生成 16 位密码打印在启动日志里**（`ERROR` 级别，注意去日志里捞）。启动后会给该账号补上超级管理员，并在会员为空或已过期时开通未过期会员。已存在的账号也会补上。重复启动不插入重复角色，也不把已有更长的会员期改短。`upgrade/init.sql` 和 `upgrade/seed.sql` 在账号已存在时做同样的补齐。
 
-   ```sql
-   INSERT INTO user_role (user_id, role_id, operator)
-   VALUES ((SELECT id FROM user WHERE login_name = 'ToHeroAdmin'),
-           (SELECT id FROM role WHERE name = '超级管理员'), 1);
-   ```
+3. **角色 ID 约定**：`role.id = 1` 是「超级管理员」，`role.id = 2` 是「默认角色」（`blog-app-config.default-role-id: 2`，注册用户自动绑定）。后台「用户管理 → 角色管理」可新增角色并勾选菜单权限，「用户列表」可给用户分配角色和重置密码。
 
-3. **角色 ID 约定**：`role.id = 1` 是「超级管理员」，`role.id = 2` 是「默认角色」（`blog-app-config.default-role-id: 2`，注册用户自动绑定）。
-
-4. **`init-latest.sql` 已与当前代码实体对齐**（2026-12 修正），包含 `article.limit_type`、`user.avatar_str`、`user.vip_end_time` 等历史增量字段，**新库直接导入即可，无需再打补丁 DDL**。
-
-   > 只有「早期建好、之后没跟过升级」的旧库才需要按 `upgrade/migration.md` 补字段，判断方式是查询报 `Unknown column 'limit_type' / 'avatar_str' / 'vip_end_time'`。
+4. **导入 `upgrade/init.sql`**。它包含当前全部表结构和启动所需的菜单、角色、友链分类。脚本可重复执行：已有表和基础数据跳过，缺少的表和列补上，不改已有业务数据。
 
 5. **项目不含文件上传/OSS 服务**：文章头图、二维码等均为外部 URL 直链，`ImageUtil` 只是本地图片压缩加水印的工具类（带 `main` 方法，非接口）。
 
@@ -147,13 +123,13 @@ fangcai-coding-blog
 
 7. **本地微信登录测试（默认关闭）**：后端启动时追加 `-Dblog-app-config.dev-wx-login-enabled=true`，前端开发环境的登录弹窗会出现「获取测试验证码」。该功能只在唯一激活的 profile 为 `dev` 且请求来自本机时可用，只能登录 `dev-wx-mock-<标识>` 测试账号。生产环境（`prod`）下即使打开开关也不会注册该接口，前端生产构建也不包含该入口。
 
-8. **扩展路由与后台菜单**：在 `fangcai-blog-ui/src/router/modules/` 新建模块文件即可自动注册，字段说明见同目录 `core.js`。`adminRoutes` 自动要求登录并生成后台菜单，`meta.authCode` 需与后端 `@FcCheckAuth` 一致。
+8. **扩展路由与后台菜单**：见 [docs/module-conventions.md](docs/module-conventions.md)。
 
-9. **训练营模块**：列表、详情、卡片和教程公开访问；学习统计、打卡和 Anki 复习需要登录，且只读写当前用户的数据。训练营教程复用已有教程（`course`），在后台关联；每张知识卡片可在编辑时配置一张 Anki 卡片。新建内容默认未发布。日期按东八区计算。
+9. **训练营模块**：列表、详情、卡片、教程、打卡和 Anki 复习需要登录。学习统计、打卡和 Anki 只读写当前用户的数据。训练营教程复用已有教程（`course`），在后台关联；一张知识卡片只关联教程文章，不单独维护正文；也可在编辑时配置一张 Anki 卡片。文章正文在文章编辑页用 Markdown 维护，可导入 PDF、Word、TXT 或 Markdown。Markdown 可用 `![标题](地址.mp4)` 插入视频，用 `mindmap` 代码块插入脑图。新建内容默认未发布。日期按东八区计算。
 
 10. **刷题模块**：题目支持问答、单选和多选，已有题目保持为问答题。选择题由服务端判分，多选题需全部选对；问答题可保存作答并对照参考答案，不判分。作答、每日一练、错题和刷题记录需要登录，且只读写当前用户的数据。每日一练每个科目每天 5 道选择题。答错的选择题进入错题记录，重练答对或手动标记后归为已掌握。题型、选项和科目考试日期在后台「题库管理」中设置。
 
-11. **站点公共能力**：文章、知识卡片和题目可评论、收藏。评论按纯文本保存和显示，服务端拒绝脚本类标记；受限文章的评论仅对有全文阅读权限的用户开放。站内信、积分、个人中心和思维导图需要登录，且只读写当前用户的数据，入口在右上角铃铛和头像弹窗。积分只由服务端按规则发放（签到、训练营打卡、学完卡片、完成每日一练、发表评论），同一事项不重复发放，分值可在后台「通用配置」调整。知识分类用于归类思维导图。媒体文件仅限后台上传，支持 PNG、JPG、GIF、WebP、PDF，单个不超过 5MB，默认存放在 `./media-files`，可用 `-Dblog-app-config.media-dir=/data/media` 指定，部署时请使用持久化目录。
+11. **站点公共能力**：文章、知识卡片和题目可评论、收藏。评论按纯文本保存和显示，服务端拒绝脚本类标记；受限文章的评论仅对有全文阅读权限的用户开放。站内信、积分、个人中心和思维导图需要登录，且只读写当前用户的数据，入口在右上角铃铛和头像弹窗。积分只由服务端按规则发放（签到、训练营打卡、学完卡片、完成每日一练、发表评论），同一事项不重复发放，分值可在后台「通用配置」调整。AI 对话成功回复后按模型配置的每轮积分扣减（默认 1，设为 0 免费），消费不影响等级。训练营中任一卡片设置计划日期后，“今日卡片”按日期安排，否则按每日卡片数顺延。知识分类用于归类思维导图。媒体文件仅限后台上传，支持 PNG、JPG、GIF、WebP、PDF、Word（`.doc`、`.docx`）、TXT 和 Markdown，单个不超过 `blog-app-config.media-max-file-size`（默认 5MB）；MP4、WebM 不超过 `blog-app-config.media-max-video-size`（默认 20MB）。`spring.servlet.multipart.max-file-size` 和 `server.tomcat.max-swallow-size` 默认跟随视频上限，且不能小于这两项中的较大值；`spring.servlet.multipart.max-request-size` 默认 21MB，改大文件上限时也要一起加大，默认存放在 `./media-files`，可用 `-Dblog-app-config.media-dir=/data/media` 指定，部署时请使用持久化目录。存储位置和连接信息在后台「通用配置」维护，`storage.type` 可选 `local`、`minio`、`oss`，保存后对新上传立即生效。后台保存的值优先；未保存时，本地目录使用启动参数 `blog-app-config.media-dir`，MinIO 使用环境变量 `FANGCAI_MINIO_ENDPOINT`、`FANGCAI_MINIO_ACCESS_KEY`、`FANGCAI_MINIO_SECRET_KEY`、`FANGCAI_MINIO_BUCKET`，OSS 使用 `FANGCAI_OSS_ENDPOINT`、`FANGCAI_OSS_ACCESS_KEY_ID`、`FANGCAI_OSS_ACCESS_KEY_SECRET`、`FANGCAI_OSS_BUCKET`。密钥在列表和接口中不回显，留空保存表示不修改。
 
 ## 六、本地启动教程
 
@@ -174,19 +150,14 @@ fangcai-coding-blog
 CREATE DATABASE `fangcai_blog` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 ```
 
-按顺序执行脚本（建议用 Navicat / DataGrip / `mysql` 命令行，注意文件为 UTF-8）：
+导入脚本（建议用 `mysql` 命令行，文件为 UTF-8）：
 
 ```bash
-mysql -uroot -p fangcai_blog < upgrade/init-latest.sql   # 建表（39 张）
-mysql -uroot -p fangcai_blog < upgrade/init-data.sql     # 菜单/权限/角色/友链分类
-mysql -uroot -p fangcai_blog < upgrade/seed-bootcamp-dev.sql   # 可选：训练营本地测试数据
-mysql -uroot -p fangcai_blog < upgrade/seed-practice-dev.sql   # 可选：刷题本地测试数据
-mysql -uroot -p fangcai_blog < upgrade/seed-community-dev.sql  # 可选：站点公共能力本地测试数据
+mysql -uroot -p --default-character-set=utf8mb4 fangcai_blog < upgrade/init.sql
+mysql -uroot -p --default-character-set=utf8mb4 fangcai_blog < upgrade/seed.sql   # 可选，本地测试数据
 ```
 
-已有数据库升级训练营模块时执行 `upgrade/upgrade-bootcamp.sql`，升级刷题模块时执行 `upgrade/upgrade-practice.sql`，升级站点公共能力时执行 `upgrade/upgrade-community.sql`。测试数据中的学习、复习、打卡、刷题、积分和站内信样例属于本地测试用户 `tester`，需开启本地微信登录测试后查看。
-
-> `upgrade/init-sql.sql` 是初版快照，`init-latest.sql` 已包含它，**不要重复执行**。两个脚本都自带 `SET NAMES utf8mb4`，用命令行导入不会出现中文乱码。
+`init.sql` 和 `seed.sql` 都可重复执行。若库里已有 `ToHeroAdmin`，这两份脚本会给它补上超级管理员和未过期会员，不改 `tester`、`peer` 的角色。测试数据里的学习、复习、打卡、刷题、积分和站内信样例属于本地测试用户 `tester`，需开启本地微信登录测试后查看。另一位测试用户是 `peer`。`tester`（`dev-wx-mock-tester`）已绑定信息系统项目管理师、系统分析师；`peer`（`dev-wx-mock-peer`）未绑定正式训练营，并保持普通用户。
 
 ### 3. 启动后端
 
@@ -215,7 +186,7 @@ java -Dfangcai.db.url=localhost:3306 \
      -jar fangcai-blog-app/target/fangcai-blog-app-1.2.20250408.jar
 ```
 
-启动成功日志会打印访问地址，并给出超管账号信息：
+启动成功日志会打印访问地址，并给出默认账号信息：
 
 ```
 Application 'fangcai-blog-app' is running! Access URLs:
@@ -225,19 +196,33 @@ Local:  http://localhost:7000
 初始化账号成功
 账号:  ToHeroAdmin
 密码:  <16 位随机串，复制保存>
+已授予超级管理员，并开通未过期会员。
 ```
 
-> 忘记密码或想重置：先从 `user` 表删除 `ToHeroAdmin` 记录，再重启应用会重新生成。
-> 想用固定密码：改成先在前端注册普通账号，再手动把 `user_role` 指向 `role_id = 1`。
+启动后该账号可以进入后台，也可以使用前台需 VIP、以及场景上标了 SVIP 的功能。账号上没有单独的 SVIP 会员，这些功能都看 `user.vip_end_time` 是否未过期。
 
-**给超管授权（必须手工执行一次）**
+> 忘记密码或想重置：先从 `user` 表删除 `ToHeroAdmin` 记录，再重启应用会重新生成，并再次授予最高权限。
+> 已有库若账号已存在：重启应用，或再执行一次 `upgrade/init.sql` / `upgrade/seed.sql`，即可补上权限。
 
-```sql
-INSERT INTO user_role (user_id, role_id, operator)
-VALUES ((SELECT id FROM `user` WHERE login_name = 'ToHeroAdmin'),
-        (SELECT id FROM `role` WHERE name = '超级管理员'),
-        1);
+**配置 AI 模型服务（可选）**
+
+未配置时，AI 对话和阅卷审核页面会显示“AI 服务尚未配置”，其余功能不受影响。密钥和接口地址只通过后端进程的环境变量提供，不要写进仓库或配置文件。
+
+| 环境变量 | 说明 |
+| --- | --- |
+| `FANGCAI_AI_API_KEY` | 模型服务的 API Key |
+| `FANGCAI_AI_BASE_URL` | 兼容 OpenAI Chat Completions 的接口根地址，如 `https://api.example.com/v1`，后端会请求其下的 `/chat/completions`。必须是 https，仅本机地址允许 http |
+| `FANGCAI_AI_DAILY_LIMIT` | 可选，每位用户每天的对话次数上限，默认 50 |
+
+```bash
+read -rs FANGCAI_AI_API_KEY && export FANGCAI_AI_API_KEY   # 输入不回显，也不进入命令历史
+export FANGCAI_AI_BASE_URL=https://api.example.com/v1
+java ... -jar fangcai-blog-app/target/fangcai-blog-app-1.2.20250408.jar
 ```
+
+在 IDEA 中启动时，把这些变量填到运行配置的 `Environment variables`。重启后到后台「AI 管理 → 模型配置」确认状态，新增并发布至少一个模型，模型标识填写服务商提供的 `model` 参数。接口地址不开放给后台修改，以免密钥被发往其他服务器；浏览器只能拿到“是否已配置”。
+
+试卷作答页左侧是题目卡，题目下方整行是「解题助手智能体」，右侧是本地扫码占位和题号答题卡。试卷作答页、每日一练和错题重练都可以点「去分析」，右侧打开面板，不会离开当前题目。右上角可向右收起，收起后答题卡重新露出。面板底部标明解题智能体、关联信息，以及试卷、题号、题型、单选或多选、作答状态。点「解题思路」把「讲解该题」填进输入框，点「模拟题」把「生成模拟题」填进输入框，发送后才请求模型。发送时去掉首尾空白：整句是「讲解该题」或「生成模拟题」，或前面可加「请」「请你」「帮我」「麻烦」，并且关键字后面没有紧跟其它汉字，就分别套用讲解或模拟题模板。「这道题给我讲解下」只是示例。说法相近、都是在请求讲解当前这道题时，套用真题深度解析模板，不要求原文一致。只问考点、要模拟题，或在问别的问题，不套这三份模板。面板底部的「本次技能」会显示真题深度解析、讲解该题、生成模拟题或未套用模板。模板只规定回复结构，当前题的题干和选项仍由服务端按本人练习附上。这三份模板和触发规则可在后台「AI 管理 → 回复模板」查看、新增和编辑，调用模型时读取已发布内容。输入框最多 5000 字，可用 Ctrl+Enter 发送。回复会按段写出，并显示思考用时，可以展开或收起。面板可以打开对话轮次目录。用户消息和回复都可以复制、复制MD，回复还可以收藏。没有配置模型时，面板会提示尚未配置。本地测试数据会补上名为「解题智能体」的已发布技能；没有这个技能时，面板仍可发送，只是不绑定该场景。
 
 ### 4. 启动前端
 
@@ -251,7 +236,7 @@ npm run dev
 访问 `http://127.0.0.1:8173`。
 
 - 前台：首页文章列表、`/courses` 教程、`/papers` 刷题、`/daily-practice` 每日一练、`/error-questions` 错题、`/paper/records` 刷题记录、`/bootcamps` 训练营、`/website` 资源、`/user-profile` 个人中心、`/messages` 站内信、`/normal-points` 积分、`/points-records` 积分记录、`/mind-map` 思维导图
-- 后台：`/admin`（跳到第一个有权限的菜单）、`/admin/article`、`/admin/course`、`/admin/website`、`/admin/logs`、`/admin/paperQue`、`/admin/user`、`/admin/bootcamp`、`/admin/learn-card`、`/admin/comment`、`/admin/knowledge-category`、`/admin/media`、`/admin/site-config`
+- 后台：`/admin`（跳到第一个有权限的菜单）、`/admin/article`、`/admin/course`、`/admin/website`、`/admin/logs`、`/admin/paperQue`、`/admin/user`、`/admin/role`、`/admin/bootcamp`、`/admin/learn-card`、`/admin/comment`、`/admin/knowledge-category`、`/admin/media`、`/admin/site-config`
 - 接口文档：`http://127.0.0.1:7000/api/doc.html`
 
 ### 5. 启动验证清单
@@ -285,7 +270,7 @@ cd fangcai-blog-ui && npm run build   # 产物 dist/
 | --- | --- |
 | 启动报 `Could not resolve placeholder 'fangcai.db.url'` | 没传数据库 JVM 参数，按第六节补齐 4 个 `-Dfangcai.db.*` |
 | 启动报 `微信Token不能为空` | 缺少 `-Dwx.token=xxx`（`BlogAppProperties` 强校验） |
-| `Unknown column 'limit_type'` / `avatar_str` / `vip_end_time` | 用的是旧库或旧的 `init-latest.sql`，按 `upgrade/migration.md` 补字段，或直接重建库 |
+| `Unknown column 'limit_type'` / `avatar_str` / `vip_end_time` | 用的是旧库，再执行一次当前 `upgrade/init.sql`，缺少的列会补上 |
 | 前端接口全部 502 | 确认后端已在 `127.0.0.1:7000` 启动，或用 `FC_API_TARGET` 指定后端地址 |
 | 登录成功但刷新后掉登录态 | Cookie 域/secure 配置与访问域名不匹配，或前端与后端不同源导致 Cookie 被丢弃 |
 | 后台菜单进不去 / 403 | 当前账号没有对应 `authCode`，检查 `user_role`、`role_menu` 是否给到超管角色 |
@@ -299,13 +284,13 @@ cd fangcai-blog-ui && npm run build   # 产物 dist/
 
 ---
 
-本文转载自-方才coding的博客，原文链接：[https://fangcaicoding.cn/course/11/3](https://fangcaicoding.cn/course/11/3)
+本文转载自-秋雨coding的博客，原文链接：[https://fangcaicoding.cn/course/11/3](https://fangcaicoding.cn/course/11/3)
 
->Hello 我是方才，8人后端研发leader、7年后端经验、4年团队管理&架构经验。
+>Hello 我是秋雨，8人后端研发leader、7年后端经验、4年团队管理&架构经验。
 >
 > <font color="red">专注于分享成体系的编程知识、职场经验、个人成长历程等！</font>
 >
-> <font color="red">文末，方才送你一份优质的技术资料，记得领取哟！</font>
+> <font color="red">文末，秋雨送你一份优质的技术资料，记得领取哟！</font>
 
 
 ## 关于本站
@@ -359,7 +344,7 @@ From Zero To Hero！是我写博客以来，一直坚信的铭言。
 
 - b站主页
 
-  [方才coding的个人空间-方才coding个人主页-哔哩哔哩视频 (bilibili.com)](https://space.bilibili.com/407024147)
+  [秋雨coding的个人空间-秋雨coding个人主页-哔哩哔哩视频 (bilibili.com)](https://space.bilibili.com/407024147)
 
 ## 更新日志
 
@@ -590,17 +575,17 @@ From Zero To Hero！是我写博客以来，一直坚信的铭言。
 
 ## 交流群
 
-相遇即是缘分，方才送你一份**优质的资料（包括方才自己输出的ES、前端、Mysql系列的知识图谱，软考架构师资料，方才阅读过的优质书籍等等资料）**。
+相遇即是缘分，秋雨送你一份**优质的资料（包括秋雨自己输出的ES、前端、Mysql系列的知识图谱，软考架构师资料，秋雨阅读过的优质书籍等等资料）**。
 
-也可备注加群，方才拉你进入**优质的技术交流群（<font color="red">日常分享高质量的技术文章、优质的资料、实时资讯共享等</font>）**。
+也可备注加群，秋雨拉你进入**优质的技术交流群（<font color="red">日常分享高质量的技术文章、优质的资料、实时资讯共享等</font>）**。
 
 ![技术资料](https://fangcaicoding.cn/oss/wechat-share.png)
 
 
 ## 知识星球
 
-**“学编程，一定要系统化”**——若你也是系统学习的践行者，或不知道该如何系统学习，欢迎加入方才兄的知识星球，期待与你一起 From Zero To Hero！
+**“学编程，一定要系统化”**——若你也是系统学习的践行者，或不知道该如何系统学习，欢迎加入秋雨兄的知识星球，期待与你一起 From Zero To Hero！
 
-(ps：方才兄的知识星球开始试运营啦！后续会持续输出完整的编程技术系列（详情见知识图谱）**目前试运营阶段，只要38！！一杯奶茶钱，不仅可以学到知识，还可以围观方才兄的自媒体之路！**)
+(ps：秋雨兄的知识星球开始试运营啦！后续会持续输出完整的编程技术系列（详情见知识图谱）**目前试运营阶段，只要38！！一杯奶茶钱，不仅可以学到知识，还可以围观秋雨兄的自媒体之路！**)
 
 ![星球优惠卷](https://fangcaicoding.cn/oss/xingqiu.png)

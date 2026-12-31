@@ -5,6 +5,11 @@ export const isValidId = (id) => /^[1-9]\d{0,8}$/.test(String(id ?? ''))
 
 export const percent = (done, total) => total ? Math.round(done * 100 / total) : 0
 
+export const monthDay = (d) => {
+    const [, m, day] = (d || '').split('-')
+    return m ? `${Number(m)}月${Number(day)}日` : ''
+}
+
 export const countdownText = (days) => {
     if (days === null || days === undefined) return '未设置考试日期'
     if (days > 0) return `距考试 ${days} 天`

@@ -12,6 +12,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 /**
  * 个人刷题接口，需要登录。所有读写都限定在当前登录用户。
  */
@@ -31,6 +33,19 @@ public class PracticeController {
     @GetMapping("/paper/{paperId}/current")
     public FcResult<PracticeRes.Detail> current(@PathVariable Integer paperId) {
         return FcResult.SUCCESS(practiceService.currentPaperRecord(paperId, me()));
+    }
+
+    @Operation(summary = "所有进行中的试卷练习")
+    @GetMapping("/papers/active")
+    public FcResult<List<PracticeRes.Active>> activePapers() {
+        return FcResult.SUCCESS(practiceService.activePapers(me()));
+    }
+
+    @Operation(summary = "每日一练首页，不自动出题")
+    @GetMapping("/daily")
+    public FcResult<PracticeRes.DailyOverview> dailyOverview(@RequestParam(required = false) Integer cateId,
+                                                             @RequestParam(required = false) String month) {
+        return FcResult.SUCCESS(practiceService.dailyOverview(cateId, me(), month));
     }
 
     @Operation(summary = "获取或生成今天的每日一练")
@@ -56,9 +71,10 @@ public class PracticeController {
     public FcResult<FcPageRes<PracticeRes.Record>> records(@RequestParam(required = false) Integer mode,
                                                            @RequestParam(required = false) Integer cateId,
                                                            @RequestParam(required = false) Integer paperId,
+                                                           @RequestParam(required = false) Integer examMode,
                                                            @RequestParam(required = false) Integer page,
                                                            @RequestParam(required = false) Integer pageSize) {
-        return FcResult.SUCCESS(practiceService.pageRecords(me(), mode, cateId, paperId, page, pageSize));
+        return FcResult.SUCCESS(practiceService.pageRecords(me(), mode, cateId, paperId, examMode, page, pageSize));
     }
 
     @Operation(summary = "刷题记录详情")
@@ -71,6 +87,18 @@ public class PracticeController {
     @PostMapping("/records/{id}/finish")
     public FcResult<PracticeRes.Record> finish(@PathVariable Integer id) {
         return FcResult.SUCCESS(practiceService.finish(id, me()));
+    }
+
+    @Operation(summary = "尚未作答时切换练习或考试模式")
+    @PutMapping("/records/{id}/exam-mode/{examMode}")
+    public FcResult<PracticeRes.Record> examMode(@PathVariable Integer id, @PathVariable Integer examMode) {
+        return FcResult.SUCCESS(practiceService.setExamMode(id, examMode, me()));
+    }
+
+    @Operation(summary = "交卷后生成学习分析")
+    @PostMapping("/records/{id}/analysis")
+    public FcResult<PracticeRes.AiNote> analysis(@PathVariable Integer id) {
+        return FcResult.SUCCESS(practiceService.analyze(id, me()));
     }
 
     @Operation(summary = "错题列表")

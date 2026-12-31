@@ -21,4 +21,7 @@ public class UserProfile extends BaseEntity {
 
     /** 个人简介 */
     private String bio;
+
+    /** AI 积分余额 */
+    private Integer aiPoints;
 }

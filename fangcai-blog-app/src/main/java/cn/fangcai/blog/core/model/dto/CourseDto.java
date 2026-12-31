@@ -43,6 +43,8 @@ public class CourseDto {
     @Schema(description = "顺序号,升序排序")
     private Integer orderNum;
 
+    @Schema(description = "阅读数")
+    private Integer readCt;
 
     @Schema(description = "用户ID", hidden = true)
     private Integer userId;

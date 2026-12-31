@@ -3,15 +3,18 @@
     <template v-slot:main-content>
       <nav class="home-entries" aria-label="快捷入口">
         <router-link v-for="entry in homeEntries" :key="entry.path" :to="entry.path" class="home-entry">
-          <span class="home-entry-icon">
+          <span class="home-entry-icon" :style="{color: entry.color, background: entry.bg}">
             <el-icon :size="22"><component :is="entry.icon"/></el-icon>
           </span>
-          <span class="home-entry-text">
-            <strong>{{ entry.title }}</strong>
-            <small>{{ entry.desc }}</small>
-          </span>
+          <strong class="home-entry-text">{{ entry.title }}</strong>
+          <el-icon class="home-entry-arrow"><ArrowRight/></el-icon>
         </router-link>
       </nav>
+      <div class="subject-filters" role="group" aria-label="考试科目">
+        <el-button size="small" :type="examSubject ? '' : 'primary'" @click="changeSubject('')">全部</el-button>
+        <el-button v-for="name in EXAM_SUBJECTS" :key="name" size="small" :type="examSubject === name ? 'primary' : ''"
+                   @click="changeSubject(name)">{{ name }}</el-button>
+      </div>
       <div  v-infinite-scroll="loadMoreArticles" :infinite-scroll-disabled="listScrollDisabled"
            infinite-scroll-distance="1">
         <el-row :gutter="20">
@@ -19,13 +22,7 @@
             <el-card class="list-card" shadow="hover" @click="viewArticle(article)">
               <h3 class="item-title">{{ article.title }}</h3>
               <p class="item-summary">{{ article.summary }}</p>
-              <div class="item-meta">
-                发布于 {{ article.createTime }}
-                <el-icon>
-                  <View/>
-                </el-icon>
-                {{ article.readCt }}
-              </div>
+              <ListMeta :time="article.createTime" :views="article.readCt" :comments="article.commentCount"/>
             </el-card>
           </el-col>
         </el-row>
@@ -38,11 +35,14 @@
 </template>
 
 <script setup>
+import ListMeta from "@/components/vue/ListMeta.vue";
+import {fillCommentCounts} from "@/api/communityApi.js";
 import {onMounted, ref} from 'vue'
 import {useRouter} from 'vue-router'
 import {ElMessage} from "element-plus";
 import articleApi from "@/api/articleApi.js";
 import {homeEntries} from "@/router/navigation.js";
+import {EXAM_SUBJECTS} from "@/constants/examSubjects.js";
 
 const router = useRouter()
 // 定义响应式数据
@@ -62,11 +62,21 @@ const isInitArticleList = ref(false);
 const listScrollDisabled = ref(false);  // 标记是否禁用滚动加载
 const currentPage = ref(1);  // 当前加载的页码
 const pageSize = 20;  // 每页加载的文章数量
+const examSubject = ref('')
 
 onMounted(async () => {
       await loadMoreArticles()
     }
 )
+
+const changeSubject = async (name) => {
+  examSubject.value = name
+  currentPage.value = 1
+  noMore.value = false
+  listScrollDisabled.value = false
+  isInitArticleList.value = false
+  await loadMoreArticles()
+}
 
 // 加载更多文章的函数
 async function loadMoreArticles() {
@@ -80,9 +90,11 @@ async function loadMoreArticles() {
     const pagePublicArticle = await articleApi.pagePublicArticle({
       page: currentPage.value,
       pageSize: pageSize,
+      examSubject: examSubject.value || undefined,
     });
     noMore.value = true;
     if (pagePublicArticle && pagePublicArticle.records.length > 0) {
+      await fillCommentCounts('articles', pagePublicArticle.records);
       articles.value.push(...pagePublicArticle.records);  // 将新加载的文章添加到文章列表中
       noMore.value = pagePublicArticle.total <= currentPage.value * pageSize;
       currentPage.value += 1;  // 页码递增，准备加载下一页
@@ -115,10 +127,16 @@ const viewArticle = (article) => {
 </script>
 
 <style scoped>
+.subject-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+}
 .home-entries {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
   margin: 10px 0 16px;
 }
 
@@ -126,7 +144,7 @@ const viewArticle = (article) => {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 16px 14px;
+  padding: 22px 18px;
   background: #fff;
   border: 1px solid var(--el-border-color-light);
   border-radius: 10px;
@@ -153,27 +171,19 @@ const viewArticle = (article) => {
   width: 42px;
   height: 42px;
   border-radius: 10px;
-  background: #fff3e8;
-  color: #ff8721;
 }
 
 .home-entry-text {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  flex: 1;
   min-width: 0;
+  font-size: 15px;
 }
 
-.home-entry-text strong {
-  font-size: 16px;
+.home-entry-arrow {
+  color: #c0c4cc;
 }
 
-.home-entry-text small {
-  font-size: 12px;
-  color: #909399;
-}
-
-@media (max-width: 1100px) {
+@media (max-width: 900px) {
   .home-entries {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

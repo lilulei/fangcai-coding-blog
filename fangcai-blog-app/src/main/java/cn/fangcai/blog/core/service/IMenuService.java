@@ -1,5 +1,7 @@
 package cn.fangcai.blog.core.service;
 
+import cn.fangcai.blog.core.model.res.MenuRes;
+
 import java.util.List;
 import java.util.Set;
 
@@ -14,4 +16,6 @@ import java.util.Set;
 public interface IMenuService {
 
     Set<String> listAuthCodeByIds(List<Integer> ids);
+
+    List<MenuRes> listAll();
 }

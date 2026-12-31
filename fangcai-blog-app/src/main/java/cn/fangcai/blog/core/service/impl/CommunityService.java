@@ -279,11 +279,27 @@ public class CommunityService {
     // ---------- 收藏 ----------
 
     public boolean setFavorite(Integer type, Integer id, boolean on, Integer userId) {
+        return setFavorite(type, id, on, userId, null);
+    }
+
+    public boolean setFavorite(Integer type, Integer id, boolean on, Integer userId, String remark) {
         requireUser(userId);
         Key key = key(type, id);
         if (on) {
             support.require(key);
-            favoriteMapper.add(userId, key.type(), key.id(), now());
+            if (key.type() == AI_CHAT) {
+                var chat = support.chatOf(key.id());
+                if (chat == null || !userId.equals(chat.getUserId())) {
+                    throw new FcBusinessException(BlogErrorCodeEnum.COMMUNITY_TARGET_NOT_FOUND);
+                }
+            }
+            if (key.type() == AI_MESSAGE) {
+                var message = support.messageOf(key.id());
+                if (message == null || !userId.equals(message.getUserId()) || !"assistant".equals(message.getRole())) {
+                    throw new FcBusinessException(BlogErrorCodeEnum.COMMUNITY_TARGET_NOT_FOUND);
+                }
+            }
+            favoriteMapper.add(userId, key.type(), key.id(), now(), clipRemark(remark));
         } else {
             // 已下线的内容也允许取消收藏
             favoriteMapper.delete(favoriteOf(userId, key));
@@ -300,6 +316,18 @@ public class CommunityService {
                 .map(f -> new Key(f.getTargetType(), f.getTargetId())).toList());
         return pageRes(p, p.getRecords().stream().map(f -> {
             Target t = targets.get(new Key(f.getTargetType(), f.getTargetId()));
+            if (f.getTargetType() == AI_CHAT) {
+                var chat = support.chatOf(f.getTargetId());
+                if (chat == null || !userId.equals(chat.getUserId())) {
+                    t = null;
+                }
+            }
+            if (f.getTargetType() == AI_MESSAGE) {
+                var message = support.messageOf(f.getTargetId());
+                if (message == null || !userId.equals(message.getUserId())) {
+                    t = null;
+                }
+            }
             return new CommunityRes.Favorite(f.getTargetType(), f.getTargetId(), t == null ? null : t.title(),
                     t == null ? null : t.link(), f.getFavoriteTime());
         }).toList());
@@ -308,5 +336,16 @@ public class CommunityService {
     private static LambdaQueryWrapper<UserFavorite> favoriteOf(Integer userId, Key key) {
         return Wrappers.<UserFavorite>lambdaQuery().eq(UserFavorite::getUserId, userId)
                 .eq(UserFavorite::getTargetType, key.type()).eq(UserFavorite::getTargetId, key.id());
+    }
+
+    private static String clipRemark(String remark) {
+        if (remark == null) {
+            return "";
+        }
+        String text = remark.strip();
+        if (text.length() > 200) {
+            throw badRequest("备注不能超过 200 字");
+        }
+        return text;
     }
 }

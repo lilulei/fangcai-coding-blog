@@ -60,6 +60,10 @@ public class Article extends BaseEntityWithDel {
     @TableField("read_ct")
     private Integer readCt;
 
+    @Schema(description = "考试科目，空表示未归属")
+    @TableField("exam_subject")
+    private String examSubject;
+
     @Schema(description = "状态：0-未发布，1-已发布")
     @TableField("status")
     private Byte status;

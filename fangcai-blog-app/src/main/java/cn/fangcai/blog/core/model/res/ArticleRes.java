@@ -44,6 +44,9 @@ public class ArticleRes {
     @Schema(description = "阅读数")
     private Integer readCt;
 
+    @Schema(description = "考试科目，空表示未归属")
+    private String examSubject;
+
     @Schema(description = "顺序号,升序排序")
     private Integer orderNum;
 

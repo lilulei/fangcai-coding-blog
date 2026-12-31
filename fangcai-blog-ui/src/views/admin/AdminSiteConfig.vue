@@ -21,6 +21,9 @@
                            :disabled="!editable" :aria-label="row.name"/>
                 <el-input-number v-else-if="row.type === 'int'" v-model="row.draft" :min="row.min" :max="row.max"
                                  :precision="0" :value-on-clear="Number(row.value)" :disabled="!editable" :aria-label="row.name"/>
+                <el-input v-else-if="row.secret" v-model="row.draft" type="password" show-password :maxlength="row.max"
+                          :placeholder="row.secretSet ? '已配置，留空保存表示不修改' : '尚未配置'"
+                          :disabled="!editable" :aria-label="row.name" autocomplete="new-password"/>
                 <el-input v-else v-model="row.draft" :maxlength="row.max" show-word-limit :disabled="!editable"
                           :aria-label="row.name"/>
               </template>
@@ -30,7 +33,7 @@
             </el-table-column>
             <el-table-column v-if="editable" label="操作" width="160">
               <template #default="{row}">
-                <el-button link type="primary" :disabled="String(row.draft) === row.value" @click="save(row)">保存</el-button>
+                <el-button link type="primary" :disabled="row.secret ? !String(row.draft || '').trim() : String(row.draft) === row.value" @click="save(row)">保存</el-button>
                 <el-button link :disabled="!row.customized" @click="reset(row)">恢复默认</el-button>
               </template>
             </el-table-column>
@@ -50,7 +53,7 @@ import {attempt, useLoader} from '@/views/community/useCommunity.js'
 
 const editable = userContextStore().hasAuthCode('siteConfig:edit')
 const {data, loading, error, load} = useLoader(async () => (await adminConfigApi.list())
-    .map(i => ({...i, draft: i.type === 'int' ? Number(i.value) : i.value})))
+    .map(i => ({...i, draft: i.secret ? '' : (i.type === 'int' ? Number(i.value) : i.value)})))
 const reload = () => load({keep: true})
 onMounted(reload)
 
@@ -59,7 +62,7 @@ const groups = computed(() => {
   for (const i of data.value || []) (out[i.group] ||= []).push(i)
   return out
 })
-const show = (row) => row.type === 'bool' ? (row.defaultValue === 'true' ? '开启' : '关闭') : (row.defaultValue || '空')
+const show = (row) => row.secret ? (row.secretSet ? '已配置' : '未配置') : (row.type === 'bool' ? (row.defaultValue === 'true' ? '开启' : '关闭') : (row.defaultValue || '空'))
 
 const apply = async (action, msg) => {
   if (await attempt(action)) {

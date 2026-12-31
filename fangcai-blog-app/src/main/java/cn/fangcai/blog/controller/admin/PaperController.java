@@ -47,6 +47,13 @@ public class PaperController {
         return FcResult.SUCCESS(practiceAdminService.getQuestion(id));
     }
 
+    @Operation(summary = "一次保存题目和相关问题")
+    @PutMapping("/question/full")
+    @FcCheckAuth(values = {"question:edit", "question:add"}, type = FcCheckAuth.Type.OR)
+    public FcResult<Integer> saveQuestionFull(@RequestBody @Validated PracticeReq.QuestionFullSave req) {
+        return FcResult.SUCCESS(practiceAdminService.saveFull(req));
+    }
+
     @Operation(summary = "保存题型、选项和正确答案")
     @PutMapping("/question/choice")
     @FcCheckAuth(values = {"question:edit"})
@@ -63,6 +70,22 @@ public class PaperController {
         return FcResult.SUCCESS(true);
     }
 
+
+    @Operation(summary = "设置试卷类型")
+    @PutMapping("/{id}/type")
+    @FcCheckAuth(values = {"question:edit"})
+    public FcResult<Boolean> savePaperType(@PathVariable Integer id, @RequestBody @Validated PracticeReq.PaperType req) {
+        practiceAdminService.savePaperType(id, req.getPaperType());
+        return FcResult.SUCCESS(true);
+    }
+
+
+    @Operation(summary = "获取所有题库分类")
+    @GetMapping("/cate/all")
+    @FcCheckAuth(values = {"question:query", "paper:query"}, type = FcCheckAuth.Type.OR)
+    public FcResult<List<PaperCateRes>> listAllCate() {
+        return FcResult.SUCCESS(paperService.listAllCate());
+    }
 
     @Operation(summary = "获取所有的题库-允许cateId为空")
     @GetMapping("/list/all")

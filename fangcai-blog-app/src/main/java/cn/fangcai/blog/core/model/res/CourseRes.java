@@ -19,9 +19,6 @@ import java.util.List;
 public class CourseRes extends CourseDto {
 
 
-    @Schema(description = "阅读数")
-    private Integer readCt;
-
     private LocalDateTime createTime;
 
     private LocalDateTime updateTime;

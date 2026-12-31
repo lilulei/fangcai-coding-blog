@@ -55,8 +55,9 @@ public class CommunityController {
 
     @Operation(summary = "收藏或取消收藏")
     @PutMapping("/favorites/{type}/{id}/{on}")
-    public FcResult<Boolean> favorite(@PathVariable Integer type, @PathVariable Integer id, @PathVariable Boolean on) {
-        return FcResult.SUCCESS(community.setFavorite(type, id, on, me()));
+    public FcResult<Boolean> favorite(@PathVariable Integer type, @PathVariable Integer id, @PathVariable Boolean on,
+                                      @RequestParam(required = false) String remark) {
+        return FcResult.SUCCESS(community.setFavorite(type, id, on, me(), remark));
     }
 
     @Operation(summary = "我的收藏")
@@ -117,9 +118,10 @@ public class CommunityController {
     @Operation(summary = "积分记录")
     @GetMapping("/points/records")
     public FcResult<FcPageRes<CommunityRes.PointsItem>> pointsRecords(@RequestParam(required = false) String rule,
+                                                                      @RequestParam(required = false) Integer kind,
                                                                       @RequestParam(required = false) Integer page,
                                                                       @RequestParam(required = false) Integer pageSize) {
-        return FcResult.SUCCESS(points.records(me(), rule, page, pageSize));
+        return FcResult.SUCCESS(points.records(me(), rule, kind, page, pageSize));
     }
 
     @Operation(summary = "个人中心")

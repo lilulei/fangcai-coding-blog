@@ -52,7 +52,7 @@
         <el-table-column align="center" prop="picture" label="站点图片" width="150">
           <template #default="scope">
             <el-image
-                :src="scope.row.picture"
+                :src="pictureSrc(scope.row.picture)"
                 alt="图片预览"
                 class="cover-preview"
                 fit="scale-down"
@@ -79,7 +79,7 @@
         </el-table-column>
         <el-table-column align="center" fixed="right" label="操作" min-width="130">
           <template #default="scope">
-            <el-button link type="primary" @click="editSite(scope.row)">编辑</el-button>
+            <el-button link type="primary" data-test="website-edit" @click="editSite(scope.row)">编辑</el-button>
             <el-button link type="danger" @click="deleteSite(scope.row.id)">删除</el-button>
           </template>
         </el-table-column>
@@ -88,10 +88,12 @@
       <el-pagination
           class="pagination-right"
           @current-change="loadSites"
+          @size-change="changeSitePageSize"
           size="large"
-          :current-page="currentPage.value"
+          :current-page="currentPage"
           :page-size="pageSize"
-          layout="total,prev, pager, next"
+          :page-sizes="[10, 20, 50]"
+          layout="total, sizes, prev, pager, next"
           :total="totalSites"
       />
     </template>
@@ -104,18 +106,17 @@
       direction="rtl"
       :show-close="false"
       :destroy-on-close="true"
-      @close="siteDrawerVisible = false;site={}"
+      data-test="website-editor"
+      @close="closeEditor"
       size="40%">
     <el-form :model="site" ref="editForm" label-width="70px">
       <el-form-item label="站点图片">
-        <el-input v-model="site.picture"></el-input>
-        <el-image
-            :src="site.picture"
-            alt="图片预览"
-            class="cover-preview"
-            fit="scale-down"
-            :preview-src-list="[site.picture]"
-            :hide-on-click-modal="true"
+        <PictureUpload
+            v-model="site.picture"
+            preview-alt="图片预览"
+            upload-test="website-picture-upload"
+            input-test="website-picture-input"
+            value-test="website-picture"
         />
       </el-form-item>
       <el-form-item label="站点网址">
@@ -160,7 +161,7 @@
     </el-form>
     <div style="text-align: center; margin-top: 20px;">
       <el-button @click="siteDrawerVisible = false">取消</el-button>
-      <el-button type="primary" @click="saveSite">保存</el-button>
+      <el-button type="primary" data-test="website-save" @click="saveSite">保存</el-button>
     </div>
   </el-drawer>
 
@@ -172,6 +173,8 @@ import {useRouter} from 'vue-router';
 import apiService from '@/api/apiService';
 import {ElMessage, ElMessageBox} from "element-plus";
 import {Hide, Search, View} from "@element-plus/icons-vue";
+import PictureUpload from "@/components/vue/PictureUpload.vue";
+import {pictureSrc} from "@/api/communityApi.js";
 
 const currentPage = ref(1);
 const pageSize = ref(10);
@@ -180,7 +183,7 @@ const totalSites = ref(0);
 const router = useRouter();
 const sites = ref([]);
 const siteDrawerVisible = ref(false)
-const site = ref({
+const blankSite = () => ({
   id: null,
   title: '',
   webUrl: '',
@@ -192,6 +195,7 @@ const site = ref({
   status: 0,
   orderNum: 99
 })
+const site = ref(blankSite())
 const searchDto = reactive({
   title: '',
   status: null,
@@ -201,8 +205,13 @@ const searchDto = reactive({
 const siteCates = ref([]);
 
 
+const closeEditor = () => {
+  siteDrawerVisible.value = false
+  site.value = blankSite()
+}
+
 const editSite = (row) => {
-  Object.assign(site.value, row)
+  site.value = row ? {...blankSite(), ...row} : blankSite()
   siteDrawerVisible.value = true
 }
 
@@ -220,6 +229,10 @@ const loadSites = async (page = 1) => {
   sites.value = pageSite.records;
   totalSites.value = pageSite.total;
 }
+const changeSitePageSize = (size) => {
+  pageSize.value = size;
+  loadSites(1);
+}
 const listCates = async () => {
   siteCates.value = await apiService.listSiteCate();
 }
@@ -234,6 +247,10 @@ const listSiteCate = async () => {
 }
 
 const saveSite = async () => {
+  if (!site.value.picture) {
+    ElMessage.error('请上传站点图片');
+    return
+  }
   let siteId = await apiService.saveSite(site.value);
   if (siteId > 0) {
     ElMessage.success('站点保存成功！');

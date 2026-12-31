@@ -16,4 +16,9 @@ public interface LearnRecordMapper extends BaseMapper<LearnRecord> {
             + "learned = #{learned}")
     int upsert(@Param("userId") Integer userId, @Param("bootcampId") Integer bootcampId, @Param("cardId") Integer cardId,
                @Param("learned") int learned, @Param("learnedTime") LocalDateTime learnedTime);
+
+    /** 开始学习；已有记录时保持原状态 */
+    @Insert("INSERT INTO learn_record (user_id, bootcamp_id, learn_card_id, learned) "
+            + "VALUES (#{userId}, #{bootcampId}, #{cardId}, 0) ON DUPLICATE KEY UPDATE id = id")
+    int start(@Param("userId") Integer userId, @Param("bootcampId") Integer bootcampId, @Param("cardId") Integer cardId);
 }

@@ -22,4 +22,7 @@ public class QuestionPageReq extends PageReq {
     @Schema(description = "题目名称")
     private String name;
 
+    @Schema(description = "考试科目，空表示不过滤")
+    private String examSubject;
+
 }

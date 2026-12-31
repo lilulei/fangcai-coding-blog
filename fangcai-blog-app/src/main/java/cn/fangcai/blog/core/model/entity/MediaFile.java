@@ -21,6 +21,9 @@ public class MediaFile extends BaseEntityWithDel {
     /** 服务端生成的存储文件名 */
     private String storedName;
 
+    /** 存储位置：local、minio 或 oss */
+    private String storageType;
+
     /** 原始文件名，仅用于展示 */
     private String originalName;
 

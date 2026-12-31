@@ -14,7 +14,7 @@
             :lg="{span: 6}">
           <el-card class="card-content" shadow="hover">
             <div class="card-header" @click="clickSite(site)">
-              <img :src="site.picture" class="site-image" alt="对方开了防盗链！就偷个懒了"/>
+              <img :src="pictureSrc(site.picture)" class="site-image" alt="对方开了防盗链！就偷个懒了"/>
               <div class="site-info">
                 <h4>{{ site.title }}</h4>
                 <p>作者: {{ site.author }}</p>
@@ -38,6 +38,7 @@
 <script setup>
 import {onMounted, ref} from "vue";
 import apiService from "@/api/apiService.js";
+import {pictureSrc} from "@/api/communityApi.js";
 import {View} from "@element-plus/icons-vue";
 
 const allSites = ref([{

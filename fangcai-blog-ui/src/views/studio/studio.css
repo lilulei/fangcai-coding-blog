@@ -1,0 +1,71 @@
+.st-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.st-stats > div {
+    padding: 14px;
+    background: #fff;
+    border: 1px solid #e8eaee;
+    border-radius: 10px;
+    text-align: center;
+}
+
+.st-stats strong {
+    display: block;
+    font-size: 24px;
+    line-height: 1.4;
+}
+
+.st-stats span {
+    color: #8492a6;
+    font-size: 13px;
+}
+
+.st-score {
+    color: #f07c16;
+    font-size: 22px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.st-score small {
+    color: #8492a6;
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.st-search {
+    width: 200px;
+}
+
+.st-clamp {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.st-box {
+    padding: 12px 14px;
+    border-radius: 8px;
+    background: #f7f8fa;
+}
+
+.st-box h4 {
+    margin: 0 0 6px;
+    font-size: 14px;
+}
+
+.st-review {
+    background: #f0f9eb;
+    border-left: 3px solid #67c23a;
+}
+
+.st-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}

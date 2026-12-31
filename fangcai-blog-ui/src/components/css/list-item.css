@@ -19,13 +19,24 @@
 }
 
 .item-img {
-    width: 100px; /* 固定宽度 */
+    flex-shrink: 0;
+    width: 90px; /* 竖版封面 */
     height: 120px;
-    object-fit: scale-down; /*保持原有尺寸比例。 */
+    object-fit: cover;
     border-radius: 5px; /* 图片圆角处理 */
 }
 
+.item-cover {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(160deg, #ffb36b, #f07c16);
+    color: #fff;
+}
+
 .item-content {
+    flex: 1;
+    min-width: 0;
     flex-direction: column;
 }
 
@@ -62,6 +73,16 @@
 
 
 @media (max-width: 768px) {
+    .list-card {
+        height: auto;
+        min-height: 130px;
+    }
+
+    .item-img {
+        width: 72px;
+        height: 96px;
+    }
+
     .item-title {
         font-size: 16px;
     }

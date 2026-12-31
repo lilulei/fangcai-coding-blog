@@ -8,144 +8,139 @@
           </template>
         </el-result>
       </el-card>
-      <div v-else v-loading="loading" class="paper-main">
-      <!-- 科目切换、考试倒计时与练习入口 -->
-      <section class="practice-board">
-        <div class="board-top">
-          <div>
-            <h2 class="board-title">{{ activeCate?.name || '软考真题' }}</h2>
-            <div class="countdown" data-test="countdown">
-              <template v-if="activeCate?.examDaysLeft > 0">
-                距离考试还有 <strong>{{ activeCate.examDaysLeft }}</strong> 天
-                <span class="countdown-date">（{{ activeCate.examDate }}）</span>
-              </template>
-              <template v-else>{{ countdownText(activeCate?.examDaysLeft) }}</template>
-            </div>
+      <div v-else v-loading="loading" class="paper-main ua-theme">
+        <!-- 科目切换与考试倒计时 -->
+        <div v-if="allPaperList.length" class="ua-top">
+          <div class="subjects" role="group" aria-label="科目切换">
+            <el-button v-for="cate in allPaperList" :key="cate.cateId" size="small"
+                       :type="activeCategory === cate.cateId ? 'primary' : ''" plain
+                       @click="changeCategory(cate.cateId)">{{ cate.cateName }}</el-button>
           </div>
-          <div v-if="allPaperList.length" class="category-nav" role="group" aria-label="科目切换">
-            <span class="category-label">科目</span>
-            <el-button
-                v-for="cate in allPaperList"
-                :key="cate.cateId"
-                :class="{ 'active-btn': activeCategory === cate.cateId }"
-                :aria-pressed="activeCategory === cate.cateId"
-                @click="changeCategory(cate.cateId)"
-            >
-              {{ cate.cateName }}
-            </el-button>
-          </div>
+          <span v-if="hasExam" class="ua-pill" data-test="countdown" :title="`考试日期：${activeCate.examDate}`">
+            <template v-if="activeCate.examDaysLeft > 0">距离考试仅<b>{{ activeCate.examDaysLeft }}</b>天</template>
+            <template v-else>{{ countdownText(activeCate.examDaysLeft) }}</template>
+          </span>
         </div>
-        <div class="entries">
-          <router-link v-for="e in entries" :key="e.path" :to="withCate(e.path, activeCategory)" class="entry">
-            <el-icon :size="24"><component :is="e.icon"/></el-icon>
-            <span class="entry-text">
-              <b>{{ e.title }}</b>
-              <small>{{ e.desc }}</small>
-            </span>
+
+        <nav class="ua-tiles" aria-label="练习入口">
+          <router-link v-for="e in entries" :key="e.path" :to="withCate(e.path, activeCategory)" :class="['ua-tile', e.tone]">
+            <b>{{ e.title }}</b>
+            <small>{{ e.desc }}</small>
           </router-link>
-        </div>
-      </section>
+        </nav>
 
-      <el-empty v-if="!loading && !allPaperList.length" description="暂时没有发布的试卷"/>
+        <el-empty v-if="!loading && !allPaperList.length" :description="emptyHint">
+          <el-button v-if="!userStore.isLogin()" type="primary" @click="userStore.openLoginDialog()">登录</el-button>
+        </el-empty>
+        <template v-else-if="allPaperList.length">
+          <div class="ua-filters types" role="group" aria-label="试卷类型">
+            <el-button v-for="(name, k) in PAPER_TYPES" :key="k" :type="paperType === Number(k) ? 'primary' : ''"
+                       :aria-pressed="paperType === Number(k)" @click="changeType(Number(k))">{{ name }}</el-button>
+          </div>
 
-      <!-- 试卷列表 -->
-      <el-row :gutter="16" v-for="paperRes in filteredPaperList" :key="paperRes.cateId">
-        <el-col
-            v-for="paperDetail in paperRes.paperList"
-            :key="paperDetail.id"
-            :xs="24"
-            :sm="12"
-            :md="8"
-            :lg="6"
-        >
-          <el-card class="card-content" shadow="hover">
-            <div class="card-main" @click="goToPractice(paperDetail)">
-              <h4 class="site-name">{{ paperDetail.name }}</h4>
-              <div class="meta-info">
-                <span class="category-tag">{{ paperRes.cateName }}</span>
-                <span class="update-time">更新于：{{ formatDate(paperDetail.updateTime) }}</span>
+          <div v-if="!papers.length" class="ua-empty" data-test="papers-empty">
+            <el-icon :size="28"><Document/></el-icon>
+            <p>暂无{{ PAPER_TYPES[paperType] }}试卷</p>
+            <small>可以切换其他类型或科目看看</small>
+          </div>
+          <div v-else class="ua-grid">
+            <!-- cards -->
+            <a v-for="p in papers" :key="p.id" href="#" class="ua-card" data-test="paper-card"
+               @click.prevent="openPaper(p)">
+              <h4 class="site-name" :title="p.name">{{ p.name }}</h4>
+              <div class="line">
+                <span class="category-tag">{{ PAPER_TYPES[typeOf(p)] }}</span>
+                <span>题目数：{{ p.questionTotal || 0 }}</span>
               </div>
-
-              <div class="footer-info">
-                <span class="visit-count">{{ paperDetail.questionTotal || 0 }} 题 · 访问数: {{ paperDetail.readCt }}</span>
-                <el-button
-                    type="primary"
-                    size="small"
-                    class="action-btn"
-                    text
-                    @click.stop="goToPractice(paperDetail)"
-                >
-                  去刷题
-                </el-button>
+              <div class="line">更新于：{{ (p.updateTime || '').slice(0, 10) }}</div>
+              <div class="line foot">
+                <span>访问数：{{ p.readCt || 0 }}</span>
+                <b v-if="active[p.id]" class="resume" :title="`已答 ${active[p.id].answeredCount} / ${active[p.id].totalCount}`">继续刷题</b>
+                <b v-else class="start">开始刷题</b>
               </div>
-            </div>
-          </el-card>
-        </el-col>
-      </el-row>
+            </a>
+          </div>
+        </template>
       </div>
-    </template>
-    <template v-slot:right-top-sidebar-dynamic>
-      <slot name="right-sidebar-dynamic">
-        <!-- 第一板块：固定内容 -->
-        <div class="advertising-class">
-          <h4 class="">扫码即可联系方才</h4>
-          <img src="https://fangcaicoding.cn/oss/fc_private.jpg" alt="QR Code"  class="qr-code"
-               style="border-radius: 5px"/>
-        </div>
-      </slot>
-    </template>
-    <template v-slot:right-sidebar-dynamic>
-      <slot name="right-sidebar-dynamic">
-        <!-- 第一板块：固定内容 -->
-        <div class="advertising-class">
-          <h4 class="flashing-text">助你一次性拿下架构</h4>
-          <img src="https://fangcaicoding.cn/oss/rk-v.jpg" alt="QR Code" @click="commonApi.clickToRk()" class="qr-code"
-               style="border-radius: 5px"/>
-          <p>方才的微信号：fangcaicoding</p>
-        </div>
-      </slot>
+      <el-dialog v-model="modeVisible" title="选择刷题模式" width="min(420px, 92vw)" align-center>
+        <button type="button" :class="['mode', {on: examMode === 0}]" @click="examMode = 0">
+          <span class="mode-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M5 5h6v6H5V5zm8 0h6v6h-6V5zM5 13h6v6H5v-6zm8 0h6v6h-6v-6z"/></svg></span>
+          <span>
+            <b>练习模式</b>
+            <small>适合学习，答完一题立即给出答案</small>
+          </span>
+          <i v-if="examMode === 0" class="mode-check">✓</i>
+        </button>
+        <button type="button" :class="['mode', {on: examMode === 1}]" @click="examMode = 1">
+          <span class="mode-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M7 3h7l5 5v13H7V3zm7 1.5V9h4.5L14 4.5zM9 12h8v1.5H9V12zm0 3.5h8V17H9v-1.5z"/></svg></span>
+          <span>
+            <b>考试模式</b>
+            <small>适合自测，交卷后才查看分数和答案</small>
+          </span>
+          <i v-if="examMode === 1" class="mode-check">✓</i>
+        </button>
+        <template #footer>
+          <div class="mode-foot"><el-button type="primary" @click="startPaper">开始</el-button></div>
+        </template>
+      </el-dialog>
     </template>
   </BasePage>
 </template>
 
 <script setup>
-import {computed, onMounted, ref, watch} from "vue";
+import {computed, onBeforeUnmount, onMounted, ref, watch} from "vue";
 import {useRoute} from "vue-router";
 import practiceApi from "@/api/practiceApi.js";
 import router from "@/router/index.js";
-import commonApi from "@/api/commonApi.js";
 import {userContextStore} from "@/stores/UserContextStore.js";
-import {accuracy, countdownText, withCate} from "@/views/practice/usePractice.js";
+import {accuracy, countdownText, PAPER_TYPES, withCate} from "@/views/practice/usePractice.js";
+import "@/components/css/ui-align.css";
 
 const route = useRoute();
 const userStore = userContextStore();
 const allPaperList = ref([])
 const cateList = ref([])
 const activeCategory = ref(null); // 当前选中的科目ID
+const paperType = ref(1);
 const loading = ref(true);
 const loadError = ref('');
 const stats = ref(null);
+const active = ref({});
+const modeVisible = ref(false);
+const examMode = ref(0);
+const pendingPaper = ref(null);
 
+const typeOf = (p) => PAPER_TYPES[p.paperType] ? p.paperType : 1;
+const emptyHint = computed(() => userStore.isLogin()
+    ? '当前账号还没有开通训练营。真题页只显示已开通的科目。'
+    : '登录后，这里只显示已开通训练营对应的科目。');
 const activeCate = computed(() => cateList.value.find(c => c.id === activeCategory.value));
+const hasExam = computed(() => activeCate.value?.examDaysLeft !== null && activeCate.value?.examDaysLeft !== undefined);
+const catePapers = computed(() => allPaperList.value.find(i => i.cateId === activeCategory.value)?.paperList || []);
+const papers = computed(() => catePapers.value.filter(p => typeOf(p) === paperType.value));
 
 const entries = computed(() => [
-  {path: '/daily-practice', title: '每日一练', icon: 'Calendar', desc: '每天练 5 道选择题'},
-  {path: '/error-questions', title: '错题记录', icon: 'Warning',
-    desc: stats.value ? `${stats.value.pendingErrors} 道待复习` : '登录后查看错题'},
-  {path: '/paper/records', title: '刷题记录', icon: 'Tickets',
-    desc: stats.value ? `已练 ${stats.value.recordCount} 次 · 正确率 ${accuracy(stats.value)}` : '登录后回看记录'},
+  {path: '/daily-practice', title: '每日一练', tone: 'ua-orange', desc: '每天练 5 道选择题，积少成多'},
+  {path: '/error-questions', title: '错题记录', tone: 'ua-purple',
+    desc: stats.value ? `${stats.value.pendingErrors} 道错题待复习` : '登录后查看错题记录'},
+  {path: '/paper/records', title: '刷题记录', tone: 'ua-green',
+    desc: stats.value ? `已练 ${stats.value.recordCount} 次 · 正确率 ${accuracy(stats.value)}` : '登录后查看刷题历史'},
 ]);
 
-// 获取所有试卷数据
+/** 默认展示第一个有试卷的类型 */
+const defaultType = () => Object.keys(PAPER_TYPES).map(Number).find(t => catePapers.value.some(p => typeOf(p) === t)) || 1;
+
 const listPublicAll = async () => {
   loading.value = true;
   loadError.value = '';
   try {
-    const [papers, cates] = await Promise.all([practiceApi.papers(), practiceApi.cates()]);
-    allPaperList.value = papers;
+    const [list, cates] = await Promise.all([practiceApi.papers(), practiceApi.cates()]);
+    allPaperList.value = list;
     cateList.value = cates;
     const wanted = Number(route.query.cateId);
-    activeCategory.value = (papers.find(p => p.cateId === wanted) || papers[0])?.cateId ?? null;
+    activeCategory.value = (list.find(p => p.cateId === wanted) || list[0])?.cateId ?? null;
+    const type = Number(route.query.type);
+    paperType.value = PAPER_TYPES[type] ? type : defaultType();
   } catch (e) {
     loadError.value = e?.message || '加载失败，请稍后重试';
   } finally {
@@ -153,227 +148,164 @@ const listPublicAll = async () => {
   }
 };
 
-// 点击试卷
-const goToPractice = (paperDetail) => {
-  // 生成完整路由地址
-  const routeData = router.resolve({
-    name: 'paperDetail',
-    params: {id: paperDetail.id}
-  });
-
-  // 新标签页打开
-  window.open(routeData.href, '_blank');
+// 继续刷题时直接打开第一道未作答的题
+const paperQuery = (p, mode) => ({
+  name: 'paperDetail',
+  params: {id: p.id, questionId: active.value[p.id]?.nextQuestionId || undefined},
+  query: {examMode: mode},
+});
+const openPaper = (p) => {
+  if (active.value[p.id]) {
+    router.push(paperQuery(p, 0));
+    return;
+  }
+  if (!userStore.isLogin()) {
+    userStore.openLoginDialog();
+    return;
+  }
+  pendingPaper.value = p;
+  examMode.value = 0;
+  modeVisible.value = true;
+};
+const startPaper = () => {
+  if (!pendingPaper.value) return;
+  modeVisible.value = false;
+  router.push(paperQuery(pendingPaper.value, examMode.value));
 };
 
-// 切换科目
+const syncQuery = () => router.replace({path: '/papers', query: {cateId: activeCategory.value, type: paperType.value}});
 const changeCategory = (cateId) => {
   activeCategory.value = cateId;
-  router.replace(withCate('/papers', cateId));
+  paperType.value = defaultType();
+  syncQuery();
+};
+const changeType = (type) => {
+  paperType.value = type;
+  syncQuery();
 };
 
-// 格式化日期
-const formatDate = (dateStr) => {
-  const date = new Date(dateStr);
-  return date.toLocaleString();
+let seq = 0;
+const loadMine = async () => {
+  const current = ++seq;
+  if (!userStore.userContext.id) return;
+  const [s, list] = await Promise.all([
+    practiceApi.stats(activeCategory.value ?? undefined).catch(() => null),
+    practiceApi.activePapers().catch(() => []),
+  ]);
+  if (current !== seq) return;
+  stats.value = s;
+  active.value = Object.fromEntries((list || []).map(a => [a.paperId, a]));
 };
-
-// 根据当前选中的分类ID过滤试卷列表
-const filteredPaperList = computed(() => {
-  return allPaperList.value.filter((item) => item.cateId === activeCategory.value);
+watch(() => userStore.userContext.id, () => {
+  listPublicAll();
 });
-
-watch(() => [userStore.userContext.id, activeCategory.value], async ([uid, cateId]) => {
+watch(() => [userStore.userContext.id, activeCategory.value], () => {
   stats.value = null;
-  if (!uid) return;
-  const res = await practiceApi.stats(cateId ?? undefined).catch(() => null);
-  if (uid === userStore.userContext.id && cateId === activeCategory.value) stats.value = res;
+  active.value = {};
+  loadMine();
 }, {immediate: true});
 
-onMounted(listPublicAll);
+// 试卷在新标签页打开，回到列表时刷新进度
+const onVisible = () => document.visibilityState === 'visible' && loadMine();
+onMounted(() => {
+  listPublicAll();
+  document.addEventListener('visibilitychange', onVisible);
+});
+onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisible));
 </script>
 
 <style scoped>
 .paper-main {
   min-height: 240px;
+  padding: 10px 0 32px;
 }
 
-.practice-board {
-  margin-bottom: 20px;
-  padding: 20px;
-  background: #fff;
-  border-radius: 10px;
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.08);
-}
-
-.board-top {
+.subjects {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 14px;
-  margin-bottom: 18px;
-}
-
-.board-title {
-  margin: 0 0 6px;
-  font-size: 20px;
-  color: #303133;
-}
-
-.countdown {
-  color: #606266;
-  font-size: 14px;
-}
-
-.countdown strong {
-  color: #f07c16;
-  font-size: 28px;
-  margin: 0 4px;
-}
-
-.countdown-date {
-  color: #909399;
-}
-
-/* 分类导航样式 */
-.category-nav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
   gap: 8px;
 }
-
-.category-nav .el-button + .el-button {
-  margin-left: 0;
-}
-
-.category-label {
-  color: #909399;
-  font-size: 14px;
-}
-
-.entries {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 12px;
-}
-
-.entry {
+.mode {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 16px;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 12px;
+  border: 1px solid #e4e7ed;
   border-radius: 8px;
-  background: #f5f8fc;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+.mode > span:not(.mode-icon) { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.mode.on { border-color: #409eff; background: #f5faff; }
+.mode small { color: #909399; }
+.mode-icon {
+  display: inline-flex !important;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: #ecf5ff;
   color: #409eff;
-  text-decoration: none;
-  transition: background .2s;
+  font-weight: 700;
 }
+.mode-check { width: 18px; height: 18px; border-radius: 50%; background: #409eff; color: #fff; font-style: normal; font-size: 12px; line-height: 18px; text-align: center; }
+.mode-foot { text-align: center; }
 
-.entry:hover {
-  background: #e8f1fd;
+.types {
+  margin-bottom: 22px;
 }
-
-.entry-text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.entry-text b {
-  color: #303133;
-}
-
-.entry-text small {
-  color: #8492a6;
-  font-size: 12px;
-}
-
-
-.active-btn {
-  background-color: #409eff !important;
-  color: white !important;
-}
-
-
-.site-info h4 {
-  font-size: 16px;
-}
-
-
-.site-info a {
-  text-decoration: none;
-}
-
 
 .site-name {
-  flex: 1;
-  margin: 0;
+  margin: 0 0 18px;
+  min-height: 22px;
   font-size: 16px;
-  color: #333;
   line-height: 1.4;
+  color: #333;
   overflow: hidden;
   display: -webkit-box;
-  -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
-.card-content {
-  cursor: pointer;
-  transition: transform 0.3s;
-  border-radius: 10px;
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-  min-height: 120px;
-  margin-bottom: 16px;
+.line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: #999;
+  white-space: nowrap;
+}
 
+.foot {
+  margin: auto 0 0;
+  padding-top: 6px;
+}
 
-  &:hover {
-    transform: translateY(-8px);
-  }
+.category-tag {
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: #f0f2f5;
+  color: #ff8721;
+}
 
-  .card-main {
-    display: flex;
-    flex-direction: column;
-    height: 120px;
-  }
+.start {
+  color: #409eff;
+}
 
-  .meta-info {
-    display: flex;
-    flex-direction: column;
-    font-size: 12px;
+.resume {
+  color: #67c23a;
+}
 
-    .category-tag {
-      background: #f0f2f5;
-      color: #666;
-      border-radius: 4px;
-      align-self: flex-start;
-    }
-
-    .update-time {
-      padding-top: 10px;
-      color: #999;
-    }
-  }
-
-
-  .footer-info {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    margin-top: auto;
-    padding-top: 8px;
-
-
-    .visit-count {
-      font-size: 12px;
-      color: #999;
-    }
-
-    .action-btn {
-      padding: 6px 5px;
-      position: relative;
-      top: 5px;
-    }
+@media (max-width: 1220px) {
+  .paper-main {
+    padding-left: 12px;
+    padding-right: 12px;
   }
 }
 </style>

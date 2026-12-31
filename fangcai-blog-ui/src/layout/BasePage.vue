@@ -5,7 +5,7 @@
       <!-- 左侧 Logo 和标题 -->
       <div class="header-left" @click="selectNavigate('/')">
         <img src="/logo.jpg" alt="网站Logo" class="header-logo"/>
-        <h1 class="header-title">方才coding</h1>
+        <h1 class="header-title">秋雨coding</h1>
       </div>
 
       <!-- 导航栏（桌面端） -->
@@ -16,13 +16,13 @@
           :ellipsis="false"
           @select="selectNavigate"
           class="main-nav"
-          style="padding-left: 20px; --el-menu-active-color: #ff8721;"
+          style="--el-menu-active-color: #ff8721;"
       >
         <el-menu-item v-for="item in navItems" :key="item.path" :index="item.path">{{ item.title }}</el-menu-item>
       </el-menu>
 
       <!-- 导航栏（手机端） -->
-      <el-dropdown v-else class="mobile-nav">
+      <el-dropdown v-else class="mobile-nav" trigger="click">
         <el-button text class="mobile-nav-button">
           导航
         </el-button>
@@ -37,15 +37,15 @@
 
       <!-- 中央 副标题 -->
       <div class="header-center">
-        <p class="header-subtitle">From Zero To Hero！积跬步以至千里！</p>
+        <p class="header-subtitle">From Zero To Hero！</p>
       </div>
 
       <!-- 右侧 用户信息 -->
       <div class="header-right">
         <div class="right-item" @click="openSearch" @keyup.ctrl.k="openSearch">
           <el-input
-              style="width: 150px"
-              size="default"
+              style="width: 96px"
+              size="small"
               placeholder="搜索 ctrl+k"
               :suffix-icon="Search"
           />
@@ -120,7 +120,7 @@
   </aside>
 
   <footer class="footer-container">
-    <p>2024 © 方才coding. All rights reserved. <a
+    <p>{{ year }} © 秋雨coding. All rights reserved. <a
         href="https://beian.miit.gov.cn"
         target="_blank"
         rel="noopener noreferrer"
@@ -134,8 +134,12 @@
 
 
   <!--  搜索对话框-->
-  <el-dialog v-model="showSearchDialog" class="search-dialog-class" :show-close="false" @opened="openSearch">
-    <!--     使用 ref 绑定 el-input -->
+  <el-dialog v-model="showSearchDialog" class="search-dialog-class" width="min(560px, 92vw)" align-center
+             :show-close="false" @opened="focusSearch">
+    <div class="search-tabs">
+      <button type="button" :class="{active: searchMode === 'keyword'}" @click="setSearchMode('keyword')">关键词</button>
+      <button type="button" :class="{active: searchMode === 'semantic'}" @click="setSearchMode('semantic')">语义</button>
+    </div>
     <el-input
         ref="searchInput"
         class="search-input"
@@ -144,9 +148,9 @@
         placeholder="请输入搜索内容"
         :prefix-icon="Search"
         @input="performSearch"
-        style="margin-bottom: 10px;"
     />
-    <div v-if="searchResults.length">
+    <p v-if="!searchStr.trim()" class="search-hint">输入关键词或一句描述开始搜索</p>
+    <div v-else-if="searchResults.length">
       <p v-for="(item, index) in searchResults"
          :key="index"
          class="search-result"
@@ -154,9 +158,7 @@
       >
         {{ index + 1 }}. {{ item.title }}</p>
     </div>
-    <div v-else>
-      <p style="padding-left: 15px">没有搜索结果...</p>
-    </div>
+    <p v-else class="search-hint">没有搜索结果...</p>
   </el-dialog>
 
   <!-- 登录弹窗 -->
@@ -278,6 +280,7 @@
     </div>
   </el-dialog>
 
+  <StudyDock/>
 </template>
 
 <script setup>
@@ -292,6 +295,7 @@ import {useMobile} from "@/components/js/UseMobile.js";
 import {navItems, userEntries} from "@/router/navigation.js";
 import {refreshUnread, unreadCount} from "@/stores/unreadStore.js";
 import {firstAdminPath, needsLogin} from "@/router/registry.js";
+import StudyDock from "@/components/vue/StudyDock.vue";
 
 // 本地微信登录测试面板只在开发环境加载，生产构建中不包含
 const DevWxLoginPanel = import.meta.env.DEV
@@ -338,8 +342,8 @@ const showLoginDialog = computed({
 const loggingIn = ref(false);
 const devWxLoginEnabled = ref(false);
 
-// 判断是否为手机端
-const {isMobile} = useMobile();
+// 七项导航在较窄的桌面窗口放不下，提前切换为下拉菜单
+const {isMobile} = useMobile(1080);
 
 
 const loginForm = reactive({
@@ -398,18 +402,25 @@ const clickAdvertise = () => {
   window.open("https://gitee.com/fangcaicoding/fangcai-coding-blog", '_blank');
 }
 
+const year = new Date().getFullYear();
 const showSearchDialog = ref(false);
 const searchStr = ref('');
 const searchResults = ref([]);
 const searchInput = ref(null);
+const searchMode = ref('keyword');
+
+const focusSearch = () => {
+  nextTick(() => searchInput.value?.focus());
+};
 
 const openSearch = () => {
   showSearchDialog.value = true;
-  // 保证在对话框完全打开后聚焦，在 DOM 更新完成后执行的代码
-  nextTick(() => {
-    // 通过 ref 直接调用 el-input 实例的方法
-    searchInput.value.focus();
-  });
+  focusSearch();
+};
+
+const setSearchMode = (mode) => {
+  searchMode.value = mode;
+  performSearch();
 };
 
 const performSearch = async () => {
@@ -418,11 +429,9 @@ const performSearch = async () => {
     searchResults.value = [];
     return;
   }
-  const pagePublicArticle = await articleApi.pagePublicArticle({
-    page: 1,
-    pageSize: 50,
-    title: trimmedQuery
-  });
+  const req = {page: 1, pageSize: 50, title: trimmedQuery};
+  if (searchMode.value === 'semantic') req.summary = trimmedQuery;
+  const pagePublicArticle = await articleApi.pagePublicArticle(req);
   searchResults.value = pagePublicArticle.records;
 };
 
@@ -526,7 +535,7 @@ const loginByName = () => doLogin(() => userApi.loginByName({
 
 // 导航栏选择逻辑
 const selectNavigate = (key) => {
-  router.push(key);
+  router.push(navItems.find(i => i.path === key)?.to || key);
 };
 
 
@@ -605,14 +614,22 @@ const handleKeydown = (event) => {
   padding: 0 14px;
 }
 
-/* 导航增加到五项后，给副标题留出的空间相应调整 */
+.main-nav {
+  padding-left: 20px;
+}
+
+.header-right {
+  flex-shrink: 0;
+}
+
 .header-center {
   min-width: 0;
   padding-left: 32px;
   overflow: hidden;
+  text-align: center;
 }
 
-@media (max-width: 1320px) {
+@media (max-width: 1280px) {
   .header-center {
     visibility: hidden;
     padding-left: 0;
@@ -662,9 +679,13 @@ const handleKeydown = (event) => {
   }
 }
 
-@media (min-width: 769px) and (max-width: 960px) {
+@media (min-width: 769px) and (max-width: 1200px) {
+  .main-nav {
+    padding-left: 10px;
+  }
+
   .main-nav .el-menu-item {
-    padding: 0 8px;
+    padding: 0 10px;
   }
 
   .right-item {
@@ -682,6 +703,32 @@ const handleKeydown = (event) => {
   display: flex;
   align-items: center;
   position: relative;
+}
+
+.search-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.search-tabs button {
+  border: 0;
+  border-radius: 4px;
+  background: #f2f3f5;
+  padding: 4px 10px;
+  color: #606266;
+  cursor: pointer;
+}
+
+.search-tabs button.active {
+  color: #fff;
+  background: #409eff;
+}
+
+.search-hint {
+  margin: 16px 0 0;
+  color: #909399;
+  font-size: 13px;
 }
 
 .user-nickname {

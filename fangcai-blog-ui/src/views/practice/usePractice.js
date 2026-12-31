@@ -3,10 +3,11 @@ import {userContextStore} from '@/stores/UserContextStore.js'
 
 export {countdownText, isValidId, percent, useLoader} from '@/views/bootcamp/useBootcamp.js'
 
+export const PAPER_TYPES = {1: '综合知识', 2: '案例真题', 3: '论文真题', 4: '专题分类'}
 export const TYPE_NAMES = {0: '问答题', 1: '单选题', 2: '多选题'}
 export const MODE_NAMES = {1: '试卷练习', 2: '每日一练', 3: '错题重练'}
-export const RESULT_NAMES = {0: '回答错误', 1: '回答正确', 2: '已提交'}
-export const RESULT_CLASS = {0: 'wrong', 1: 'right', 2: 'done'}
+export const RESULT_NAMES = {0: '回答错误', 1: '回答正确', 2: '已提交', 3: '已保存，交卷后公布对错'}
+export const RESULT_CLASS = {0: 'wrong', 1: 'right', 2: 'done', 3: 'done'}
 
 export const isChoice = (type) => type === 1 || type === 2
 export const optionKey = (i) => String.fromCharCode(65 + i)

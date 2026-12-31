@@ -54,7 +54,7 @@ public class WechatServiceImpl implements IWechatService {
         if (loginCodeKey.equals(content)) {
             String captcha = RandomUtil.randomNumbers(6);
             cacheService.put(CacheKeyFactory.getWxLoginKey(captcha), wxMsgReq.getFromUserName(), 30);
-            String msg = "【方才coding】登录验证码：" + captcha + " ，请在30秒内输入。\n";
+            String msg = "【秋雨coding】登录验证码：" + captcha + " ，请在30秒内输入。\n";
             matchedConfig = new ConfigWechat();
             matchedConfig.setMsgValue(msg + wechatConfigMap.get(basicKey).getMsgValue());
             matchedConfig.setMsgType(WechatMsgTypeEnum.TEXT.getCode());

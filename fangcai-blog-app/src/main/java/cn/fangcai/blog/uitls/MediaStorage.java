@@ -14,6 +14,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 import java.util.regex.Pattern;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 /**
  * 媒体文件的校验与本地存储。
@@ -21,29 +23,55 @@ import java.util.regex.Pattern;
  */
 public class MediaStorage {
 
-    public static final long MAX_SIZE = 5L * 1024 * 1024;
     static final int MAX_DIMENSION = 10000;
-    private static final Pattern STORED_NAME = Pattern.compile("[0-9a-f]{32}\\.(png|jpg|gif|webp|pdf)");
+    private static final Pattern STORED_NAME = Pattern.compile("[0-9a-f]{32}\\.(png|jpg|gif|webp|pdf|doc|docx|txt|md|mp4|webm)");
+    private static final byte[] OLE_MAGIC = {(byte) 0xD0, (byte) 0xCF, 0x11, (byte) 0xE0, (byte) 0xA1, (byte) 0xB1, 0x1A, (byte) 0xE1};
 
     public enum Kind {
-        PNG("png", "image/png", "png"),
-        JPEG("jpg", "image/jpeg", "jpg", "jpeg"),
-        GIF("gif", "image/gif", "gif"),
-        WEBP("webp", "image/webp", "webp"),
-        PDF("pdf", "application/pdf", "pdf");
+        PNG("png", "image/png", Set.of(), "png"),
+        JPEG("jpg", "image/jpeg", Set.of(), "jpg", "jpeg"),
+        GIF("gif", "image/gif", Set.of(), "gif"),
+        WEBP("webp", "image/webp", Set.of(), "webp"),
+        PDF("pdf", "application/pdf", Set.of(), "pdf"),
+        DOC("doc", "application/msword", Set.of("application/vnd.ms-word", "application/x-msword"), "doc"),
+        DOCX("docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                Set.of("application/zip", "application/x-zip-compressed", "application/x-zip"), "docx"),
+        TXT("txt", "text/plain", Set.of(), "txt"),
+        MD("md", "text/markdown", Set.of("text/plain", "text/x-markdown"), "md", "markdown"),
+        MP4("mp4", "video/mp4", Set.of(), "mp4"),
+        WEBM("webm", "video/webm", Set.of(), "webm");
 
         public final String ext;
         public final String mime;
         final Set<String> aliases;
+        final Set<String> extraMimes;
 
-        Kind(String ext, String mime, String... aliases) {
+        Kind(String ext, String mime, Set<String> extraMimes, String... aliases) {
             this.ext = ext;
             this.mime = mime;
+            this.extraMimes = extraMimes;
             this.aliases = Set.of(aliases);
         }
 
         public boolean isImage() {
-            return this != PDF;
+            return this != PDF && this != DOC && this != DOCX && this != TXT && this != MD
+                    && this != MP4 && this != WEBM;
+        }
+
+        public boolean isWord() {
+            return this == DOC || this == DOCX;
+        }
+
+        public boolean isDocument() {
+            return this == PDF || this == DOC || this == DOCX || this == TXT || this == MD;
+        }
+
+        public boolean isVideo() {
+            return this == MP4 || this == WEBM;
+        }
+
+        public long maxSize(long maxFileSize, long maxVideoSize) {
+            return isVideo() ? maxVideoSize : maxFileSize;
         }
 
         static Kind ofExt(String ext) {
@@ -80,25 +108,28 @@ public class MediaStorage {
         return name;
     }
 
-    public static void checkSize(long size) {
+    public static void checkSize(long size, long max, String message) {
         if (size <= 0) {
             throw bad("文件内容为空");
         }
-        if (size > MAX_SIZE) {
-            throw bad("文件不能超过 5MB");
+        if (size > max) {
+            throw bad(message);
         }
     }
 
-    public static Kind detect(String originalName, String declaredType, byte[] data) {
-        checkSize(data == null ? 0 : data.length);
+    public static Kind detect(String originalName, String declaredType, byte[] data,
+                              long maxFileSize, long maxVideoSize) {
         String name = displayName(originalName);
         int dot = name.lastIndexOf('.');
         Kind kind = dot < 0 ? null : Kind.ofExt(name.substring(dot + 1).toLowerCase(Locale.ROOT));
         if (kind == null) {
-            throw bad("仅支持 PNG、JPG、GIF、WebP 图片和 PDF 文件");
+            throw bad("仅支持 PNG、JPG、GIF、WebP 图片、PDF、Word、TXT、Markdown、MP4 和 WebM");
         }
+        long max = kind.maxSize(maxFileSize, maxVideoSize);
+        checkSize(data == null ? 0 : data.length, max,
+                (kind.isVideo() ? "视频不能超过 " : "文件不能超过 ") + MediaUploadLimits.label(max));
         String declared = declaredType == null ? "" : declaredType.split(";")[0].trim().toLowerCase(Locale.ROOT);
-        if (!declared.isEmpty() && !declared.equals("application/octet-stream") && !declared.equals(kind.mime)) {
+        if (!declaredTypeOk(kind, declared)) {
             throw bad("文件类型与扩展名不一致");
         }
         if (!matchesMagic(kind, data)) {
@@ -117,7 +148,74 @@ public class MediaStorage {
             case GIF -> starts(d, 0, ascii("GIF87a")) || starts(d, 0, ascii("GIF89a"));
             case WEBP -> d.length > 16 && starts(d, 0, ascii("RIFF")) && starts(d, 8, ascii("WEBPVP8"));
             case PDF -> starts(d, 0, ascii("%PDF-"));
+            case DOC -> starts(d, 0, OLE_MAGIC) && containsUtf16Le(d, "WordDocument");
+            case DOCX -> looksLikeDocx(d);
+            case TXT, MD -> looksLikeText(d);
+            case MP4 -> d.length > 12 && starts(d, 4, ascii("ftyp"));
+            case WEBM -> starts(d, 0, new byte[]{0x1A, 0x45, (byte) 0xDF, (byte) 0xA3});
         };
+    }
+
+    private static boolean declaredTypeOk(Kind kind, String declared) {
+        return declared.isEmpty() || declared.equals("application/octet-stream")
+                || declared.equals(kind.mime) || kind.extraMimes.contains(declared);
+    }
+
+    /** .docx 是含 word/document.xml 的 ZIP 包 */
+    private static boolean looksLikeDocx(byte[] data) {
+        if (data == null || data.length < 4 || data[0] != 'P' || data[1] != 'K') {
+            return false;
+        }
+        boolean contentTypes = false;
+        boolean document = false;
+        try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(data))) {
+            ZipEntry entry;
+            while ((entry = zip.getNextEntry()) != null) {
+                String name = entry.getName();
+                if ("[Content_Types].xml".equals(name)) {
+                    contentTypes = true;
+                } else if ("word/document.xml".equals(name)) {
+                    document = true;
+                }
+                if (contentTypes && document) {
+                    return true;
+                }
+            }
+        } catch (IOException e) {
+            return false;
+        }
+        return false;
+    }
+
+    private static boolean looksLikeText(byte[] data) {
+        if (data == null || data.length == 0) {
+            return false;
+        }
+        int sample = Math.min(data.length, 4096);
+        for (int i = 0; i < sample; i++) {
+            if (data[i] == 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean containsUtf16Le(byte[] data, String ascii) {
+        byte[] needle = new byte[ascii.length() * 2];
+        for (int i = 0; i < ascii.length(); i++) {
+            needle[i * 2] = (byte) ascii.charAt(i);
+            needle[i * 2 + 1] = 0;
+        }
+        outer:
+        for (int i = 0; i <= data.length - needle.length; i++) {
+            for (int j = 0; j < needle.length; j++) {
+                if (data[i + j] != needle[j]) {
+                    continue outer;
+                }
+            }
+            return true;
+        }
+        return false;
     }
 
     private static byte[] ascii(String s) {

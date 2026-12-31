@@ -83,11 +83,32 @@ public class CommunityAdminController {
         return FcResult.SUCCESS(media.list(req));
     }
 
+    @Operation(summary = "读取上传大小上限")
+    @GetMapping("/media/limits")
+    @FcCheckAuth(values = {"media:page", "media:add"}, type = FcCheckAuth.Type.OR)
+    public FcResult<CommunityRes.MediaLimits> mediaLimits() {
+        return FcResult.SUCCESS(media.limits());
+    }
+
+    @Operation(summary = "查看媒体文件及引用")
+    @GetMapping("/media/{id}")
+    @FcCheckAuth(values = {"media:page"})
+    public FcResult<CommunityRes.MediaDetail> mediaDetail(@PathVariable Integer id) {
+        return FcResult.SUCCESS(media.detail(id));
+    }
+
     @Operation(summary = "上传媒体文件")
     @PostMapping("/media")
     @FcCheckAuth(values = {"media:add"})
     public FcResult<CommunityRes.Media> upload(@RequestParam(value = "file", required = false) MultipartFile file) {
         return FcResult.SUCCESS(media.upload(file, FcAuthContext.getUserIdAsInt()));
+    }
+
+    @Operation(summary = "上传文档并转成 Markdown")
+    @PostMapping("/media/markdown")
+    @FcCheckAuth(values = {"media:add"})
+    public FcResult<CommunityRes.MediaMarkdown> markdown(@RequestParam(value = "file", required = false) MultipartFile file) {
+        return FcResult.SUCCESS(media.convert(file, FcAuthContext.getUserIdAsInt()));
     }
 
     @Operation(summary = "删除媒体文件")

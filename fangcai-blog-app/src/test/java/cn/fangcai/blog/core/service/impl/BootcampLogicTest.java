@@ -3,6 +3,7 @@ package cn.fangcai.blog.core.service.impl;
 import cn.fangcai.blog.controller.BootcampStudyController;
 import cn.fangcai.blog.controller.admin.BootcampAdminController;
 import cn.fangcai.blog.controller.admin.LearnCardAdminController;
+import cn.fangcai.blog.controller.rbac.UserController;
 import cn.fangcai.blog.core.model.entity.AnkiCard;
 import cn.fangcai.blog.core.model.entity.AnkiProgress;
 import cn.fangcai.blog.core.model.entity.PunchRecord;
@@ -69,12 +70,31 @@ class BootcampLogicTest {
                 3, progress(TODAY.plusDays(30), 30, TODAY),
                 9, progress(TODAY, 1, TODAY));
         assertThat(BootcampService.calcAnkiStats(cards, progress, TODAY))
-                .isEqualTo(new BootcampRes.AnkiStats(3, 1, 1, 1, 1, 1));
+                .isEqualTo(new BootcampRes.AnkiStats(3, 1, 1, 1, 1, 1, 2, 50, 67));
+    }
+
+    @Test
+    void examDateFallsBackToMatchingPaperCategory() {
+        LocalDate campDate = LocalDate.of(2027, 6, 1);
+        LocalDate cateDate = LocalDate.of(2027, 5, 23);
+        Map<String, LocalDate> cates = Map.of("系统架构设计师", cateDate);
+        assertThat(BootcampService.resolveExamDate(campDate, "系统架构设计师", "系统架构设计师", cates)).isEqualTo(campDate);
+        assertThat(BootcampService.resolveExamDate(null, "系统架构设计师", "别的标题", cates)).isEqualTo(cateDate);
+        assertThat(BootcampService.resolveExamDate(null, "", "系统架构设计师", cates)).isEqualTo(cateDate);
+        assertThat(BootcampService.resolveExamDate(null, "操作系统", "操作系统冲刺营", cates)).isNull();
+    }
+
+    @Test
+    void articleProgressStaysBelowCompleteUntilEveryArticleIsLearned() {
+        assertThat(BootcampService.articleProgress(0, 2)).isZero();
+        assertThat(BootcampService.articleProgress(1, 2)).isEqualTo(50);
+        assertThat(BootcampService.articleProgress(2, 2)).isEqualTo(100);
+        assertThat(BootcampService.articleProgress(0, 0)).isZero();
     }
 
     @Test
     void adminEndpointsRequireSeededAuthCodes() throws Exception {
-        for (String script : List.of("../upgrade/init-data.sql", "../upgrade/upgrade-bootcamp.sql")) {
+        for (String script : List.of("../upgrade/init.sql")) {
             String sql = Files.readString(Path.of(script));
             for (Class<?> c : List.of(BootcampAdminController.class, LearnCardAdminController.class)) {
                 for (Method m : endpoints(c)) {
@@ -85,7 +105,24 @@ class BootcampLogicTest {
                     }
                 }
             }
+            assertThat(sql).contains("'user:bindBootcamp'");
+            assertThat(sql).contains("'bootcamp'");
+            assertThat(sql).contains("owner_type = 'bootcamp'");
         }
+        for (String name : List.of("bootcampOptions", "listBootcamps", "saveBootcamps")) {
+            Method m = Arrays.stream(UserController.class.getDeclaredMethods())
+                    .filter(x -> x.getName().equals(name)).findFirst().orElseThrow();
+            FcCheckAuth auth = m.getAnnotation(FcCheckAuth.class);
+            assertThat(auth).as(name).isNotNull();
+            assertThat(auth.values()).contains("user:bindBootcamp");
+        }
+    }
+
+    @Test
+    void seedBindsTesterToOfficialCamps() throws Exception {
+        String sql = Files.readString(Path.of("../upgrade/seed.sql"));
+        assertThat(sql).contains("dev-wx-mock-tester", "信息系统项目管理师", "系统分析师");
+        assertThat(sql).contains("peer（dev-wx-mock-peer）不写入正式营绑定");
     }
 
     @Test

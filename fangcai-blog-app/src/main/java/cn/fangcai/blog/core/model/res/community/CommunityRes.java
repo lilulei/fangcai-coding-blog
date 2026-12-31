@@ -49,17 +49,19 @@ public final class CommunityRes {
     }
 
     public record Points(int total, int today, int level, String levelName, Integer nextLevelPoints,
-                         int checkinStreak, boolean checkedIn, List<PointsRule> rules, List<PointsItem> recent) {
+                         int checkinStreak, boolean checkedIn, List<PointsRule> rules, List<PointsItem> recent, int balance,
+                         int aiBalance) {
     }
 
     public record PointsItem(Integer id, String ruleCode, String ruleName, int points, String remark,
-                             LocalDateTime time) {
+                             LocalDateTime time, int pointsKind, int balanceAfter) {
     }
 
     public record Profile(Integer id, String loginName, String nickName, String avatar, String avatarStr,
                           String bio, boolean vip, LocalDateTime vipEndTime, LocalDateTime createTime,
                           int points, String levelName, long favorites, long comments, long unreadMessages,
-                          long mindMaps, long learnedCards, long punchDays, int answeredQuestions) {
+                          long mindMaps, long learnedCards, long punchDays, int answeredQuestions,
+                          int balance, int aiPoints) {
     }
 
     public record Category(Integer id, String title, String description) {
@@ -83,10 +85,26 @@ public final class CommunityRes {
     }
 
     public record ConfigItem(String key, String group, String name, String description, String type,
-                             String value, String defaultValue, int min, int max, boolean customized) {
+                             String value, String defaultValue, int min, int max, boolean customized,
+                             boolean secret, boolean secretSet) {
     }
 
     public record Media(Integer id, String name, String contentType, long size, String url, String uploader,
-                        LocalDateTime time) {
+                        LocalDateTime time, String storageType, long refCount) {
+    }
+
+    public record MediaRef(Integer id, String ownerType, Integer ownerId, String ownerTitle, String field) {
+    }
+
+    public record MediaDetail(Integer id, String name, String contentType, long size, String url, String uploader,
+                              LocalDateTime time, String storageType, long refCount, List<MediaRef> refs) {
+    }
+
+    /** 图片、PDF、Word 和文本上限、视频上限，单位字节 */
+    public record MediaLimits(long maxFileSize, long maxVideoSize) {
+    }
+
+    /** 上传文档并转成 Markdown。file 是已保存的原文件，markdown 是转换后的正文。 */
+    public record MediaMarkdown(Media file, String markdown) {
     }
 }

@@ -9,8 +9,9 @@ import java.time.LocalDateTime;
 
 public interface UserFavoriteMapper extends BaseMapper<UserFavorite> {
 
-    @Insert("INSERT INTO user_favorite (user_id, target_type, target_id, favorite_time) VALUES (#{userId}, #{type}, #{targetId}, #{now}) "
+    @Insert("INSERT INTO user_favorite (user_id, target_type, target_id, favorite_time, remark) "
+            + "VALUES (#{userId}, #{type}, #{targetId}, #{now}, #{remark}) "
             + "ON DUPLICATE KEY UPDATE id = id")
     int add(@Param("userId") Integer userId, @Param("type") int type, @Param("targetId") Integer targetId,
-            @Param("now") LocalDateTime now);
+            @Param("now") LocalDateTime now, @Param("remark") String remark);
 }

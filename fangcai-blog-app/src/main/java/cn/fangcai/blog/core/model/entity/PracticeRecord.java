@@ -22,6 +22,8 @@ public class PracticeRecord extends BaseEntity {
 
     private Integer userId;
     private Integer mode;
+    /** 作答模式：0-练习 1-考试 */
+    private Integer examMode;
     private Integer paperId;
     private Integer paperCateId;
     private String title;

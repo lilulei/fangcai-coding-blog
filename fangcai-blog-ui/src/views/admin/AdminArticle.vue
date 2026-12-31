@@ -7,7 +7,7 @@
         <el-input
             style="width: 300px"
             size="large"
-            v-model="articleQueryReq.searchStr"
+            v-model="articleQueryReq.title"
             clearable
             placeholder="根据标题搜索"
             :prefix-icon="Search"
@@ -16,6 +16,9 @@
           <el-option label="不限制" :value="0" />
           <el-option label="需登录" :value="1" />
           <el-option label="需VIP" :value="2" />
+        </el-select>
+        <el-select v-model="articleQueryReq.examSubject" placeholder="考试科目" clearable style="width: 180px">
+          <el-option v-for="name in EXAM_SUBJECTS" :key="name" :label="name" :value="name"/>
         </el-select>
         <el-select v-model="articleQueryReq.status" placeholder="发布状态" clearable  style="width: 120px">
           <el-option label="未发布" :value="0" />
@@ -42,7 +45,7 @@
           >
             <el-button type="success" icon="Sort" @click="initOrderNum">重排序</el-button>
           </el-tooltip>
-          <el-button type="primary" icon="Plus" @click="editContent(null)">新增文章</el-button>
+          <el-button type="primary" icon="Plus" @click="editArticle(null)">新增文章</el-button>
         </div>
       </div>
 
@@ -58,6 +61,9 @@
               {{ scope.row.title }}
             </el-link>
           </template>
+        </el-table-column>
+        <el-table-column align="center" label="考试科目" width="150">
+          <template #default="scope">{{ scope.row.examSubject || '未归属' }}</template>
         </el-table-column>
         <el-table-column align="center" prop="id" label="主键" width="80"/>
         <el-table-column align="center" prop="readCt" label="阅读数" width="80"/>
@@ -85,8 +91,7 @@
         </el-table-column>
         <el-table-column align="center" fixed="right" label="操作" min-width="120">
           <template #default="scope">
-            <el-button link type="primary" @click="editArticle(scope.row)">编辑</el-button>
-            <el-button link type="success" @click="editContent(scope.row.id)">编辑MD</el-button>
+            <el-button link type="primary" data-test="article-edit" @click="editArticle(scope.row.id)">编辑</el-button>
             <el-button link type="danger" @click="deleteArticle(scope.row.id)">删除</el-button>
           </template>
         </el-table-column>
@@ -94,63 +99,16 @@
       <el-pagination
           class="pagination-right"
           @current-change="loadArticles"
+          @size-change="changeArticlePageSize"
           size="large"
-          :current-page="articleQueryReq.currentPage"
+          :current-page="articleQueryReq.page"
           :page-size="articleQueryReq.pageSize"
-          layout="total,prev, pager, next"
+          :page-sizes="[10, 20, 50]"
+          layout="total, sizes, prev, pager, next"
           :total="totalArticles"
       />
     </template>
   </AdminBasePage>
-
-  <!-- 抽屉组件 -->
-  <el-drawer
-      title="编辑文章"
-      :model-value="drawerVisible"
-      direction="rtl"
-      :show-close="false"
-      :destroy-on-close="true"
-      @close="drawerVisible = false"
-      size="40%">
-    <el-form :model="article" ref="editForm" label-width="70px">
-      <el-form-item label="标题">
-        <el-input v-model="article.title"></el-input>
-      </el-form-item>
-      <el-form-item label="摘要">
-        <el-input type="textarea" v-model="article.summary" :rows="6"></el-input>
-      </el-form-item>
-      <el-form-item label="状态">
-        <el-select v-model="article.status" placeholder="请选择状态">
-          <el-option label="未发布" :value="0"></el-option>
-          <el-option label="已发布" :value="1"></el-option>
-        </el-select>
-      </el-form-item>
-      <el-form-item label="顺序号">
-        <el-input-number v-model="article.orderNum" :min="1"></el-input-number>
-      </el-form-item>
-      <el-form-item label="限制类型">
-        <el-select v-model="article.limitType" placeholder="请选择限制类型">
-          <el-option label="不限制" :value="0"></el-option>
-          <el-option label="需登录" :value="1"></el-option>
-          <el-option label="需VIP" :value="2"></el-option>
-        </el-select>
-      </el-form-item>
-      <el-form-item label="免限比例">
-        <el-input-number v-model="article.readLimitRatio" :min="0" :max="99" :step="5"></el-input-number>
-        <span style="margin-left: 10px; color: #909399; font-size: 12px;">%（仅对需限制的文章有效）</span>
-      </el-form-item>
-      <el-form-item label="创建时间">
-        <el-date-picker v-model="article.createTime" type="datetime" disabled></el-date-picker>
-      </el-form-item>
-      <el-form-item label="阅读数">
-        <el-input-number v-model="article.readCt" :min="0" disabled></el-input-number>
-      </el-form-item>
-    </el-form>
-    <div style="text-align: center; margin-top: 20px;">
-      <el-button @click="drawerVisible = false">取消</el-button>
-      <el-button type="primary" @click="saveArticle">保存</el-button>
-    </div>
-  </el-drawer>
 </template>
 
 <script setup>
@@ -159,53 +117,50 @@ import {useRouter} from 'vue-router';
 import {ElMessage, ElMessageBox} from "element-plus";
 import {Hide, Search, View} from "@element-plus/icons-vue";
 import articleApi from "@/api/articleApi.js";
+import {EXAM_SUBJECTS} from "@/constants/examSubjects.js";
 
 
 
 const totalArticles = ref(0);
 
-const articleQueryReq = ref({
-  currentPage: 1,
+const blankArticleQuery = () => ({
+  page: 1,
   pageSize: 10,
   title: '',
+  examSubject: '',
   limitType: null,
   status: null,
   orderField: 0,
   isAsc: true
 });
 
-const router = useRouter();
-// 定义响应式数据
-const articles = ref([]);
-const drawerVisible = ref(false)
-const article = ref({
-  title: '',
-  picture: '',
-  summary: '',
-  status: 0,
-  orderNum: 999,
-  limitType: 0,
-  readLimitRatio: null,
-  createTime: '',
-  readCt: 0
-})
+const articleQueryReq = ref(blankArticleQuery());
 
-// 加载文章数据
-const loadArticles = async (currentPage = 1) => {
-articleQueryReq.value.currentPage = currentPage;
-  const pagePublicArticle = await articleApi.pageArticle(articleQueryReq.value);
-  if (pagePublicArticle && pagePublicArticle.records.length > 0) {
-    articles.value = [];
-    totalArticles.value = pagePublicArticle.total;
+const router = useRouter();
+const articles = ref([]);
+
+// 加载文章数据。后端页码从 1 开始，字段名是 page。
+const loadArticles = async (page = 1) => {
+  articleQueryReq.value.page = page;
+  const pagePublicArticle = await articleApi.pageArticle({
+    ...articleQueryReq.value,
+    title: (articleQueryReq.value.title || '').trim(),
+    examSubject: articleQueryReq.value.examSubject || undefined,
+  });
+  articles.value = [];
+  totalArticles.value = pagePublicArticle?.total || 0;
+  if (pagePublicArticle && pagePublicArticle.records && pagePublicArticle.records.length > 0) {
     articles.value.push(...pagePublicArticle.records);
   }
 }
 
+const changeArticlePageSize = (pageSize) => {
+  articleQueryReq.value.pageSize = pageSize;
+  loadArticles(1);
+}
+
 const resetSearch = () => {
-  articleQueryReq.value = {
-    currentPage: 1,
-    pageSize: 10
-  }
+  articleQueryReq.value = blankArticleQuery();
   loadArticles(1);
 };
 const viewArticle = (id) => {
@@ -215,33 +170,16 @@ const viewArticle = (id) => {
 }
 
 
-// 编辑文章基础信息
-const editArticle = (row) => {
-  // 将选中行的数据复制到表单模型中
-  Object.assign(article.value, row)
-  drawerVisible.value = true // 打开抽屉
-}
-
-const saveArticle = async () => {
-  const articleId = await articleApi.editArticle(article.value);
-  if (articleId > 0) {
-    ElMessage.success('文章保存成功！');
-    drawerVisible.value = false;
-    await loadArticles();
-  }
+const editArticle = (id) => {
+  const query = id ? {id} : {};
+  const routeUrl = router.resolve({name: 'editArticle', query}).href;
+  window.open(routeUrl, '_blank');
 }
 
 const uptArticleStatus = async (id, status) => {
   await articleApi.uptArticleStatus(id, status);
   ElMessage.success('发布状态更新成功！');
 }
-
-// 编辑文章内容
-const editContent = (id) => {
-  // 使用 vue-router 生成url，在新标签页打开文章详情页
-  const routeUrl = router.resolve({name: 'editArticle', query: {id: id}}).href;
-  window.open(routeUrl, '_blank');
-};
 
 const initOrderNum = async () => {
   await articleApi.initArticleOrderNum();

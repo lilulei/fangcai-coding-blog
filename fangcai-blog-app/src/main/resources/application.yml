@@ -1,14 +1,18 @@
 server:
   tomcat:
-    max-swallow-size: 20MB
+    # 不能小于图片、PDF 和视频上限中的较大值。默认跟随视频上限。
+    max-swallow-size: ${blog-app-config.media-max-video-size}
   servlet:
     context-path: /api
   port: 7000
 spring:
   servlet:
     multipart:
-      max-file-size: 5MB
-      max-request-size: 6MB
+      # 不能小于 blog-app-config.media-max-file-size 与 media-max-video-size 中的较大值。
+      # 默认跟随视频上限。改大视频上限时这里一起变大；如果图片或 PDF 上限更大，要把这两项改到不小于该上限。
+      max-file-size: ${blog-app-config.media-max-video-size}
+      # 需不小于 max-file-size，并留出 multipart 表单开销。默认 21MB 对应 20MB 视频上限。
+      max-request-size: 200MB
   profiles:
     active: dev
   application:
@@ -23,3 +27,18 @@ blog-app-config:
   dev-wx-login-enabled: false
   # 后台上传的媒体文件存储目录，可用 -Dblog-app-config.media-dir=/data/media 指定
   media-dir: ./media-files
+  # 图片、PDF 和 Word 上限。可用 -Dblog-app-config.media-max-file-size=5MB 覆盖
+  media-max-file-size: 5MB
+  # 视频上限。可用 -Dblog-app-config.media-max-video-size=20MB 覆盖
+  media-max-video-size: 20MB
+  storage:
+    minio:
+      endpoint: ${FANGCAI_MINIO_ENDPOINT:}
+      access-key: ${FANGCAI_MINIO_ACCESS_KEY:}
+      secret-key: ${FANGCAI_MINIO_SECRET_KEY:}
+      bucket: ${FANGCAI_MINIO_BUCKET:}
+    oss:
+      endpoint: ${FANGCAI_OSS_ENDPOINT:}
+      access-key-id: ${FANGCAI_OSS_ACCESS_KEY_ID:}
+      access-key-secret: ${FANGCAI_OSS_ACCESS_KEY_SECRET:}
+      bucket: ${FANGCAI_OSS_BUCKET:}

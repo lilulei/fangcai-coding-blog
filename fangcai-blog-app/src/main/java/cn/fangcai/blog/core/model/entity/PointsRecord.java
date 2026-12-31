@@ -31,6 +31,9 @@ public class PointsRecord extends BaseEntity {
     /** 获得的积分 */
     private Integer points;
 
+    /** 积分种类：1-普通积分 2-AI 积分 */
+    private Integer pointsKind;
+
     /** 说明 */
     private String remark;
 

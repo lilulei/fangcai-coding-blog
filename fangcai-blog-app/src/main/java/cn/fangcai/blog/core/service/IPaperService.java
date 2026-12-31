@@ -23,7 +23,13 @@ public interface IPaperService {
 
     List<PaperCateRes> listAllCate();
 
+    /** 前台科目：只返回当前用户已绑定的正式训练营对应科目，不含示例分类 */
+    List<PaperCateRes> listPublicCate(Integer userId);
+
     List<PaperListRes> listPaperByCate(Integer cateId, StatusEnum status);
+
+    /** 前台试卷列表：范围与 {@link #listPublicCate(Integer)} 相同 */
+    List<PaperListRes> listPublicPaperByCate(Integer cateId, Integer userId);
 
     PaperDetailRes getPaperDetail(Integer id, StatusEnum status);
 

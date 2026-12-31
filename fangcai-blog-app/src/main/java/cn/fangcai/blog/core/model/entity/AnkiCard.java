@@ -31,6 +31,9 @@ public class AnkiCard extends BaseEntityWithDel {
     /** 背面：答案 */
     private String back;
 
+    /** 考试科目，空表示未归属 */
+    private String examSubject;
+
     /** 顺序号,升序排序 */
     private Integer orderNum;
 }

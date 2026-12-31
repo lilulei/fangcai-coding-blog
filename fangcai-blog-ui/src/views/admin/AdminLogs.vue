@@ -68,10 +68,12 @@
       <el-pagination
           class="pagination-right"
           @current-change="loadUserLogs"
+          @size-change="changeLogPageSize"
           size="large"
-          :current-page="currentPage.value"
-          :page-size="20"
-          layout="total, prev, pager, next"
+          :current-page="currentPage"
+          :page-size="pageSize"
+          :page-sizes="[10, 20, 50]"
+          layout="total, sizes, prev, pager, next"
           :total="totalLogs"
       />
     </template>
@@ -92,6 +94,7 @@ import logApi from "@/api/logApi.js";
 
 const router = useRouter();
 const currentPage = ref(1);
+const pageSize = ref(20);
 const totalLogs = ref(0);
 const logDialogVisible = ref(false);
 const userLogs = ref([]);
@@ -155,20 +158,26 @@ const loadUserLogs = async (page = 1) => {
   currentPage.value = page;
   const pageResult = await logApi.page({
     page: currentPage.value,
-    pageSize: 20,
+    pageSize: pageSize.value,
     userId: searchParams.userId,
     clientId: searchParams.clientId,
     logDesc: searchParams.logDesc,
-    startOperateTime: searchParams.operateTimeRange[0],
-    endOperateTime: searchParams.operateTimeRange[1],
+    startOperateTime: searchParams.operateTimeRange?.[0],
+    endOperateTime: searchParams.operateTimeRange?.[1],
   });
   userLogs.value = pageResult.records;
   totalLogs.value = pageResult.total;
 };
 
+const changeLogPageSize = (size) => {
+  pageSize.value = size;
+  loadUserLogs(1);
+};
+
 const resetSearch = () => {
   searchParams.userId = '';
   searchParams.clientId = '';
+  searchParams.logDesc = '';
   searchParams.operateTimeRange = [];
   loadUserLogs(1);
 };

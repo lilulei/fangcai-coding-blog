@@ -6,13 +6,18 @@ import java.time.temporal.ChronoUnit;
 
 import java.time.LocalDate;
 
+import cn.fangcai.blog.consts.ExamSubjects;
 import cn.fangcai.blog.consts.StatusEnum;
+import cn.fangcai.blog.core.mapper.BootcampMapper;
+import cn.fangcai.blog.core.mapper.BootcampUserMapper;
 import cn.fangcai.blog.core.mapper.PaperCateMapper;
 import cn.fangcai.blog.core.mapper.PaperMapper;
 import cn.fangcai.blog.core.mapper.PaperQuestionMapper;
 import cn.fangcai.blog.core.mapper.QuestionMapper;
 import cn.fangcai.blog.core.model.dto.PaperDto;
 import cn.fangcai.blog.core.model.dto.QuestionDto;
+import cn.fangcai.blog.core.model.entity.Bootcamp;
+import cn.fangcai.blog.core.model.entity.BootcampUser;
 import cn.fangcai.blog.core.model.entity.Paper;
 import cn.fangcai.blog.core.model.entity.PaperCate;
 import cn.fangcai.blog.core.model.entity.PaperQuestion;
@@ -36,8 +41,10 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -57,9 +64,15 @@ public class PaperServiceImpl implements IPaperService {
     @Autowired
     private QuestionMapper questionMapper;
     @Autowired
+    private MediaRefService mediaRefs;
+    @Autowired
     private PaperCateMapper paperCateMapper;
     @Autowired
     private PaperQuestionMapper paperQuestionMapper;
+    @Autowired
+    private BootcampMapper bootcampMapper;
+    @Autowired
+    private BootcampUserMapper bootcampUserMapper;
 
 
     @Override
@@ -78,23 +91,43 @@ public class PaperServiceImpl implements IPaperService {
     }
 
     @Override
+    public List<PaperCateRes> listPublicCate(Integer userId) {
+        Set<String> bound = boundOfficialSubjects(userId);
+        if (bound.isEmpty()) {
+            return List.of();
+        }
+        return listAllCate().stream().filter(cate -> bound.contains(cate.getName())).toList();
+    }
+
+    @Override
     public List<PaperListRes> listPaperByCate(Integer cateId, StatusEnum status) {
+        return listPaperByCate(cateId, status, null);
+    }
+
+    @Override
+    public List<PaperListRes> listPublicPaperByCate(Integer cateId, Integer userId) {
+        return listPaperByCate(cateId, StatusEnum.PUBLISHED, boundOfficialSubjects(userId));
+    }
+
+    private List<PaperListRes> listPaperByCate(Integer cateId, StatusEnum status, Set<String> allowedNames) {
+        if (allowedNames != null && allowedNames.isEmpty()) {
+            return new ArrayList<>();
+        }
         List<Paper> papers = paperMapper.selectList(new LambdaQueryWrapper<Paper>()
                 .eq(status != null, Paper::getStatus, status != null ? status.getCode() : null)
                 .eq(cateId != null, Paper::getPaperCateId, cateId)
                 .orderByAsc(Paper::getOrderNum)
         );
-        if (CollUtil.isEmpty(papers)) {
-            return new ArrayList<>();
-        }
-        List<Integer> cateIdList = papers.stream().map(Paper::getPaperCateId).collect(Collectors.toList());
-
         List<PaperCate> paperCateList = paperCateMapper.selectList(new LambdaQueryWrapper<PaperCate>()
                 .select(PaperCate::getId, PaperCate::getName, PaperCate::getOrderNum)
-                .in(PaperCate::getId, cateIdList)
+                .eq(cateId != null, PaperCate::getId, cateId)
+                .in(allowedNames != null, PaperCate::getName, allowedNames)
                 .orderByAsc(PaperCate::getOrderNum));
+        if (paperCateList.isEmpty()) {
+            return new ArrayList<>();
+        }
 
-        // 按 cateId 分组，并且每个 List<Paper> 按 orderNum 升序排序
+        // 没有试卷的科目也返回，方便按已绑定训练营筛选。每个科目内的试卷按顺序号排列
         Map<Integer, List<PaperDto>> cateIdAndPaperMap = papers.stream()
                 .collect(Collectors.groupingBy(Paper::getPaperCateId,
                         Collectors.collectingAndThen(Collectors.toList(),
@@ -105,7 +138,7 @@ public class PaperServiceImpl implements IPaperService {
                         )));
         return paperCateList.stream()
                 .map(cate -> {
-                    List<PaperDto> paperDtoList = cateIdAndPaperMap.get(cate.getId());
+                    List<PaperDto> paperDtoList = cateIdAndPaperMap.getOrDefault(cate.getId(), List.of());
 
                     PaperListRes paperListRes = new PaperListRes();
                     paperListRes.setCateId(cate.getId());
@@ -113,6 +146,33 @@ public class PaperServiceImpl implements IPaperService {
                     paperListRes.setPaperList(paperDtoList);
                     return paperListRes;
                 }).collect(Collectors.toList());
+    }
+
+    /** 当前用户已绑定、且科目属于五个正式训练营的名称 */
+    private Set<String> boundOfficialSubjects(Integer userId) {
+        if (userId == null) {
+            return Set.of();
+        }
+        List<Integer> campIds = bootcampUserMapper.selectList(new LambdaQueryWrapper<BootcampUser>()
+                        .select(BootcampUser::getBootcampId)
+                        .eq(BootcampUser::getUserId, userId))
+                .stream().map(BootcampUser::getBootcampId).toList();
+        if (campIds.isEmpty()) {
+            return Set.of();
+        }
+        Set<String> subjects = new HashSet<>();
+        bootcampMapper.selectList(new LambdaQueryWrapper<Bootcamp>()
+                        .select(Bootcamp::getId, Bootcamp::getTitle, Bootcamp::getSubjectTag, Bootcamp::getStatus)
+                        .in(Bootcamp::getId, campIds)
+                        .eq(Bootcamp::getStatus, StatusEnum.PUBLISHED.getCode()))
+                .forEach(camp -> {
+                    if (ExamSubjects.ALL.contains(camp.getSubjectTag())) {
+                        subjects.add(camp.getSubjectTag());
+                    } else if (ExamSubjects.ALL.contains(camp.getTitle())) {
+                        subjects.add(camp.getTitle());
+                    }
+                });
+        return subjects;
     }
 
 
@@ -167,7 +227,7 @@ public class PaperServiceImpl implements IPaperService {
     public QuestionRes getQuestion(Integer questionId) {
         Question question = questionMapper.selectOne(new LambdaQueryWrapper<Question>()
                 .select(Question::getId, Question::getName, Question::getIntro, Question::getReadCt,
-                        Question::getQuestionType, Question::getChoiceOptions)
+                        Question::getQuestionType, Question::getChoiceOptions, Question::getKnowledgePoint)
                 .eq(Question::getId, questionId));
         return PracticeAdminService.withChoice(question, false);
     }
@@ -213,6 +273,8 @@ public class PaperServiceImpl implements IPaperService {
         Page<Question> selectPage = questionMapper.selectPage(new Page<>(pageReq.getPage(), pageReq.getPageSize()),
                 new LambdaQueryWrapper<Question>()
                         .like(StrUtil.isNotBlank(pageReq.getName()), Question::getName, pageReq.getName())
+                        .eq(!cn.fangcai.blog.consts.ExamSubjects.filter(pageReq.getExamSubject()).isEmpty(),
+                                Question::getExamSubject, cn.fangcai.blog.consts.ExamSubjects.filter(pageReq.getExamSubject()))
                         .orderByDesc(Question::getId));
         List<QuestionRes> questionResList = selectPage.getRecords().stream()
                 .map(q -> PracticeAdminService.withChoice(q, true)).collect(Collectors.toList());
@@ -223,41 +285,62 @@ public class PaperServiceImpl implements IPaperService {
 
     @Override
     public Boolean uptQuestionName(QuestionUptReq uptReq) {
-        return questionMapper.update(new LambdaUpdateWrapper<Question>()
+        boolean ok = questionMapper.update(new LambdaUpdateWrapper<Question>()
                 .set(Question::getName, uptReq.getName())
                 .eq(Question::getId, uptReq.getId())) > 0;
+        if (ok) {
+            mediaRefs.syncQuestion(questionMapper.selectById(uptReq.getId()));
+        }
+        return ok;
     }
 
     @Override
     public Boolean uptQuestionIntro(QuestionUptReq uptReq) {
-        return questionMapper.update(new LambdaUpdateWrapper<Question>()
+        boolean ok = questionMapper.update(new LambdaUpdateWrapper<Question>()
                 .set(Question::getIntro, uptReq.getIntro())
                 .eq(Question::getId, uptReq.getId())) > 0;
+        if (ok) {
+            mediaRefs.syncQuestion(questionMapper.selectById(uptReq.getId()));
+        }
+        return ok;
     }
 
     @Override
     public Boolean uptQuestionAnswer(QuestionUptReq uptReq) {
-        return questionMapper.update(new LambdaUpdateWrapper<Question>()
+        boolean ok = questionMapper.update(new LambdaUpdateWrapper<Question>()
                 .set(Question::getAnswer, uptReq.getAnswer())
                 .eq(Question::getId, uptReq.getId())) > 0;
+        if (ok) {
+            mediaRefs.syncQuestion(questionMapper.selectById(uptReq.getId()));
+        }
+        return ok;
     }
 
     @Override
     public Boolean uptQuestionAnalysis(QuestionUptReq uptReq) {
-        return questionMapper.update(new LambdaUpdateWrapper<Question>()
+        boolean ok = questionMapper.update(new LambdaUpdateWrapper<Question>()
                 .set(Question::getAnalysis, uptReq.getAnalysis())
                 .eq(Question::getId, uptReq.getId())) > 0;
+        if (ok) {
+            mediaRefs.syncQuestion(questionMapper.selectById(uptReq.getId()));
+        }
+        return ok;
     }
 
     @Override
     public Integer addQuestion(QuestionUptReq addReq) {
         Question question = PaperConverter.INSTANCE.toQuestion(addReq);
         questionMapper.insert(question);
+        mediaRefs.syncQuestion(questionMapper.selectById(question.getId()));
         return question.getId();
     }
 
     @Override
     public Boolean delQuestion(Integer id) {
-        return questionMapper.deleteById(id) > 0;
+        boolean ok = questionMapper.deleteById(id) > 0;
+        if (ok) {
+            mediaRefs.clearOwner(MediaRefService.OWNER_QUESTION, id);
+        }
+        return ok;
     }
 }
