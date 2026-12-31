@@ -8,8 +8,8 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | 首页 | `/` | `Home.vue` | `/article/public/page` | `article`、`article.exam_subject` | `/admin/article` | 已上线。可按五个高级资格科目筛选文章 |
 | 文章阅读、搜索 | `/article/:id` | `Article.vue`、`BasePage.vue` | `/article/public/{id}`、`/article/public/page` | `article`、`article_detail` | `/admin/article` | 部分。搜索弹窗有关键词和语义两种；关键词只匹配标题，语义匹配标题和摘要 |
-| 教程 | `/courses`、`/course/:id/:articleId?` | `CourseList.vue`、`Course.vue` | `/article/public/course/*` | `course`、`course_detail` | `/admin/course` | 已上线。列表每条只有「编辑」和「删除」。点「编辑」后可改教程名称、封面、阅读数、顺序和发布状态，并管理该教程关联的文章。课程阅读页布局见训练营教程阅读页 |
-| 资源友链 | `/website` | `FcWebsite.vue` | `/website/public/*` | `website`、`website_cate` | `/admin/website` | 已上线 |
+| 教程 | `/courses`、`/course/:id/:articleId?` | `CourseList.vue`、`Course.vue` | `/article/public/course/*` | `course`、`course_detail` | `/admin/course` | 已上线。列表每条只有「编辑」和「删除」。点「编辑」后可改教程名称、封面、阅读数、顺序和发布状态，并管理该教程关联的文章。封面上传图片，大小上限走 `blog-app-config.media-max-file-size`，上传成功后把地址写入封面。课程阅读页布局见训练营教程阅读页 |
+| 资源友链 | `/website` | `FcWebsite.vue` | `/website/public/*` | `website`、`website_cate` | `/admin/website` | 已上线。站点图片上传文件，大小上限走 `blog-app-config.media-max-file-size`，上传成功后把地址写入站点图片 |
 | 登录、VIP | 登录弹窗 | `BasePage.vue` | `/login/*`、`/user/exchangeVip/{token}` | `user`、`vip_token` | `/admin/user` | 已上线。用户列表可查看角色，分配角色，并由管理员重置密码 |
 | 角色、菜单权限 | — | `admin/AdminRole.vue` | `/role/*`、`/menu/list`、`/user/{id}/roles` | `role`、`menu`、`role_menu`、`user_role` | `/admin/role` | 已上线。点「编辑」可同时改角色名、顺序和菜单权限。超级管理员固定拥有全部菜单，默认角色不能删除 |
 | 权限、日志、微信 | — | 后台菜单 | `/menu`、`/role`、`/log/page`、`/wechat` | `menu`、`role`、`log_record`、`config_wechat` | `/admin/logs` | 已上线 |

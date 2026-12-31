@@ -6,7 +6,7 @@
         <el-row :gutter="20">
           <el-col v-for="course in courses" :key="course.id" class="home-el-col">
             <el-card class="list-card" shadow="hover" @click="viewCourse(course.id)" :body-style="{ padding: '18px 20px', display: 'flex', alignItems: 'center', width: '100%' }">
-              <img v-if="course.picture && !course.coverFailed" :src="course.picture" class="item-img" alt=""
+              <img v-if="course.picture && !course.coverFailed" :src="pictureSrc(course.picture)" class="item-img" alt=""
                    @error="course.coverFailed = true"/>
               <span v-else class="item-img item-cover" aria-hidden="true"><el-icon :size="32"><Reading/></el-icon></span>
               <div class="item-content">
@@ -26,7 +26,7 @@
 </template>
 <script setup>
 import ListMeta from "@/components/vue/ListMeta.vue";
-import {fillCommentCounts} from "@/api/communityApi.js";
+import {fillCommentCounts, pictureSrc} from "@/api/communityApi.js";
 
 import {useRouter} from "vue-router";
 import {onMounted, ref} from "vue";

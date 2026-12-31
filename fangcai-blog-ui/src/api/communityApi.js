@@ -45,6 +45,13 @@ export const adminCategoryApi = {
 /** 媒体地址由后端返回站内路径，直连后端时补上后端地址 */
 export const mediaUrl = (url) => !url || /^https?:\/\//.test(url) ? (url || '') : (import.meta.env.VITE_API_URL || '') + url
 
+/** 封面和站点图片：上传后的媒体地址走 mediaUrl，站内静态图和外部地址保持原样 */
+export const pictureSrc = (url) => {
+    if (!url) return ''
+    if (url.includes('/community/public/media/')) return mediaUrl(url)
+    return url
+}
+
 /** 给列表项补上评论数；失败时不影响列表展示 */
 export async function fillCommentCounts(kind, list) {
     const ids = list.map(i => i.id).filter(Boolean).slice(0, 50)

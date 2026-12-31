@@ -32,7 +32,7 @@
         <el-table-column align="center" prop="picture" label="封面" width="150">
           <template #default="scope">
             <el-image
-                :src="scope.row.picture"
+                :src="pictureSrc(scope.row.picture)"
                 alt="封面预览"
                 class="cover-preview"
                 fit="scale-down"
@@ -88,14 +88,12 @@
         <el-input :model-value="String(course.id)" disabled data-test="course-id"/>
       </el-form-item>
       <el-form-item label="封面">
-        <el-input v-model="course.picture" data-test="course-picture"></el-input>
-        <el-image
-            :src="course.picture"
-            alt="封面预览"
-            class="cover-preview"
-            fit="scale-down"
-            :preview-src-list="[course.picture]"
-            :hide-on-click-modal="true"
+        <PictureUpload
+            v-model="course.picture"
+            preview-alt="封面预览"
+            upload-test="course-picture-upload"
+            input-test="course-picture-input"
+            value-test="course-picture"
         />
       </el-form-item>
       <el-form-item label="教程名">
@@ -226,6 +224,8 @@ import apiService from '@/api/apiService';
 import {ElMessage, ElMessageBox} from "element-plus";
 import {Hide, Search, View} from "@element-plus/icons-vue";
 import articleApi from "@/api/articleApi.js";
+import PictureUpload from "@/components/vue/PictureUpload.vue";
+import {pictureSrc} from "@/api/communityApi.js";
 
 const currentPage = ref(1);
 const totalArticles = ref(0);
