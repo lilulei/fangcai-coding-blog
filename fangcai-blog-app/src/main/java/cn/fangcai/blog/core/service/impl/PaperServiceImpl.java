@@ -6,13 +6,18 @@ import java.time.temporal.ChronoUnit;
 
 import java.time.LocalDate;
 
+import cn.fangcai.blog.consts.ExamSubjects;
 import cn.fangcai.blog.consts.StatusEnum;
+import cn.fangcai.blog.core.mapper.BootcampMapper;
+import cn.fangcai.blog.core.mapper.BootcampUserMapper;
 import cn.fangcai.blog.core.mapper.PaperCateMapper;
 import cn.fangcai.blog.core.mapper.PaperMapper;
 import cn.fangcai.blog.core.mapper.PaperQuestionMapper;
 import cn.fangcai.blog.core.mapper.QuestionMapper;
 import cn.fangcai.blog.core.model.dto.PaperDto;
 import cn.fangcai.blog.core.model.dto.QuestionDto;
+import cn.fangcai.blog.core.model.entity.Bootcamp;
+import cn.fangcai.blog.core.model.entity.BootcampUser;
 import cn.fangcai.blog.core.model.entity.Paper;
 import cn.fangcai.blog.core.model.entity.PaperCate;
 import cn.fangcai.blog.core.model.entity.PaperQuestion;
@@ -36,8 +41,10 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -62,6 +69,10 @@ public class PaperServiceImpl implements IPaperService {
     private PaperCateMapper paperCateMapper;
     @Autowired
     private PaperQuestionMapper paperQuestionMapper;
+    @Autowired
+    private BootcampMapper bootcampMapper;
+    @Autowired
+    private BootcampUserMapper bootcampUserMapper;
 
 
     @Override
@@ -80,7 +91,28 @@ public class PaperServiceImpl implements IPaperService {
     }
 
     @Override
+    public List<PaperCateRes> listPublicCate(Integer userId) {
+        Set<String> bound = boundOfficialSubjects(userId);
+        if (bound.isEmpty()) {
+            return List.of();
+        }
+        return listAllCate().stream().filter(cate -> bound.contains(cate.getName())).toList();
+    }
+
+    @Override
     public List<PaperListRes> listPaperByCate(Integer cateId, StatusEnum status) {
+        return listPaperByCate(cateId, status, null);
+    }
+
+    @Override
+    public List<PaperListRes> listPublicPaperByCate(Integer cateId, Integer userId) {
+        return listPaperByCate(cateId, StatusEnum.PUBLISHED, boundOfficialSubjects(userId));
+    }
+
+    private List<PaperListRes> listPaperByCate(Integer cateId, StatusEnum status, Set<String> allowedNames) {
+        if (allowedNames != null && allowedNames.isEmpty()) {
+            return new ArrayList<>();
+        }
         List<Paper> papers = paperMapper.selectList(new LambdaQueryWrapper<Paper>()
                 .eq(status != null, Paper::getStatus, status != null ? status.getCode() : null)
                 .eq(cateId != null, Paper::getPaperCateId, cateId)
@@ -89,12 +121,13 @@ public class PaperServiceImpl implements IPaperService {
         List<PaperCate> paperCateList = paperCateMapper.selectList(new LambdaQueryWrapper<PaperCate>()
                 .select(PaperCate::getId, PaperCate::getName, PaperCate::getOrderNum)
                 .eq(cateId != null, PaperCate::getId, cateId)
+                .in(allowedNames != null, PaperCate::getName, allowedNames)
                 .orderByAsc(PaperCate::getOrderNum));
         if (paperCateList.isEmpty()) {
             return new ArrayList<>();
         }
 
-        // 没有试卷的科目也返回，方便按五个高级资格筛选。每个科目内的试卷按顺序号排列
+        // 没有试卷的科目也返回，方便按已绑定训练营筛选。每个科目内的试卷按顺序号排列
         Map<Integer, List<PaperDto>> cateIdAndPaperMap = papers.stream()
                 .collect(Collectors.groupingBy(Paper::getPaperCateId,
                         Collectors.collectingAndThen(Collectors.toList(),
@@ -113,6 +146,33 @@ public class PaperServiceImpl implements IPaperService {
                     paperListRes.setPaperList(paperDtoList);
                     return paperListRes;
                 }).collect(Collectors.toList());
+    }
+
+    /** 当前用户已绑定、且科目属于五个正式训练营的名称 */
+    private Set<String> boundOfficialSubjects(Integer userId) {
+        if (userId == null) {
+            return Set.of();
+        }
+        List<Integer> campIds = bootcampUserMapper.selectList(new LambdaQueryWrapper<BootcampUser>()
+                        .select(BootcampUser::getBootcampId)
+                        .eq(BootcampUser::getUserId, userId))
+                .stream().map(BootcampUser::getBootcampId).toList();
+        if (campIds.isEmpty()) {
+            return Set.of();
+        }
+        Set<String> subjects = new HashSet<>();
+        bootcampMapper.selectList(new LambdaQueryWrapper<Bootcamp>()
+                        .select(Bootcamp::getId, Bootcamp::getTitle, Bootcamp::getSubjectTag, Bootcamp::getStatus)
+                        .in(Bootcamp::getId, campIds)
+                        .eq(Bootcamp::getStatus, StatusEnum.PUBLISHED.getCode()))
+                .forEach(camp -> {
+                    if (ExamSubjects.ALL.contains(camp.getSubjectTag())) {
+                        subjects.add(camp.getSubjectTag());
+                    } else if (ExamSubjects.ALL.contains(camp.getTitle())) {
+                        subjects.add(camp.getTitle());
+                    }
+                });
+        return subjects;
     }
 
 

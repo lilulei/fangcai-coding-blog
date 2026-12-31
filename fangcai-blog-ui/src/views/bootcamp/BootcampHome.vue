@@ -10,7 +10,7 @@
             <template v-else>{{ countdownText(camp.examDaysLeft) }}</template>
           </span>
           <div class="extra-actions">
-            <el-button v-if="!camp.joined" type="primary" size="small" :loading="joining" @click="join">加入训练营</el-button>
+            <el-button v-if="!camp.joined" type="primary" size="small" :loading="joining" @click="join">绑定训练营</el-button>
             <el-button size="small" text @click="router.push({path: '/poster', query: {type: 'bootcamp', id: camp.id}})">生成海报</el-button>
           </div>
         </div>
@@ -233,7 +233,7 @@ const join = async () => {
   joining.value = true
   try {
     await bootcampApi.join(camp.value.id)
-    ElMessage.success('已加入训练营')
+    ElMessage.success('已绑定训练营')
     await load({keep: true})
   } catch (e) {
     // 拦截器已提示
@@ -242,7 +242,14 @@ const join = async () => {
   }
 }
 
-const goCard = (c) => router.push(`/learn-card/${c.id}?campId=${camp.value.id}`)
+const goCard = (c) => {
+  if (!userStore.isLogin()) return userStore.openLoginDialog()
+  if (!camp.value.joined) {
+    ElMessage.warning('请先绑定训练营')
+    return
+  }
+  router.push(`/learn-card/${c.id}?campId=${camp.value.id}`)
+}
 const openAnki = () => {
   if (!userStore.isLogin()) return userStore.openLoginDialog()
   if (camp.value.ankiAllowed === false) {

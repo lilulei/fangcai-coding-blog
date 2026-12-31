@@ -194,7 +194,6 @@ import {Search} from "@element-plus/icons-vue";
 import {MdEditor} from "md-editor-v3";
 import 'md-editor-v3/lib/style.css';
 import paperAdminApi from "@/api/paperAdminApi.js";
-import paperApi from "@/api/paperApi.js";
 import {isChoice, optionKey, PAPER_TYPES, splitKeys, TYPE_NAMES} from "@/views/practice/usePractice.js";
 import {practiceAdminApi} from "@/api/practiceApi.js";
 import {userContextStore} from "@/stores/UserContextStore.js";
@@ -240,7 +239,7 @@ const cateList = ref([]);
 const paperList = ref([]);
 
 const listAllCate = async () => {
-  cateList.value = await paperApi.listAllCate();
+  cateList.value = await paperAdminApi.listAllCate();
 }
 const listPaperByCateId = async () => {
   const res = await paperAdminApi.listAllByCate(searchDto.value.cateId);

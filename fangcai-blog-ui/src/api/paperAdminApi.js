@@ -1,5 +1,10 @@
 import axiosInst from "./axiosInst.js";
 
+// 后台查看全部科目，不受前台绑定过滤
+const listAllCate = () => {
+    return axiosInst.get("/paper/cate/all");
+};
+
 // 获取所有的题库-允许cateId为空
 const listAllByCate = (cateId = null) => {
     return axiosInst.get(`/paper/list/all?cateId=${cateId}`);
@@ -44,6 +49,7 @@ const uptQuestionAnalysis = (uptReq) => {
 };
 
 export default {
+    listAllCate,
     listAllByCate,
     getPaperDetail,
     pageQuestion,

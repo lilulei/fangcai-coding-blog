@@ -7,6 +7,8 @@ import cn.fangcai.blog.core.model.res.paper.PaperListRes;
 import cn.fangcai.blog.core.model.res.paper.QuestionRes;
 import cn.fangcai.blog.core.service.IPaperService;
 import cn.fangcai.common.model.dto.FcResult;
+import cn.fangcai.starter.auth.FcAuthContext;
+import cn.fangcai.starter.auth.FcAuthUtil;
 import cn.fangcai.starter.auth.ano.FcNotCheckLogin;
 import cn.fangcai.starter.log.ano.FcLog;
 import io.swagger.v3.oas.annotations.Operation;
@@ -29,20 +31,23 @@ public class PaperPublicController {
     @Autowired
     private IPaperService paperService;
 
+    private static Integer viewer() {
+        return Boolean.TRUE.equals(FcAuthUtil.isLogin()) ? FcAuthContext.getUserIdAsInt() : null;
+    }
 
-    @Operation(summary = "获取所有题库分类")
+    @Operation(summary = "获取当前用户已绑定训练营对应的题库分类")
     @GetMapping("/cate/all")
     @FcNotCheckLogin
     public FcResult<List<PaperCateRes>> listAllCate() {
-        return FcResult.SUCCESS(paperService.listAllCate());
+        return FcResult.SUCCESS(paperService.listPublicCate(viewer()));
     }
 
-    @Operation(summary = "获取所有公开的题库-允许cateId为空")
+    @Operation(summary = "获取当前用户已绑定训练营对应的公开题库-允许cateId为空")
     @GetMapping("/list/all")
     @FcLog(desc = "获取题库列表", actionType = FcLog.ActionType.SELECT)
     @FcNotCheckLogin
     public FcResult<List<PaperListRes>> listPublicAll(@RequestParam(required = false) Integer cateId) {
-        return FcResult.SUCCESS(paperService.listPaperByCate(cateId, StatusEnum.PUBLISHED));
+        return FcResult.SUCCESS(paperService.listPublicPaperByCate(cateId, viewer()));
     }
 
 

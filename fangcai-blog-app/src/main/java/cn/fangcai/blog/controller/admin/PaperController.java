@@ -80,6 +80,13 @@ public class PaperController {
     }
 
 
+    @Operation(summary = "获取所有题库分类")
+    @GetMapping("/cate/all")
+    @FcCheckAuth(values = {"question:query", "paper:query"}, type = FcCheckAuth.Type.OR)
+    public FcResult<List<PaperCateRes>> listAllCate() {
+        return FcResult.SUCCESS(paperService.listAllCate());
+    }
+
     @Operation(summary = "获取所有的题库-允许cateId为空")
     @GetMapping("/list/all")
     @FcCheckAuth(values = {"paper:query"})

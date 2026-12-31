@@ -19,10 +19,10 @@
         </div>
         <div class="row">
           <small>{{ dateText(b) }}</small>
-          <button v-if="inProgress(b)" type="button" class="go" data-test="camp-study"
+          <button v-if="b.joined" type="button" class="go" data-test="camp-study"
                   @click="$router.push(`/bootcamp/${b.id}`)">立即学习</button>
           <button v-else type="button" class="join" data-test="camp-join"
-                  :disabled="joining === b.id" @click="join(b)">加入训练营</button>
+                  :disabled="joining === b.id" @click="join(b)">绑定训练营</button>
         </div>
       </article>
     </div>
@@ -43,11 +43,6 @@ const route = useRoute()
 const router = useRouter()
 const joining = ref(null)
 const subject = ref('')
-const today = () => {
-  const d = new Date()
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
 const {data, loading, error, load} = useLoader(async () => {
   const list = await bootcampApi.list()
   if (route.query.resume && !route.query.forceList) {
@@ -62,14 +57,13 @@ const {data, loading, error, load} = useLoader(async () => {
 const userStore = useReload(load)
 const dateText = (b) => b.startDate && b.endDate ? `${b.startDate} ~ ${b.endDate}` : (b.examDate || '日期待定')
 const coverOf = (b, i) => b.picture || fallback[i % fallback.length]
-const inProgress = (b) => !b.startDate || b.startDate <= today()
 const visible = computed(() => (data.value || []).filter(b => !subject.value || b.subjectTag === subject.value))
 const join = async (b) => {
   if (!userStore.isLogin()) return userStore.openLoginDialog()
   joining.value = b.id
   try {
     await bootcampApi.join(b.id)
-    ElMessage.success('已加入训练营')
+    ElMessage.success('已绑定训练营')
     router.push(`/bootcamp/${b.id}`)
   } catch (e) {
     // 拦截器已提示

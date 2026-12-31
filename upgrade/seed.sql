@@ -134,7 +134,7 @@ START TRANSACTION;
 
 SET @today = DATE(UTC_TIMESTAMP() + INTERVAL 8 HOUR);
 SET @now = UTC_TIMESTAMP() + INTERVAL 8 HOUR;
-SET @seed = (SELECT COUNT(*) = 0 FROM paper_cate WHERE name = '示例·软件设计师' AND is_deleted = 0);
+SET @seed = (SELECT COUNT(*) = 0 FROM paper_cate WHERE name = '示例·软件设计师');
 
 -- 测试用户只能通过本地微信登录测试流程登录，密码字段为不可用的占位值
 INSERT INTO `user` (login_name, wx_open_id, nick_name, avatar_str, password)
@@ -8504,5 +8504,78 @@ JOIN (
 ) x ON x.learn_card_id = c.id
 SET c.article_id = x.article_id
 WHERE c.is_deleted = 0 AND (c.article_id IS NULL OR c.article_id = 0);
+
+COMMIT;
+
+-- 前台不再展示示例科目和示例试卷。系统分析师训练营补一张可立即学习的卡片和一份自编练习。
+-- 重复执行只更新状态、不增加行。已绑定关系不改。
+START TRANSACTION;
+
+SET @today = DATE(UTC_TIMESTAMP() + INTERVAL 8 HOUR);
+SET @uid = (SELECT id FROM `user` WHERE wx_open_id = 'dev-wx-mock-tester');
+
+UPDATE paper SET status = 0
+WHERE name LIKE '【示例】%' AND is_deleted = 0;
+UPDATE paper_cate SET is_deleted = 1
+WHERE name IN ('示例·软件设计师', '示例·网络工程师', '示例·问答专区') AND is_deleted = 0;
+
+INSERT INTO course (user_id, title, picture, summary, status, order_num)
+SELECT @uid, '系统分析师讲义', '/bootcamp-cover-2.png', '系统分析师训练营配套的自编讲义。', 1, 0 FROM DUAL
+WHERE @uid IS NOT NULL AND NOT EXISTS (SELECT 1 FROM course WHERE title = '系统分析师讲义' AND is_deleted = 0);
+SET @analystCourse = (SELECT id FROM course WHERE title = '系统分析师讲义' AND is_deleted = 0 LIMIT 1);
+SET @analystBc = (SELECT id FROM bootcamp WHERE title = '系统分析师' AND is_deleted = 0 LIMIT 1);
+UPDATE bootcamp SET course_id = @analystCourse, subject_tag = '系统分析师', status = 1
+WHERE id = @analystBc AND @analystCourse IS NOT NULL;
+
+INSERT INTO article (user_id, title, picture, summary, status, order_num, exam_subject)
+SELECT @uid, '系统分析今日讲义', '', '系统分析师训练营的自编入门讲义。', 1, 1, '系统分析师' FROM DUAL
+WHERE @uid IS NOT NULL AND NOT EXISTS (SELECT 1 FROM article WHERE title = '系统分析今日讲义' AND is_deleted = 0);
+SET @analystArt = (SELECT id FROM article WHERE title = '系统分析今日讲义' AND is_deleted = 0 LIMIT 1);
+INSERT INTO article_detail (article_id, content_md, content)
+SELECT @analystArt, '## 需求分析\n\n系统分析先弄清要解决的问题，再整理功能和非功能需求。\n\n- 功能需求说明系统要做什么\n- 非功能需求说明性能、安全和可用性\n\n把需求写成可验证的条目，后续设计和测试才有依据。', '' FROM DUAL
+WHERE @analystArt IS NOT NULL AND NOT EXISTS (SELECT 1 FROM article_detail WHERE article_id = @analystArt);
+INSERT INTO course_detail (course_id, article_id, order_num)
+SELECT @analystCourse, @analystArt, 1 FROM DUAL
+WHERE @analystCourse IS NOT NULL AND @analystArt IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM course_detail WHERE course_id = @analystCourse AND article_id = @analystArt AND is_deleted = 0);
+
+INSERT INTO learn_card (bootcamp_id, article_id, title, summary, content, category, plan_date, est_minutes, status, order_num)
+SELECT @analystBc, @analystArt, '需求分析入门', '先分清功能需求和非功能需求。', '## 需求分析\n\n先弄清问题，再写可验证的需求条目。',
+       '系统分析师', @today, 15, 1, 1
+FROM DUAL WHERE @analystBc IS NOT NULL AND @analystArt IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM learn_card WHERE bootcamp_id = @analystBc AND title = '需求分析入门' AND is_deleted = 0);
+SET @analystCard = (SELECT id FROM learn_card WHERE bootcamp_id = @analystBc AND title = '需求分析入门' AND is_deleted = 0 LIMIT 1);
+UPDATE learn_card SET article_id = @analystArt, plan_date = @today, status = 1, category = '系统分析师'
+WHERE id = @analystCard;
+INSERT INTO learn_card_article (learn_card_id, article_id, order_num)
+SELECT @analystCard, @analystArt, 1 FROM DUAL
+WHERE @analystCard IS NOT NULL AND @analystArt IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM learn_card_article WHERE learn_card_id = @analystCard AND article_id = @analystArt);
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status)
+SELECT c.id, '系统分析师·综合练习', 1, 1, 2, 1 FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (SELECT 1 FROM paper p WHERE p.name = '系统分析师·综合练习' AND p.is_deleted = 0);
+SET @analystPaper = (SELECT id FROM paper WHERE name = '系统分析师·综合练习' AND is_deleted = 0 LIMIT 1);
+UPDATE paper SET question_total = 2, status = 1, paper_type = 1,
+       paper_cate_id = (SELECT id FROM paper_cate WHERE name = '系统分析师' AND is_deleted = 0 LIMIT 1)
+WHERE id = @analystPaper;
+
+INSERT INTO question (name, intro, answer, analysis, question_type, choice_options, choice_answer, knowledge_point, exam_subject)
+SELECT '分析01-01', '整理需求时，下面哪一项属于功能需求？', NULL, '功能需求说明系统要完成的业务行为。响应时间和可用性属于非功能需求。', 1,
+       '["页面在 2 秒内打开", "系统提供按关键词检索订单", "服务器每月可用性达到约定比例", "界面支持键盘操作"]', 'B', '需求分析', '系统分析师' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM question q WHERE q.name = '分析01-01' AND q.is_deleted = 0);
+INSERT INTO question (name, intro, answer, analysis, question_type, choice_options, choice_answer, knowledge_point, exam_subject)
+SELECT '分析01-02', '把需求写成可验证条目，主要是为了什么？', NULL, '可验证的需求能作为设计、实现和测试的共同依据。', 1,
+       '["减少文档数量", "让设计和测试有共同依据", "替代编码", "取消评审"]', 'B', '需求分析', '系统分析师' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM question q WHERE q.name = '分析01-02' AND q.is_deleted = 0);
+INSERT INTO paper_question (paper_id, question_id, question_alias, order_num)
+SELECT @analystPaper, q.id, '第1题', 1 FROM question q
+WHERE @analystPaper IS NOT NULL AND q.name = '分析01-01' AND q.is_deleted = 0
+  AND NOT EXISTS (SELECT 1 FROM paper_question pq WHERE pq.paper_id = @analystPaper AND pq.question_id = q.id);
+INSERT INTO paper_question (paper_id, question_id, question_alias, order_num)
+SELECT @analystPaper, q.id, '第2题', 2 FROM question q
+WHERE @analystPaper IS NOT NULL AND q.name = '分析01-02' AND q.is_deleted = 0
+  AND NOT EXISTS (SELECT 1 FROM paper_question pq WHERE pq.paper_id = @analystPaper AND pq.question_id = q.id);
 
 COMMIT;
