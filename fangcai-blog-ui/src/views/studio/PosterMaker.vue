@@ -68,7 +68,7 @@ import StudioShell from './StudioShell.vue'
 import {renderPoster, SIZES, THEMES} from './posterRender.js'
 import {useAuthReload, useLoader} from './useStudio.js'
 
-const BRAND = '方才coding'
+const BRAND = '秋雨coding'
 const TYPES = {
   miniapp: {name: '小程序'}, bootcamp: {name: '训练营'}, course: {name: '专栏封面'}, card: {name: '个人名片'},
 }

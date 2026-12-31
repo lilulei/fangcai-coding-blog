@@ -245,7 +245,7 @@ const copy = async () => {
   const currentUrl = window.location.href;
 
   // 定义要在复制内容前添加的转载信息
-  const sourceText = `本文转载自-方才coding的博客，原文链接：[${currentUrl}](${currentUrl})\n\n`;
+  const sourceText = `本文转载自-秋雨coding的博客，原文链接：[${currentUrl}](${currentUrl})\n\n`;
   const contentToCopy = sourceText + article.value.contentMd;
   try {
     await toClipboard(contentToCopy)

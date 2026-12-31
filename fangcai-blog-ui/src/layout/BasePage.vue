@@ -5,7 +5,7 @@
       <!-- 左侧 Logo 和标题 -->
       <div class="header-left" @click="selectNavigate('/')">
         <img src="/logo.jpg" alt="网站Logo" class="header-logo"/>
-        <h1 class="header-title">方才coding</h1>
+        <h1 class="header-title">秋雨coding</h1>
       </div>
 
       <!-- 导航栏（桌面端） -->
@@ -120,7 +120,7 @@
   </aside>
 
   <footer class="footer-container">
-    <p>{{ year }} © 方才coding. All rights reserved. <a
+    <p>{{ year }} © 秋雨coding. All rights reserved. <a
         href="https://beian.miit.gov.cn"
         target="_blank"
         rel="noopener noreferrer"

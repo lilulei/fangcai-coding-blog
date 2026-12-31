@@ -296,13 +296,13 @@ cd fangcai-blog-ui && npm run build   # 产物 dist/
 
 ---
 
-本文转载自-方才coding的博客，原文链接：[https://fangcaicoding.cn/course/11/3](https://fangcaicoding.cn/course/11/3)
+本文转载自-秋雨coding的博客，原文链接：[https://fangcaicoding.cn/course/11/3](https://fangcaicoding.cn/course/11/3)
 
->Hello 我是方才，8人后端研发leader、7年后端经验、4年团队管理&架构经验。
+>Hello 我是秋雨，8人后端研发leader、7年后端经验、4年团队管理&架构经验。
 >
 > <font color="red">专注于分享成体系的编程知识、职场经验、个人成长历程等！</font>
 >
-> <font color="red">文末，方才送你一份优质的技术资料，记得领取哟！</font>
+> <font color="red">文末，秋雨送你一份优质的技术资料，记得领取哟！</font>
 
 
 ## 关于本站
@@ -356,7 +356,7 @@ From Zero To Hero！是我写博客以来，一直坚信的铭言。
 
 - b站主页
 
-  [方才coding的个人空间-方才coding个人主页-哔哩哔哩视频 (bilibili.com)](https://space.bilibili.com/407024147)
+  [秋雨coding的个人空间-秋雨coding个人主页-哔哩哔哩视频 (bilibili.com)](https://space.bilibili.com/407024147)
 
 ## 更新日志
 
@@ -587,17 +587,17 @@ From Zero To Hero！是我写博客以来，一直坚信的铭言。
 
 ## 交流群
 
-相遇即是缘分，方才送你一份**优质的资料（包括方才自己输出的ES、前端、Mysql系列的知识图谱，软考架构师资料，方才阅读过的优质书籍等等资料）**。
+相遇即是缘分，秋雨送你一份**优质的资料（包括秋雨自己输出的ES、前端、Mysql系列的知识图谱，软考架构师资料，秋雨阅读过的优质书籍等等资料）**。
 
-也可备注加群，方才拉你进入**优质的技术交流群（<font color="red">日常分享高质量的技术文章、优质的资料、实时资讯共享等</font>）**。
+也可备注加群，秋雨拉你进入**优质的技术交流群（<font color="red">日常分享高质量的技术文章、优质的资料、实时资讯共享等</font>）**。
 
 ![技术资料](https://fangcaicoding.cn/oss/wechat-share.png)
 
 
 ## 知识星球
 
-**“学编程，一定要系统化”**——若你也是系统学习的践行者，或不知道该如何系统学习，欢迎加入方才兄的知识星球，期待与你一起 From Zero To Hero！
+**“学编程，一定要系统化”**——若你也是系统学习的践行者，或不知道该如何系统学习，欢迎加入秋雨兄的知识星球，期待与你一起 From Zero To Hero！
 
-(ps：方才兄的知识星球开始试运营啦！后续会持续输出完整的编程技术系列（详情见知识图谱）**目前试运营阶段，只要38！！一杯奶茶钱，不仅可以学到知识，还可以围观方才兄的自媒体之路！**)
+(ps：秋雨兄的知识星球开始试运营啦！后续会持续输出完整的编程技术系列（详情见知识图谱）**目前试运营阶段，只要38！！一杯奶茶钱，不仅可以学到知识，还可以围观秋雨兄的自媒体之路！**)
 
 ![星球优惠卷](https://fangcaicoding.cn/oss/xingqiu.png)

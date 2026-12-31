@@ -58,8 +58,8 @@
       </p>
       <div class="composer">
         <el-input v-model="input" type="textarea" :autosize="{minRows: 2, maxRows: 5}" maxlength="5000"
-                  data-test="agent-input" aria-label="给方才 AI 发送消息"
-                  placeholder="给 方才 AI 发送消息（最多5000字输入）"
+                  data-test="agent-input" aria-label="给秋雨 AI 发送消息"
+                  placeholder="给 秋雨 AI 发送消息（最多5000字输入）"
                   @keydown.ctrl.enter.prevent="send" @keydown.meta.enter.prevent="send"/>
         <div class="bar">
           <div class="quick">

@@ -18,7 +18,7 @@ public class ImageUtil {
     public static void handleOne(){
             try {
                 String path = "./rk_images_2/1898727353690435584.png";
-                processImage(path, path, "公众号：方才编程");
+                processImage(path, path, "公众号：秋雨编程");
             } catch (Exception e) {
                 e.printStackTrace();
             }
@@ -34,7 +34,7 @@ public class ImageUtil {
         for (String path : imagePaths) {
             System.out.println(path);
             try {
-                processImage(path, path, "公众号：方才编程");
+                processImage(path, path, "公众号：秋雨编程");
             } catch (Exception e) {
                 System.out.printf("图片处理失败：%s\n", path);
                 e.printStackTrace();

@@ -371,7 +371,7 @@ const loadAnswerData = async () => {
   if (!target.answer) {
     const res = await paperApi.getQuestionAnswer(target.id).catch(() => null);
     if (!res || target !== questionDetail.value) return false;
-    target.answer = res.answer ? res.answer : "暂无参考答案，方才正在努力更新中....";
+    target.answer = res.answer ? res.answer : "暂无参考答案，秋雨正在努力更新中....";
     target.analysis = "";
   }
   return true;
@@ -382,7 +382,7 @@ const handleShowAnalysis = async () => {
   const target = questionDetail.value;
   if (!target.analysis) {
     const res = await paperApi.getQuestionAnalysis(target.id).catch(() => null);
-    target.analysis = res?.analysis ? res.analysis : "暂无解析内容，方才正在努力更新中....";
+    target.analysis = res?.analysis ? res.analysis : "暂无解析内容，秋雨正在努力更新中....";
   }
 }
 

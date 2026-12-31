@@ -1,6 +1,6 @@
 import {computed, reactive, watch} from 'vue'
 
-const KEY = 'fangcai-reader-theme'
+const KEY = 'qiuyu-reader-theme'
 
 export const THEME_GROUPS = [
   {key: 'color', label: '配色', options: ['报刊体', '纯净白', '护眼绿', '暗夜色', '科技蓝', '海盐青', '清新绿', '橄榄白', '蓝雪白']},

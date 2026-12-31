@@ -7,7 +7,7 @@ export const navItems = [
     {path: '/papers', title: '软考真题'},
     {path: '/bootcamps', title: '训练营', to: '/bootcamps?forceList=1'},
     {path: '/thesis', title: '论文写作'},
-    {path: '/ai-chat', title: '方才 AI'},
+    {path: '/ai-chat', title: '秋雨 AI'},
     {path: '/website', title: '资源'},
 ]
 

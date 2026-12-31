@@ -6,7 +6,7 @@
       <el-col :span="24">
         <div class="header-left" title="返回首页" @click="router.push('/')">
           <img src="/logo.jpg" alt="网站Logo" class="header-logo"/>
-          <h1 class="header-title">方才coding</h1>
+          <h1 class="header-title">秋雨coding</h1>
         </div>
         <!-- 菜单由 router/modules 中的 adminRoutes 生成 -->
         <el-menu

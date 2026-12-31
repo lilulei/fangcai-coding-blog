@@ -10,7 +10,7 @@
 
 | 入口 | 页面 | 发送 | 会话怎么接上 |
 | --- | --- | --- | --- |
-| 方才 AI | `AiChat.vue`，路由 `/ai-chat/:id?` | `aiApi.sendStream` | 地址里的会话编号。刷新或从左侧历史再打开，先 `GET /api/ai/chats/{id}` 拉回消息，再带着 `chatId` 发送 |
+| 秋雨 AI | `AiChat.vue`，路由 `/ai-chat/:id?` | `aiApi.sendStream` | 地址里的会话编号。刷新或从左侧历史再打开，先 `GET /api/ai/chats/{id}` 拉回消息，再带着 `chatId` 发送 |
 | 解题助手 | `DailyAgentPanel.vue`，出现在试卷作答、每日一练、错题重练 | 同一条 `sendStream`，并带上 `recordId` / `paperId` / `questionId` | 面板记住 `chatId`。刷新后用 `sessionStorage` 里的编号再 `GET /api/ai/chats/{id}` |
 | 阅读页浮标 | `AiFloat.vue` | 只跳到 `/ai-chat`，可带 `?q=` | 真正发送仍在主对话页 |
 
