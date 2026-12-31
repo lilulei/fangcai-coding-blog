@@ -24,7 +24,7 @@
         </header>
         <div class="info-row">
           <span class="info-label">试卷信息：</span>
-          <em>{{ examMode === 1 ? '考试模式' : '练习模式' }}</em>
+          <em>{{ activeExamMode === 1 ? '考试模式' : '练习模式' }}</em>
           <em>{{ paperDetail.paperCateName || PAPER_TYPES[paperDetail.paperType] || '题库' }}</em>
           <em>总题数：{{ paperDetail.questionList.length }}</em>
           <em>已答：{{ record?.answeredCount || 0 }}</em>
@@ -59,10 +59,10 @@
               {{ showAnswer ? '隐藏答案' : '查看答案' }}
             </el-button>
           </div>
-          <div v-if="showAnswer" class="answer-section">
+          <div v-if="showAnswer" class="answer-section" data-test="answer-section">
             <div class="tab-switch">
               <el-tag :type="activeTab === 'answer' ? 'primary' : 'info'" class="tab-item" @click="activeTab = 'answer'">参考答案</el-tag>
-              <el-tag :type="activeTab === 'analysis' ? 'primary' : 'info'" class="tab-item" @click="handleShowAnalysis()">深度解析</el-tag>
+              <el-tag :type="activeTab === 'analysis' ? 'primary' : 'info'" class="tab-item" data-test="deep-analysis" @click="handleShowAnalysis()">深度解析</el-tag>
             </div>
             <MdPreview v-if="activeTab === 'answer'" :editorId="questionAnswerMdId" :modelValue="questionDetail.answer" :codeFoldable="false"/>
             <MdPreview v-if="activeTab === 'analysis'" :editorId="questionAnalysisMdId" :modelValue="questionDetail.analysis" :codeFoldable="false"/>
@@ -235,6 +235,11 @@ let pageSeq = 0;
 
 const currentAnswer = computed(() => answers.value[questionDetail.value.id]);
 const examMode = computed(() => Number(route.query.examMode) === 1 ? 1 : 0);
+const activeExamMode = computed(() => record.value ? (record.value.examMode === 1 ? 1 : 0) : examMode.value);
+const answerRevealed = computed(() => {
+  const answer = currentAnswer.value?.answer;
+  return !!answer && answer.result !== 3;
+});
 const currentKnowledge = computed(() => questionDetail.value.knowledgePoint || practiceItems.value[questionDetail.value.id]?.knowledgePoint || '');
 const sheetPages = computed(() => Math.max(1, Math.ceil((paperDetail.value.questionList.length || 0) / SHEET_SIZE)));
 const sheetItems = computed(() => {
@@ -317,6 +322,9 @@ const loadPractice = async () => {
 
 watch(() => [paperDetail.value.id, userCtx.userContext.id], loadPractice);
 watch(() => questionDetail.value.id, loadFavorite);
+watch(() => [practiceReady.value, currentAnswer.value?.answer, record.value?.examMode, record.value?.status], () => {
+  revealPracticeAnalysis();
+});
 watch(currentIndex, (i) => {
   if (i >= 0) sheetPage.value = Math.floor(i / SHEET_SIZE) + 1;
 });
@@ -338,6 +346,7 @@ const submitAnswer = async (answer) => {
     record.value = res.record;
     answers.value = {...answers.value, [q.questionId]: {questionType: q.questionType, options: q.options, answer: res.answer}};
     practiceItems.value = {...practiceItems.value, [q.questionId]: {...(practiceItems.value[q.questionId] || {}), questionId: q.questionId, questionType: q.questionType, options: q.options, answer: res.answer}};
+    await revealPracticeAnalysis();
   } catch (e) {
     // 进度可能已在其他页面变化，重新同步
     if (seq === practiceSeq) await loadPractice();
@@ -359,6 +368,28 @@ const finishRound = async () => {
   }
 };
 
+const revealedAnswer = () => {
+  const answer = currentAnswer.value?.answer;
+  return answer && answer.result !== 3 ? answer : null;
+};
+
+const applyRevealedAnswer = () => {
+  const revealed = revealedAnswer();
+  const target = questionDetail.value;
+  if (!revealed || !target.id) return false;
+  if (revealed.correctAnswer) target.answer = revealed.correctAnswer;
+  if (revealed.analysis) target.analysis = revealed.analysis;
+  return true;
+};
+
+const revealPracticeAnalysis = async () => {
+  if (activeExamMode.value === 1 && !finished.value) return;
+  if (!answerRevealed.value || !questionDetail.value.id) return;
+  applyRevealedAnswer();
+  showAnswer.value = true;
+  await handleShowAnalysis();
+};
+
 const handleShowAnswer = async () => {
   if (!showAnswer.value) {
     // 首次点击时加载答案数据
@@ -368,6 +399,7 @@ const handleShowAnswer = async () => {
 };
 const loadAnswerData = async () => {
   const target = questionDetail.value;
+  if (applyRevealedAnswer() && target.answer) return true;
   if (!target.answer) {
     const res = await paperApi.getQuestionAnswer(target.id).catch(() => null);
     if (!res || target !== questionDetail.value) return false;
@@ -380,8 +412,10 @@ const loadAnswerData = async () => {
 const handleShowAnalysis = async () => {
   activeTab.value = 'analysis';
   const target = questionDetail.value;
+  if (applyRevealedAnswer() && target.analysis) return;
   if (!target.analysis) {
     const res = await paperApi.getQuestionAnalysis(target.id).catch(() => null);
+    if (target !== questionDetail.value) return;
     target.analysis = res?.analysis ? res.analysis : "暂无解析内容，秋雨正在努力更新中....";
   }
 }
@@ -390,7 +424,7 @@ const handleQuestionChange = (questionId) => {
   showAnswerSheetDrawer.value = false; // 切换题目时隐藏答题卡抽屉
   if (questionId === selectedQuestionId.value) return;
   // 更新路由参数，由下方的监听加载题目
-  router.replace({name: 'paperDetail', params: {id: route.params.id, questionId: questionId}});
+  router.replace({name: 'paperDetail', params: {id: route.params.id, questionId: questionId}, query: route.query});
 };
 
 const step = (delta) => {
@@ -435,6 +469,7 @@ const flushData = async (idStr, questionId) => {
       if (seq !== pageSeq) return;
       if (!q) throw new Error('题目不存在或已下线');
       questionDetail.value = {...q, intro: q.intro || ''};
+      await revealPracticeAnalysis();
     } catch (e) {
       if (seq !== pageSeq) return;
       questionDetail.value = {id: null, name: '', intro: ''};
