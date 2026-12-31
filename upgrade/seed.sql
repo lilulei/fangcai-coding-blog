@@ -8731,3 +8731,1521 @@ WHERE @admin_id IS NOT NULL AND id = @admin_id
   AND (vip_end_time IS NULL OR vip_end_time < @now);
 
 COMMIT;
+
+-- 线上 https://fangcaicoding.cn/papers 的四类公共试卷目录。
+-- 只同步综合知识、案例真题、论文真题、专题分类。每日一练、错题记录、知识卡片不同步。
+-- 线上按科目分组：架构试卷写入「系统架构设计师」，系分试卷写入「系统分析师」。
+-- 线上没有信息系统项目管理师、网络规划设计师、系统规划与管理师的这四类试卷，不编造。
+-- 可重复执行：按科目、试卷名和类型判断；已有行只更新题数、顺序、访问数和线上时间，缺的补上，不插入重复行。
+-- 不改训练营绑定，也不改五个正式营主图。
+START TRANSACTION;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '26年10月 架构师 选择题', 1, 99, 75, 1, 825, '2026-10-25 00:50:12', '2026-10-25 00:50:12'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '26年10月 架构师 选择题' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 75, p.order_num = 99, p.read_ct = 825,
+    p.status = 1, p.create_time = '2026-10-25 00:50:12', p.update_time = '2026-10-25 00:50:12'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '26年10月 架构师 选择题' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '26年5月 架构师 选择题', 1, 100, 75, 1, 2152, '2026-05-24 19:16:34', '2026-05-24 19:16:34'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '26年5月 架构师 选择题' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 75, p.order_num = 100, p.read_ct = 2152,
+    p.status = 1, p.create_time = '2026-05-24 19:16:34', p.update_time = '2026-05-24 19:16:34'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '26年5月 架构师 选择题' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '25年11月 架构师 选择题', 1, 500, 75, 1, 2863, '2025-11-11 12:53:38', '2025-11-11 12:53:38'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '25年11月 架构师 选择题' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 75, p.order_num = 500, p.read_ct = 2863,
+    p.status = 1, p.create_time = '2025-11-11 12:53:38', p.update_time = '2025-11-11 12:53:38'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '25年11月 架构师 选择题' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '25年5月系统架构师真题', 1, 1252, 75, 1, 2853, '2025-03-09 21:27:18', '2025-03-09 21:27:18'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '25年5月系统架构师真题' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 75, p.order_num = 1252, p.read_ct = 2853,
+    p.status = 1, p.create_time = '2025-03-09 21:27:18', p.update_time = '2025-03-09 21:27:18'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '25年5月系统架构师真题' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '24年11月系统架构真题', 1, 1315, 76, 1, 2033, '2025-04-11 18:42:57', '2025-04-11 18:42:57'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '24年11月系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 76, p.order_num = 1315, p.read_ct = 2033,
+    p.status = 1, p.create_time = '2025-04-11 18:42:57', p.update_time = '2025-04-11 18:42:57'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '24年11月系统架构真题' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '24年5月系统架构真题', 1, 1360, 62, 1, 1305, '2025-04-11 18:42:34', '2025-04-11 18:42:34'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '24年5月系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 62, p.order_num = 1360, p.read_ct = 1305,
+    p.status = 1, p.create_time = '2025-04-11 18:42:34', p.update_time = '2025-04-11 18:42:34'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '24年5月系统架构真题' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2023年系统架构真题', 1, 1423, 65, 1, 1069, '2025-04-11 18:42:14', '2025-04-11 18:42:14'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2023年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 65, p.order_num = 1423, p.read_ct = 1069,
+    p.status = 1, p.create_time = '2025-04-11 18:42:14', p.update_time = '2025-04-11 18:42:14'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2023年系统架构真题' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2022年系统架构真题', 1, 1477, 75, 1, 748, '2025-04-11 18:41:53', '2025-04-11 18:41:53'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2022年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 75, p.order_num = 1477, p.read_ct = 748,
+    p.status = 1, p.create_time = '2025-04-11 18:41:53', p.update_time = '2025-04-11 18:41:53'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2022年系统架构真题' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2021年系统架构真题', 1, 1549, 73, 1, 580, '2025-04-11 18:41:29', '2025-04-11 18:41:29'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2021年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 73, p.order_num = 1549, p.read_ct = 580,
+    p.status = 1, p.create_time = '2025-04-11 18:41:29', p.update_time = '2025-04-11 18:41:29'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2021年系统架构真题' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2020年系统架构真题', 1, 1594, 67, 1, 451, '2025-04-11 18:41:07', '2025-04-11 18:41:07'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2020年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 67, p.order_num = 1594, p.read_ct = 451,
+    p.status = 1, p.create_time = '2025-04-11 18:41:07', p.update_time = '2025-04-11 18:41:07'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2020年系统架构真题' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2019年系统架构真题', 1, 1648, 72, 1, 344, '2025-04-11 18:40:45', '2025-04-11 18:40:45'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2019年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 72, p.order_num = 1648, p.read_ct = 344,
+    p.status = 1, p.create_time = '2025-04-11 18:40:45', p.update_time = '2025-04-11 18:40:45'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2019年系统架构真题' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2018年系统架构真题', 1, 1666, 75, 1, 252, '2025-04-11 18:40:22', '2025-04-11 18:40:22'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2018年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 75, p.order_num = 1666, p.read_ct = 252,
+    p.status = 1, p.create_time = '2025-04-11 18:40:22', p.update_time = '2025-04-11 18:40:22'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2018年系统架构真题' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2017年系统架构真题', 1, 1702, 73, 1, 203, '2025-04-11 18:39:57', '2025-04-11 18:39:57'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2017年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 73, p.order_num = 1702, p.read_ct = 203,
+    p.status = 1, p.create_time = '2025-04-11 18:39:57', p.update_time = '2025-04-11 18:39:57'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2017年系统架构真题' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2016年系统架构真题', 1, 1711, 75, 1, 188, '2025-04-11 18:39:33', '2025-04-11 18:39:33'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2016年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 75, p.order_num = 1711, p.read_ct = 188,
+    p.status = 1, p.create_time = '2025-04-11 18:39:33', p.update_time = '2025-04-11 18:39:33'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2016年系统架构真题' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2015年系统架构真题', 1, 1738, 75, 1, 176, '2025-04-11 18:39:09', '2025-04-11 18:39:09'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2015年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 75, p.order_num = 1738, p.read_ct = 176,
+    p.status = 1, p.create_time = '2025-04-11 18:39:09', p.update_time = '2025-04-11 18:39:09'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2015年系统架构真题' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2014年系统架构真题', 1, 1756, 75, 1, 192, '2025-04-11 18:38:45', '2025-04-11 18:38:45'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2014年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 75, p.order_num = 1756, p.read_ct = 192,
+    p.status = 1, p.create_time = '2025-04-11 18:38:45', p.update_time = '2025-04-11 18:38:45'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2014年系统架构真题' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2013年系统架构真题', 1, 1783, 75, 1, 452, '2025-04-11 18:38:21', '2025-04-11 18:38:21'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2013年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 75, p.order_num = 1783, p.read_ct = 452,
+    p.status = 1, p.create_time = '2025-04-11 18:38:21', p.update_time = '2025-04-11 18:38:21'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2013年系统架构真题' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2026年10月 综合', 1, 78, 75, 1, 272, '2026-10-26 20:57:36', '2026-10-26 20:57:36'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2026年10月 综合' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 75, p.order_num = 78, p.read_ct = 272,
+    p.status = 1, p.create_time = '2026-10-26 20:57:36', p.update_time = '2026-10-26 20:57:36'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2026年10月 综合' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2026年5月 综合', 1, 80, 75, 1, 724, '2026-05-24 19:53:06', '2026-05-24 19:53:06'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2026年5月 综合' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 75, p.order_num = 80, p.read_ct = 724,
+    p.status = 1, p.create_time = '2026-05-24 19:53:06', p.update_time = '2026-05-24 19:53:06'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2026年5月 综合' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2025年11月 综合', 1, 91, 75, 1, 1127, '2025-11-11 23:03:25', '2025-11-11 23:03:25'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2025年11月 综合' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 75, p.order_num = 91, p.read_ct = 1127,
+    p.status = 1, p.create_time = '2025-11-11 23:03:25', p.update_time = '2025-11-11 23:03:25'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2025年11月 综合' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2025年5月 综合', 1, 1522, 74, 1, 471, '2025-07-20 15:42:04', '2025-07-20 15:42:04'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2025年5月 综合' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 74, p.order_num = 1522, p.read_ct = 471,
+    p.status = 1, p.create_time = '2025-07-20 15:42:04', p.update_time = '2025-07-20 15:42:04'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2025年5月 综合' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2024年11月 综合', 1, 1780, 65, 1, 294, '2025-06-07 18:29:43', '2025-06-07 18:29:43'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2024年11月 综合' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 65, p.order_num = 1780, p.read_ct = 294,
+    p.status = 1, p.create_time = '2025-06-07 18:29:43', p.update_time = '2025-06-07 18:29:43'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2024年11月 综合' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2024年5月 综合', 1, 1792, 48, 1, 249, '2025-06-07 18:29:26', '2025-06-07 18:29:26'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2024年5月 综合' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 48, p.order_num = 1792, p.read_ct = 249,
+    p.status = 1, p.create_time = '2025-06-07 18:29:26', p.update_time = '2025-06-07 18:29:26'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2024年5月 综合' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2023年5月 综合', 1, 2008, 73, 1, 182, '2025-07-20 12:59:32', '2025-07-20 12:59:32'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2023年5月 综合' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 73, p.order_num = 2008, p.read_ct = 182,
+    p.status = 1, p.create_time = '2025-07-20 12:59:32', p.update_time = '2025-07-20 12:59:32'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2023年5月 综合' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2022年5月 综合', 1, 2107, 75, 1, 144, '2025-07-20 12:59:02', '2025-07-20 12:59:02'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2022年5月 综合' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 75, p.order_num = 2107, p.read_ct = 144,
+    p.status = 1, p.create_time = '2025-07-20 12:59:02', p.update_time = '2025-07-20 12:59:02'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2022年5月 综合' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2021年5月 综合', 1, 2179, 75, 1, 130, '2025-07-20 12:58:33', '2025-07-20 12:58:33'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2021年5月 综合' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 75, p.order_num = 2179, p.read_ct = 130,
+    p.status = 1, p.create_time = '2025-07-20 12:58:33', p.update_time = '2025-07-20 12:58:33'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2021年5月 综合' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2020年5月 综合', 1, 2206, 75, 1, 100, '2025-07-20 12:58:02', '2025-07-20 12:58:02'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2020年5月 综合' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 75, p.order_num = 2206, p.read_ct = 100,
+    p.status = 1, p.create_time = '2025-07-20 12:58:02', p.update_time = '2025-07-20 12:58:02'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2020年5月 综合' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2019年5月 综合', 1, 2215, 71, 1, 82, '2025-07-20 12:42:39', '2025-07-20 12:42:39'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2019年5月 综合' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 71, p.order_num = 2215, p.read_ct = 82,
+    p.status = 1, p.create_time = '2025-07-20 12:42:39', p.update_time = '2025-07-20 12:42:39'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2019年5月 综合' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2018年5月 综合', 1, 2269, 75, 1, 64, '2025-07-20 12:42:10', '2025-07-20 12:42:10'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2018年5月 综合' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 75, p.order_num = 2269, p.read_ct = 64,
+    p.status = 1, p.create_time = '2025-07-20 12:42:10', p.update_time = '2025-07-20 12:42:10'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2018年5月 综合' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2017年5月 综合', 1, 2287, 75, 1, 55, '2025-07-20 12:41:40', '2025-07-20 12:41:40'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2017年5月 综合' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 75, p.order_num = 2287, p.read_ct = 55,
+    p.status = 1, p.create_time = '2025-07-20 12:41:40', p.update_time = '2025-07-20 12:41:40'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2017年5月 综合' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2016年5月 综合', 1, 2296, 75, 1, 54, '2025-07-20 12:41:05', '2025-07-20 12:41:05'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2016年5月 综合' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 75, p.order_num = 2296, p.read_ct = 54,
+    p.status = 1, p.create_time = '2025-07-20 12:41:05', p.update_time = '2025-07-20 12:41:05'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2016年5月 综合' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2015年5月 综合', 1, 2305, 76, 1, 43, '2025-07-20 12:40:35', '2025-07-20 12:40:35'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2015年5月 综合' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 76, p.order_num = 2305, p.read_ct = 43,
+    p.status = 1, p.create_time = '2025-07-20 12:40:35', p.update_time = '2025-07-20 12:40:35'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2015年5月 综合' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2014年5月 综合', 1, 2314, 74, 1, 34, '2025-07-20 12:39:56', '2025-07-20 12:39:56'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2014年5月 综合' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 74, p.order_num = 2314, p.read_ct = 34,
+    p.status = 1, p.create_time = '2025-07-20 12:39:56', p.update_time = '2025-07-20 12:39:56'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2014年5月 综合' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2013年5月 综合', 1, 2323, 72, 1, 41, '2025-07-20 12:39:27', '2025-07-20 12:39:27'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2013年5月 综合' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 72, p.order_num = 2323, p.read_ct = 41,
+    p.status = 1, p.create_time = '2025-07-20 12:39:27', p.update_time = '2025-07-20 12:39:27'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2013年5月 综合' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2012年5月 综合', 1, 2332, 75, 1, 74, '2025-07-20 12:38:49', '2025-07-20 12:38:49'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2012年5月 综合' AND p.paper_cate_id = c.id AND p.paper_type = 1 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 75, p.order_num = 2332, p.read_ct = 74,
+    p.status = 1, p.create_time = '2025-07-20 12:38:49', p.update_time = '2025-07-20 12:38:49'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2012年5月 综合' AND p.paper_type = 1 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '26年10月 架构 案例真题', 2, 24, 5, 1, 229, '2026-10-27 22:29:51', '2026-10-27 22:29:51'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '26年10月 架构 案例真题' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 5, p.order_num = 24, p.read_ct = 229,
+    p.status = 1, p.create_time = '2026-10-27 22:29:51', p.update_time = '2026-10-27 22:29:51'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '26年10月 架构 案例真题' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '26年5月 架构 案例真题', 2, 25, 5, 1, 958, '2026-05-24 21:40:37', '2026-05-24 21:40:37'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '26年5月 架构 案例真题' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 5, p.order_num = 25, p.read_ct = 958,
+    p.status = 1, p.create_time = '2026-05-24 21:40:37', p.update_time = '2026-05-24 21:40:37'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '26年5月 架构 案例真题' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '25年11月系统架构师真题', 2, 27, 12, 1, 678, '2026-04-13 20:44:46', '2026-04-13 20:44:46'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '25年11月系统架构师真题' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 12, p.order_num = 27, p.read_ct = 678,
+    p.status = 1, p.create_time = '2026-04-13 20:44:46', p.update_time = '2026-04-13 20:44:46'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '25年11月系统架构师真题' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '25年5月系统架构师真题', 2, 28, 14, 1, 1577, '2025-03-09 21:27:18', '2025-03-09 21:27:18'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '25年5月系统架构师真题' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 14, p.order_num = 28, p.read_ct = 1577,
+    p.status = 1, p.create_time = '2025-03-09 21:27:18', p.update_time = '2025-03-09 21:27:18'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '25年5月系统架构师真题' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '24年11月系统架构真题', 2, 433, 14, 1, 1400, '2025-03-09 21:27:15', '2025-03-09 21:27:15'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '24年11月系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 14, p.order_num = 433, p.read_ct = 1400,
+    p.status = 1, p.create_time = '2025-03-09 21:27:15', p.update_time = '2025-03-09 21:27:15'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '24年11月系统架构真题' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '24年5月系统架构真题', 2, 460, 13, 1, 1049, '2025-03-09 21:27:18', '2025-03-09 21:27:18'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '24年5月系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 13, p.order_num = 460, p.read_ct = 1049,
+    p.status = 1, p.create_time = '2025-03-09 21:27:18', p.update_time = '2025-03-09 21:27:18'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '24年5月系统架构真题' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2023年系统架构真题', 2, 514, 4, 1, 682, '2025-03-09 21:27:20', '2025-03-09 21:27:20'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2023年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 514, p.read_ct = 682,
+    p.status = 1, p.create_time = '2025-03-09 21:27:20', p.update_time = '2025-03-09 21:27:20'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2023年系统架构真题' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2022年系统架构真题', 2, 622, 14, 1, 462, '2025-03-09 21:27:21', '2025-03-09 21:27:21'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2022年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 14, p.order_num = 622, p.read_ct = 462,
+    p.status = 1, p.create_time = '2025-03-09 21:27:21', p.update_time = '2025-03-09 21:27:21'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2022年系统架构真题' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2021年系统架构真题', 2, 973, 14, 1, 371, '2025-03-09 21:27:24', '2025-03-09 21:27:24'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2021年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 14, p.order_num = 973, p.read_ct = 371,
+    p.status = 1, p.create_time = '2025-03-09 21:27:24', p.update_time = '2025-03-09 21:27:24'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2021年系统架构真题' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2020年系统架构真题', 2, 1090, 14, 1, 318, '2025-03-09 21:27:26', '2025-03-09 21:27:26'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2020年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 14, p.order_num = 1090, p.read_ct = 318,
+    p.status = 1, p.create_time = '2025-03-09 21:27:26', p.update_time = '2025-03-09 21:27:26'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2020年系统架构真题' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2019年系统架构真题', 2, 1198, 14, 1, 210, '2025-03-09 21:27:29', '2025-03-09 21:27:29'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2019年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 14, p.order_num = 1198, p.read_ct = 210,
+    p.status = 1, p.create_time = '2025-03-09 21:27:29', p.update_time = '2025-03-09 21:27:29'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2019年系统架构真题' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2018年系统架构真题', 2, 1306, 14, 1, 178, '2025-03-09 21:27:32', '2025-03-09 21:27:32'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2018年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 14, p.order_num = 1306, p.read_ct = 178,
+    p.status = 1, p.create_time = '2025-03-09 21:27:32', p.update_time = '2025-03-09 21:27:32'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2018年系统架构真题' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2017年系统架构真题', 2, 1414, 14, 1, 145, '2025-03-09 21:27:35', '2025-03-09 21:27:35'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2017年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 14, p.order_num = 1414, p.read_ct = 145,
+    p.status = 1, p.create_time = '2025-03-09 21:27:35', p.update_time = '2025-03-09 21:27:35'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2017年系统架构真题' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2016年系统架构真题', 2, 1540, 15, 1, 132, '2025-03-09 21:27:38', '2025-03-09 21:27:38'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2016年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 15, p.order_num = 1540, p.read_ct = 132,
+    p.status = 1, p.create_time = '2025-03-09 21:27:38', p.update_time = '2025-03-09 21:27:38'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2016年系统架构真题' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2015年系统架构真题', 2, 1639, 14, 1, 132, '2025-03-09 21:27:42', '2025-03-09 21:27:42'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2015年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 14, p.order_num = 1639, p.read_ct = 132,
+    p.status = 1, p.create_time = '2025-03-09 21:27:42', p.update_time = '2025-03-09 21:27:42'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2015年系统架构真题' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2014年系统架构真题', 2, 1693, 13, 1, 123, '2025-03-09 21:27:44', '2025-03-09 21:27:44'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2014年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 13, p.order_num = 1693, p.read_ct = 123,
+    p.status = 1, p.create_time = '2025-03-09 21:27:44', p.update_time = '2025-03-09 21:27:44'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2014年系统架构真题' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2013年系统架构真题', 2, 1729, 15, 1, 223, '2025-03-09 21:27:47', '2025-03-09 21:27:47'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2013年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 15, p.order_num = 1729, p.read_ct = 223,
+    p.status = 1, p.create_time = '2025-03-09 21:27:47', p.update_time = '2025-03-09 21:27:47'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2013年系统架构真题' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2026年10月 案例', 2, 148, 5, 1, 32, '2026-11-30 19:47:10', '2026-11-30 19:47:10'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2026年10月 案例' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 5, p.order_num = 148, p.read_ct = 32,
+    p.status = 1, p.create_time = '2026-11-30 19:47:10', p.update_time = '2026-11-30 19:47:10'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2026年10月 案例' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2026年5月 案例', 2, 149, 5, 1, 461, '2026-05-24 22:41:03', '2026-05-24 22:41:03'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2026年5月 案例' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 5, p.order_num = 149, p.read_ct = 461,
+    p.status = 1, p.create_time = '2026-05-24 22:41:03', p.update_time = '2026-05-24 22:41:03'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2026年5月 案例' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2025年05月 案例', 2, 163, 15, 1, 298, '2026-04-13 21:29:13', '2026-04-13 21:29:13'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2025年05月 案例' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 15, p.order_num = 163, p.read_ct = 298,
+    p.status = 1, p.create_time = '2026-04-13 21:29:13', p.update_time = '2026-04-13 21:29:13'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2025年05月 案例' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2024年11月 案例', 2, 505, 11, 1, 434, '2025-06-07 18:19:32', '2025-06-07 18:19:32'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2024年11月 案例' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 11, p.order_num = 505, p.read_ct = 434,
+    p.status = 1, p.create_time = '2025-06-07 18:19:32', p.update_time = '2025-06-07 18:19:32'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2024年11月 案例' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2024年5月 案例', 2, 541, 11, 1, 201, '2025-06-07 18:07:18', '2025-06-07 18:07:18'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2024年5月 案例' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 11, p.order_num = 541, p.read_ct = 201,
+    p.status = 1, p.create_time = '2025-06-07 18:07:18', p.update_time = '2025-06-07 18:07:18'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2024年5月 案例' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2023年5月 案例', 2, 595, 5, 1, 158, '2025-06-07 11:06:19', '2025-06-07 11:06:19'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2023年5月 案例' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 5, p.order_num = 595, p.read_ct = 158,
+    p.status = 1, p.create_time = '2025-06-07 11:06:19', p.update_time = '2025-06-07 11:06:19'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2023年5月 案例' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2022年5月 案例', 2, 658, 5, 1, 104, '2025-06-07 11:06:20', '2025-06-07 11:06:20'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2022年5月 案例' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 5, p.order_num = 658, p.read_ct = 104,
+    p.status = 1, p.create_time = '2025-06-07 11:06:20', p.update_time = '2025-06-07 11:06:20'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2022年5月 案例' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2021年5月 案例', 2, 703, 5, 1, 87, '2025-06-07 11:06:24', '2025-06-07 11:06:24'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2021年5月 案例' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 5, p.order_num = 703, p.read_ct = 87,
+    p.status = 1, p.create_time = '2025-06-07 11:06:24', p.update_time = '2025-06-07 11:06:24'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2021年5月 案例' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2020年5月 案例', 2, 1009, 5, 1, 70, '2025-06-07 11:06:27', '2025-06-07 11:06:27'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2020年5月 案例' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 5, p.order_num = 1009, p.read_ct = 70,
+    p.status = 1, p.create_time = '2025-06-07 11:06:27', p.update_time = '2025-06-07 11:06:27'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2020年5月 案例' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2019年5月 案例', 2, 1072, 5, 1, 58, '2025-06-07 11:06:28', '2025-06-07 11:06:28'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2019年5月 案例' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 5, p.order_num = 1072, p.read_ct = 58,
+    p.status = 1, p.create_time = '2025-06-07 11:06:28', p.update_time = '2025-06-07 11:06:28'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2019年5月 案例' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2018年5月 案例', 2, 1126, 5, 1, 52, '2025-06-07 11:06:30', '2025-06-07 11:06:30'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2018年5月 案例' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 5, p.order_num = 1126, p.read_ct = 52,
+    p.status = 1, p.create_time = '2025-06-07 11:06:30', p.update_time = '2025-06-07 11:06:30'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2018年5月 案例' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2017年5月 案例', 2, 1171, 5, 1, 51, '2025-06-07 11:06:32', '2025-06-07 11:06:32'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2017年5月 案例' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 5, p.order_num = 1171, p.read_ct = 51,
+    p.status = 1, p.create_time = '2025-06-07 11:06:32', p.update_time = '2025-06-07 11:06:32'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2017年5月 案例' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2016年5月 案例', 2, 1225, 5, 1, 47, '2025-06-07 11:06:34', '2025-06-07 11:06:34'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2016年5月 案例' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 5, p.order_num = 1225, p.read_ct = 47,
+    p.status = 1, p.create_time = '2025-06-07 11:06:34', p.update_time = '2025-06-07 11:06:34'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2016年5月 案例' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2015年5月 案例', 2, 1279, 5, 1, 40, '2025-06-07 11:06:35', '2025-06-07 11:06:35'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2015年5月 案例' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 5, p.order_num = 1279, p.read_ct = 40,
+    p.status = 1, p.create_time = '2025-06-07 11:06:35', p.update_time = '2025-06-07 11:06:35'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2015年5月 案例' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2014年5月 案例', 2, 1342, 5, 1, 38, '2025-06-07 11:06:37', '2025-06-07 11:06:37'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2014年5月 案例' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 5, p.order_num = 1342, p.read_ct = 38,
+    p.status = 1, p.create_time = '2025-06-07 11:06:37', p.update_time = '2025-06-07 11:06:37'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2014年5月 案例' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2013年5月 案例', 2, 1387, 5, 1, 34, '2025-06-07 11:06:39', '2025-06-07 11:06:39'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2013年5月 案例' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 5, p.order_num = 1387, p.read_ct = 34,
+    p.status = 1, p.create_time = '2025-06-07 11:06:39', p.update_time = '2025-06-07 11:06:39'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2013年5月 案例' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2012年5月 案例', 2, 1450, 5, 1, 34, '2025-06-07 11:06:42', '2025-06-07 11:06:42'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2012年5月 案例' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 5, p.order_num = 1450, p.read_ct = 34,
+    p.status = 1, p.create_time = '2025-06-07 11:06:42', p.update_time = '2025-06-07 11:06:42'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2012年5月 案例' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2011年5月 案例', 2, 1513, 5, 1, 32, '2025-06-07 11:06:43', '2025-06-07 11:06:43'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2011年5月 案例' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 5, p.order_num = 1513, p.read_ct = 32,
+    p.status = 1, p.create_time = '2025-06-07 11:06:43', p.update_time = '2025-06-07 11:06:43'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2011年5月 案例' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2010年5月 案例', 2, 1576, 5, 1, 32, '2025-06-07 11:06:45', '2025-06-07 11:06:45'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2010年5月 案例' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 5, p.order_num = 1576, p.read_ct = 32,
+    p.status = 1, p.create_time = '2025-06-07 11:06:45', p.update_time = '2025-06-07 11:06:45'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2010年5月 案例' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2009年5月 案例', 2, 1621, 5, 1, 42, '2025-06-07 11:06:46', '2025-06-07 11:06:46'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2009年5月 案例' AND p.paper_cate_id = c.id AND p.paper_type = 2 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 5, p.order_num = 1621, p.read_ct = 42,
+    p.status = 1, p.create_time = '2025-06-07 11:06:46', p.update_time = '2025-06-07 11:06:46'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2009年5月 案例' AND p.paper_type = 2 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '26年10月 架构师 论文', 3, 79, 4, 1, 46, '2026-11-30 20:27:19', '2026-11-30 20:27:19'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '26年10月 架构师 论文' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 79, p.read_ct = 46,
+    p.status = 1, p.create_time = '2026-11-30 20:27:19', p.update_time = '2026-11-30 20:27:19'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '26年10月 架构师 论文' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '26年5月 架构师 论文', 3, 80, 4, 1, 584, '2026-05-23 21:04:23', '2026-05-23 21:04:23'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '26年5月 架构师 论文' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 80, p.read_ct = 584,
+    p.status = 1, p.create_time = '2026-05-23 21:04:23', p.update_time = '2026-05-23 21:04:23'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '26年5月 架构师 论文' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '25年11月 架构师 论文', 3, 82, 4, 1, 764, '2025-11-11 16:20:02', '2025-11-11 16:20:02'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '25年11月 架构师 论文' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 82, p.read_ct = 764,
+    p.status = 1, p.create_time = '2025-11-11 16:20:02', p.update_time = '2025-11-11 16:20:02'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '25年11月 架构师 论文' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '25年5月系统架构师真题', 3, 100, 4, 1, 846, '2025-03-09 21:27:18', '2025-03-09 21:27:18'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '25年5月系统架构师真题' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 100, p.read_ct = 846,
+    p.status = 1, p.create_time = '2025-03-09 21:27:18', p.update_time = '2025-03-09 21:27:18'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '25年5月系统架构师真题' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '24年11月系统架构真题', 3, 361, 4, 1, 630, '2025-03-09 21:27:52', '2025-03-09 21:27:52'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '24年11月系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 361, p.read_ct = 630,
+    p.status = 1, p.create_time = '2025-03-09 21:27:52', p.update_time = '2025-03-09 21:27:52'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '24年11月系统架构真题' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '24年5月系统架构真题', 3, 370, 4, 1, 524, '2025-03-09 21:27:53', '2025-03-09 21:27:53'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '24年5月系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 370, p.read_ct = 524,
+    p.status = 1, p.create_time = '2025-03-09 21:27:53', p.update_time = '2025-03-09 21:27:53'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '24年5月系统架构真题' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2023年系统架构真题', 3, 442, 4, 1, 339, '2025-03-09 21:27:53', '2025-03-09 21:27:53'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2023年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 442, p.read_ct = 339,
+    p.status = 1, p.create_time = '2025-03-09 21:27:53', p.update_time = '2025-03-09 21:27:53'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2023年系统架构真题' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2022年系统架构真题', 3, 469, 4, 1, 257, '2025-03-09 21:27:54', '2025-03-09 21:27:54'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2022年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 469, p.read_ct = 257,
+    p.status = 1, p.create_time = '2025-03-09 21:27:54', p.update_time = '2025-03-09 21:27:54'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2022年系统架构真题' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2021年系统架构真题', 3, 487, 4, 1, 204, '2025-03-09 21:27:55', '2025-03-09 21:27:55'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2021年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 487, p.read_ct = 204,
+    p.status = 1, p.create_time = '2025-03-09 21:27:55', p.update_time = '2025-03-09 21:27:55'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2021年系统架构真题' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2020年系统架构真题', 3, 523, 4, 1, 164, '2025-03-09 21:27:56', '2025-03-09 21:27:56'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2020年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 523, p.read_ct = 164,
+    p.status = 1, p.create_time = '2025-03-09 21:27:56', p.update_time = '2025-03-09 21:27:56'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2020年系统架构真题' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2019年系统架构真题', 3, 568, 4, 1, 120, '2025-03-09 21:27:56', '2025-03-09 21:27:56'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2019年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 568, p.read_ct = 120,
+    p.status = 1, p.create_time = '2025-03-09 21:27:56', p.update_time = '2025-03-09 21:27:56'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2019年系统架构真题' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2018年系统架构真题', 3, 631, 4, 1, 96, '2025-03-09 21:27:57', '2025-03-09 21:27:57'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2018年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 631, p.read_ct = 96,
+    p.status = 1, p.create_time = '2025-03-09 21:27:57', p.update_time = '2025-03-09 21:27:57'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2018年系统架构真题' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2017年系统架构真题', 3, 667, 4, 1, 92, '2025-03-09 21:27:58', '2025-03-09 21:27:58'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2017年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 667, p.read_ct = 92,
+    p.status = 1, p.create_time = '2025-03-09 21:27:58', p.update_time = '2025-03-09 21:27:58'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2017年系统架构真题' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2016年系统架构真题', 3, 982, 4, 1, 78, '2025-03-09 21:27:59', '2025-03-09 21:27:59'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2016年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 982, p.read_ct = 78,
+    p.status = 1, p.create_time = '2025-03-09 21:27:59', p.update_time = '2025-03-09 21:27:59'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2016年系统架构真题' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2015年系统架构真题', 3, 1045, 4, 1, 70, '2025-03-09 21:28:00', '2025-03-09 21:28:00'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2015年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 1045, p.read_ct = 70,
+    p.status = 1, p.create_time = '2025-03-09 21:28:00', p.update_time = '2025-03-09 21:28:00'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2015年系统架构真题' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2014年系统架构真题', 3, 1099, 4, 1, 71, '2025-03-09 21:28:00', '2025-03-09 21:28:00'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2014年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 1099, p.read_ct = 71,
+    p.status = 1, p.create_time = '2025-03-09 21:28:00', p.update_time = '2025-03-09 21:28:00'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2014年系统架构真题' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '2013年系统架构真题', 3, 1144, 4, 1, 99, '2025-03-09 21:28:01', '2025-03-09 21:28:01'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '2013年系统架构真题' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 1144, p.read_ct = 99,
+    p.status = 1, p.create_time = '2025-03-09 21:28:01', p.update_time = '2025-03-09 21:28:01'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '2013年系统架构真题' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2026年10月 论文', 3, 99, 4, 1, 26, '2026-11-30 20:28:20', '2026-11-30 20:28:20'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2026年10月 论文' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 99, p.read_ct = 26,
+    p.status = 1, p.create_time = '2026-11-30 20:28:20', p.update_time = '2026-11-30 20:28:20'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2026年10月 论文' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2026年5月 论文', 3, 100, 4, 1, 332, '2026-05-23 18:46:32', '2026-05-23 18:46:32'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2026年5月 论文' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 100, p.read_ct = 332,
+    p.status = 1, p.create_time = '2026-05-23 18:46:32', p.update_time = '2026-05-23 18:46:32'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2026年5月 论文' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2025年11月 论文', 3, 136, 4, 1, 263, '2026-01-05 15:24:35', '2026-01-05 15:24:35'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2025年11月 论文' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 136, p.read_ct = 263,
+    p.status = 1, p.create_time = '2026-01-05 15:24:35', p.update_time = '2026-01-05 15:24:35'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2025年11月 论文' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2025年5月 论文', 3, 415, 4, 1, 165, '2026-01-05 17:57:46', '2026-01-05 17:57:46'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2025年5月 论文' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 415, p.read_ct = 165,
+    p.status = 1, p.create_time = '2026-01-05 17:57:46', p.update_time = '2026-01-05 17:57:46'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2025年5月 论文' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2024年11月 论文', 3, 496, 4, 1, 228, '2025-06-07 11:06:03', '2025-06-07 11:06:03'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2024年11月 论文' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 496, p.read_ct = 228,
+    p.status = 1, p.create_time = '2025-06-07 11:06:03', p.update_time = '2025-06-07 11:06:03'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2024年11月 论文' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2024年5月 论文', 3, 532, 4, 1, 133, '2025-06-07 11:06:04', '2025-06-07 11:06:04'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2024年5月 论文' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 532, p.read_ct = 133,
+    p.status = 1, p.create_time = '2025-06-07 11:06:04', p.update_time = '2025-06-07 11:06:04'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2024年5月 论文' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2023年5月 论文', 3, 586, 4, 1, 97, '2025-06-07 11:06:05', '2025-06-07 11:06:05'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2023年5月 论文' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 586, p.read_ct = 97,
+    p.status = 1, p.create_time = '2025-06-07 11:06:05', p.update_time = '2025-06-07 11:06:05'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2023年5月 论文' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2022年5月 论文', 3, 649, 2, 1, 72, '2025-06-07 11:06:06', '2025-06-07 11:06:06'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2022年5月 论文' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 2, p.order_num = 649, p.read_ct = 72,
+    p.status = 1, p.create_time = '2025-06-07 11:06:06', p.update_time = '2025-06-07 11:06:06'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2022年5月 论文' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2021年5月 论文', 3, 694, 4, 1, 63, '2025-06-07 11:06:06', '2025-06-07 11:06:06'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2021年5月 论文' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 694, p.read_ct = 63,
+    p.status = 1, p.create_time = '2025-06-07 11:06:06', p.update_time = '2025-06-07 11:06:06'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2021年5月 论文' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2020年5月 论文', 3, 1000, 4, 1, 45, '2025-06-07 11:06:07', '2025-06-07 11:06:07'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2020年5月 论文' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 1000, p.read_ct = 45,
+    p.status = 1, p.create_time = '2025-06-07 11:06:07', p.update_time = '2025-06-07 11:06:07'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2020年5月 论文' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2019年5月 论文', 3, 1063, 4, 1, 39, '2025-06-07 11:06:08', '2025-06-07 11:06:08'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2019年5月 论文' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 1063, p.read_ct = 39,
+    p.status = 1, p.create_time = '2025-06-07 11:06:08', p.update_time = '2025-06-07 11:06:08'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2019年5月 论文' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2018年5月 论文', 3, 1117, 4, 1, 35, '2025-06-07 11:06:09', '2025-06-07 11:06:09'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2018年5月 论文' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 1117, p.read_ct = 35,
+    p.status = 1, p.create_time = '2025-06-07 11:06:09', p.update_time = '2025-06-07 11:06:09'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2018年5月 论文' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2017年5月 论文', 3, 1162, 4, 1, 30, '2025-06-07 11:06:10', '2025-06-07 11:06:10'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2017年5月 论文' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 1162, p.read_ct = 30,
+    p.status = 1, p.create_time = '2025-06-07 11:06:10', p.update_time = '2025-06-07 11:06:10'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2017年5月 论文' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2016年5月 论文', 3, 1216, 4, 1, 30, '2025-06-07 11:06:11', '2025-06-07 11:06:11'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2016年5月 论文' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 1216, p.read_ct = 30,
+    p.status = 1, p.create_time = '2025-06-07 11:06:11', p.update_time = '2025-06-07 11:06:11'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2016年5月 论文' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2015年5月 论文', 3, 1270, 4, 1, 29, '2025-06-07 11:06:12', '2025-06-07 11:06:12'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2015年5月 论文' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 1270, p.read_ct = 29,
+    p.status = 1, p.create_time = '2025-06-07 11:06:12', p.update_time = '2025-06-07 11:06:12'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2015年5月 论文' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2014年5月 论文', 3, 1333, 4, 1, 26, '2025-06-07 11:06:12', '2025-06-07 11:06:12'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2014年5月 论文' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 1333, p.read_ct = 26,
+    p.status = 1, p.create_time = '2025-06-07 11:06:12', p.update_time = '2025-06-07 11:06:12'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2014年5月 论文' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2013年5月 论文', 3, 1378, 4, 1, 26, '2025-06-07 11:06:13', '2025-06-07 11:06:13'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2013年5月 论文' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 1378, p.read_ct = 26,
+    p.status = 1, p.create_time = '2025-06-07 11:06:13', p.update_time = '2025-06-07 11:06:13'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2013年5月 论文' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2012年5月 论文', 3, 1441, 4, 1, 25, '2025-06-07 11:06:14', '2025-06-07 11:06:14'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2012年5月 论文' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 1441, p.read_ct = 25,
+    p.status = 1, p.create_time = '2025-06-07 11:06:14', p.update_time = '2025-06-07 11:06:14'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2012年5月 论文' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2011年5月 论文', 3, 1504, 4, 1, 25, '2025-06-07 11:06:15', '2025-06-07 11:06:15'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2011年5月 论文' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 1504, p.read_ct = 25,
+    p.status = 1, p.create_time = '2025-06-07 11:06:15', p.update_time = '2025-06-07 11:06:15'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2011年5月 论文' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2010年5月 论文', 3, 1567, 4, 1, 27, '2025-06-07 11:06:16', '2025-06-07 11:06:16'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2010年5月 论文' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 1567, p.read_ct = 27,
+    p.status = 1, p.create_time = '2025-06-07 11:06:16', p.update_time = '2025-06-07 11:06:16'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2010年5月 论文' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统分析师 2009年5月 论文', 3, 1612, 4, 1, 28, '2025-06-07 11:06:17', '2025-06-07 11:06:17'
+FROM paper_cate c
+WHERE c.name = '系统分析师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统分析师 2009年5月 论文' AND p.paper_cate_id = c.id AND p.paper_type = 3 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 4, p.order_num = 1612, p.read_ct = 28,
+    p.status = 1, p.create_time = '2025-06-07 11:06:17', p.update_time = '2025-06-07 11:06:17'
+WHERE c.name = '系统分析师' AND c.is_deleted = 0 AND p.name = '系统分析师 2009年5月 论文' AND p.paper_type = 3 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '系统架构设计', 4, 19, 288, 1, 671, '2025-04-13 17:18:35', '2025-04-13 17:18:35'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '系统架构设计' AND p.paper_cate_id = c.id AND p.paper_type = 4 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 288, p.order_num = 19, p.read_ct = 671,
+    p.status = 1, p.create_time = '2025-04-13 17:18:35', p.update_time = '2025-04-13 17:18:35'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '系统架构设计' AND p.paper_type = 4 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, 'AI系列', 4, 64, 13, 1, 434, '2025-10-09 08:51:41', '2025-10-09 08:51:41'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = 'AI系列' AND p.paper_cate_id = c.id AND p.paper_type = 4 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 13, p.order_num = 64, p.read_ct = 434,
+    p.status = 1, p.create_time = '2025-10-09 08:51:41', p.update_time = '2025-10-09 08:51:41'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = 'AI系列' AND p.paper_type = 4 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '软件工程', 4, 676, 109, 1, 356, '2025-04-13 17:18:35', '2025-04-13 17:18:35'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '软件工程' AND p.paper_cate_id = c.id AND p.paper_type = 4 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 109, p.order_num = 676, p.read_ct = 356,
+    p.status = 1, p.create_time = '2025-04-13 17:18:35', p.update_time = '2025-04-13 17:18:35'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '软件工程' AND p.paper_type = 4 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '数据库系统', 4, 1243, 52, 1, 281, '2025-04-13 17:18:35', '2025-04-13 17:18:35'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '数据库系统' AND p.paper_cate_id = c.id AND p.paper_type = 4 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 52, p.order_num = 1243, p.read_ct = 281,
+    p.status = 1, p.create_time = '2025-04-13 17:18:35', p.update_time = '2025-04-13 17:18:35'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '数据库系统' AND p.paper_type = 4 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '法律法规与标准化', 4, 1486, 39, 1, 254, '2025-04-13 17:10:55', '2025-04-13 17:10:55'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '法律法规与标准化' AND p.paper_cate_id = c.id AND p.paper_type = 4 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 39, p.order_num = 1486, p.read_ct = 254,
+    p.status = 1, p.create_time = '2025-04-13 17:10:55', p.update_time = '2025-04-13 17:10:55'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '法律法规与标准化' AND p.paper_type = 4 AND p.is_deleted = 0;
+
+INSERT INTO paper (paper_cate_id, name, paper_type, order_num, question_total, status, read_ct, create_time, update_time)
+SELECT c.id, '软件需求工程', 4, 2341, 22, 1, 302, '2025-04-13 17:18:35', '2025-04-13 17:18:35'
+FROM paper_cate c
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0
+  AND NOT EXISTS (
+    SELECT 1 FROM paper p
+    WHERE p.name = '软件需求工程' AND p.paper_cate_id = c.id AND p.paper_type = 4 AND p.is_deleted = 0
+  );
+UPDATE paper p JOIN paper_cate c ON c.id = p.paper_cate_id
+SET p.question_total = 22, p.order_num = 2341, p.read_ct = 302,
+    p.status = 1, p.create_time = '2025-04-13 17:18:35', p.update_time = '2025-04-13 17:18:35'
+WHERE c.name = '系统架构设计师' AND c.is_deleted = 0 AND p.name = '软件需求工程' AND p.paper_type = 4 AND p.is_deleted = 0;
+
+COMMIT;
