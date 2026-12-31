@@ -39,7 +39,7 @@
             <ReaderFav :fav="fav" @toggle="toggleFav"/>
           </div>
           <div id="course-preview">
-            <MdPreview :editorId="mdId" :modelValue="article.contentMd || ''" :codeFoldable="false"/>
+            <MdPreview :editorId="mdId" :modelValue="readingMd" :codeFoldable="false"/>
           </div>
           <div v-if="article.contendIsEnd === false" class="limit">
             <p v-if="article.limitType === 2">{{ userStore.isLogin() ? '开通 VIP 后可阅读全文' : '登录后查看 VIP 权限' }}</p>
@@ -60,7 +60,7 @@
           </nav>
           <InteractionPanel v-if="selectedArticleId" :type="1" :target-id="selectedArticleId"/>
         </article>
-        <ArticleToc v-show="tocOpen" root="course-preview" :content="article.contentMd"/>
+        <ArticleToc v-show="tocOpen" root="course-preview" :content="readingMd"/>
         <ReaderRails anchor="#course-reader-main" :left-open="sideOpen" :right-open="tocOpen"
                      @toggle-left="sideOpen = !sideOpen" @toggle-right="tocOpen = !tocOpen"/>
         <AiFloat :article-id="selectedArticleId || null"/>
@@ -87,6 +87,7 @@ import ReaderRails from '@/components/vue/ReaderRails.vue'
 import ReaderTheme from '@/components/vue/ReaderTheme.vue'
 import ReaderFav from '@/components/vue/ReaderFav.vue'
 import {useReaderTheme} from '@/views/bootcamp/useReaderTheme.js'
+import {readingMarkdown} from '@/components/js/readingMarkdown.js'
 import {userContextStore} from '@/stores/UserContextStore.js'
 import '@/components/css/reader.css'
 
@@ -105,6 +106,7 @@ const courseDetail = reactive({id: 0, title: '', picture: '', videoUrl: '', deta
 const article = reactive({title: '', createTime: '', readCt: 0, contentMd: '', contendIsEnd: true, limitType: 0})
 const visible = computed(() => picked.value ? courseDetail.details.filter(item => item.limitType !== 2) : courseDetail.details)
 const shown = computed(() => openAll.value ? visible.value : [])
+const readingMd = computed(() => readingMarkdown(article.contentMd || ''))
 const readMinutes = computed(() => Math.max(1, Math.round((article.contentMd || '').length / 400)))
 const selectedIndex = computed(() => Math.max(0, courseDetail.details.findIndex(item => item.articleId === selectedArticleId.value)))
 const progressWidth = computed(() => courseDetail.details.length ? `${Math.round(((selectedIndex.value + 1) / courseDetail.details.length) * 100)}%` : '0%')

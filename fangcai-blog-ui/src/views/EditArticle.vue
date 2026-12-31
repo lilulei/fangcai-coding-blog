@@ -75,7 +75,7 @@
           </el-button>
           <el-button data-test="import-doc" :loading="importing" @click="picker.click()">导入文档</el-button>
           <el-button type="primary" data-test="save-article" :loading="saving" @click="saveArticle">保存</el-button>
-          <span class="hint">正文按 Markdown 保存和预览。导入 PDF 后，预览和阅读页会按原页展示，文字稿仍可编辑。</span>
+          <span class="hint">正文按 Markdown 保存和预览。导入 PDF 后，阅读页只展示原 PDF 页；识别文字稿留在编辑页，方便修改。</span>
           <input ref="picker" type="file" hidden accept=".pdf,.doc,.docx,.txt,.md,.markdown"
                  data-test="import-doc-input" @change="importDoc"/>
         </div>
@@ -184,7 +184,7 @@ const importDoc = async (e) => {
       article.title = picked.name.replace(/\.[^.]+$/, '')
     }
     ElMessage.success(/\.pdf$/i.test(picked.name)
-        ? 'PDF 已写入正文，预览会按原页展示'
+        ? 'PDF 已写入正文，阅读页会按原页展示，文字稿可在这里修改'
         : '文档已转换成 Markdown 并写入正文')
   } catch (err) {
     ElMessage.error(err.message || '文档导入失败')

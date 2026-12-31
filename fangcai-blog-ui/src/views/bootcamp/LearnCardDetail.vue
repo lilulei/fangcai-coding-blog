@@ -78,7 +78,7 @@
         </nav>
         <InteractionPanel :type="2" :target-id="card.id"/>
       </article>
-      <ArticleToc v-show="tocOpen" root="learn-card-preview" :content="readingContent"/>
+      <ArticleToc v-show="tocOpen" root="learn-card-preview" :content="readingMarkdown(readingContent)"/>
       <ReaderRails anchor="#learn-card-main" :left-open="sideOpen" :right-open="tocOpen"
                    @toggle-left="sideOpen = !sideOpen" @toggle-right="tocOpen = !tocOpen"/>
       <AiFloat :learn-card-id="card.id" :article-id="selectedId" :prompt="`请讲解知识卡片：${card.title}`"/>
@@ -96,6 +96,7 @@ import BootcampShell from './BootcampShell.vue'
 import MarkdownView from './MarkdownView.vue'
 import InteractionPanel from '@/views/community/InteractionPanel.vue'
 import ArticleToc from '@/components/vue/ArticleToc.vue'
+import {readingMarkdown} from '@/components/js/readingMarkdown.js'
 import AudioBar from '@/components/vue/AudioBar.vue'
 import AiFloat from '@/components/vue/AiFloat.vue'
 import ReaderRails from '@/components/vue/ReaderRails.vue'

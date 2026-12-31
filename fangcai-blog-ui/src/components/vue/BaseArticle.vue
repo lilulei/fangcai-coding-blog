@@ -33,7 +33,7 @@
         </div>
         <!-- 文章内容 -->
         <div class="md-content">
-          <MdPreview :editorId="id" :modelValue="article.contentMd" :codeFoldable="false"/>
+          <MdPreview :editorId="id" :modelValue="readingMd" :codeFoldable="false"/>
         </div>
         <!-- 遮罩层 -->
         <div v-if="!article.contendIsEnd" class="overlay" @click="handleContentRestriction">
@@ -141,6 +141,7 @@ import useClipboard from 'vue-clipboard3'
 import {ElMessage, ElMessageBox} from "element-plus"; // 添加 ElMessageBox
 import articleApi from "@/api/articleApi.js";
 import {useMobile} from "@/components/js/UseMobile.js";
+import {readingMarkdown} from "@/components/js/readingMarkdown.js";
 import InteractionPanel from '@/views/community/InteractionPanel.vue'
 import AiFloat from '@/components/vue/AiFloat.vue'
 
@@ -178,6 +179,8 @@ const article = ref({
 // 判断是否为手机端
 const {isMobile} = useMobile();
 const showCatalogDrawer = ref(false); // 控制教程目录抽屉的显示
+
+const readingMd = computed(() => readingMarkdown(article.value.contentMd));
 
 // 计算文章字数
 const wordCount = computed(() => {

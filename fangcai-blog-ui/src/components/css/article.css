@@ -27,14 +27,21 @@
     max-width: 100%;
     margin: 0 0 18px;
 }
+.md-editor-preview .md-player,
+.md-editor-preview .md-pdf,
+.md-content .md-player,
+.md-content .md-pdf {
+    width: 100%;
+    max-width: 100%;
+}
 .md-player {
     display: block;
     width: 100%;
     max-width: 100%;
     margin: 0 0 18px;
     overflow: hidden;
-    background: #141414;
-    border-radius: 10px;
+    background: #111;
+    border-radius: 8px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 .md-player-head {

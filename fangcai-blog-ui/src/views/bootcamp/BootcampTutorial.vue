@@ -93,7 +93,7 @@
             <InteractionPanel v-if="current && article" :type="1" :target-id="current.id"/>
           </template>
         </article>
-        <ArticleToc v-show="tocOpen" root="bootcamp-tutorial-preview" :content="article?.contentMd"/>
+        <ArticleToc v-show="tocOpen" root="bootcamp-tutorial-preview" :content="readingMd"/>
         <ReaderRails anchor="#bootcamp-tutorial-main" :left-open="sideOpen" :right-open="tocOpen"
                      @toggle-left="sideOpen = !sideOpen" @toggle-right="tocOpen = !tocOpen"/>
       </div>
@@ -120,6 +120,7 @@ import ReaderFav from '@/components/vue/ReaderFav.vue'
 import {useReaderTheme} from './useReaderTheme.js'
 import {useStudyTimer} from './useStudyTimer.js'
 import {isValidId, useLoader, useReload} from './useBootcamp.js'
+import {readingMarkdown} from '@/components/js/readingMarkdown.js'
 import '@/components/css/reader.css'
 
 const route = useRoute()
@@ -167,6 +168,7 @@ const index = computed(() => route.params.articleId
     : (articles.value.length ? 0 : -1))
 const current = computed(() => articles.value[index.value])
 const audioUrl = computed(() => cards.value.find(c => c.articleId === current.value?.id)?.audioUrl || '')
+const readingMd = computed(() => readingMarkdown(article.value?.contentMd || ''))
 const readMinutes = computed(() => Math.max(1, Math.round((article.value?.contentMd || '').length / 400)))
 const progressWidth = computed(() => articles.value.length ? `${Math.round(((Math.max(index.value, 0) + 1) / articles.value.length) * 100)}%` : '0%')
 
