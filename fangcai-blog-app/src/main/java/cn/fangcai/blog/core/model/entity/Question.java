@@ -2,6 +2,7 @@ package cn.fangcai.blog.core.model.entity;
 
 import cn.fangcai.blog.core.model.entity.base.BaseEntityWithDel;
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -68,4 +69,8 @@ public class Question extends BaseEntityWithDel {
     @Schema(description = "考试科目，空表示未归属")
     @TableField("exam_subject")
     private String examSubject;
+
+    @Schema(description = "数据来源编码")
+    @TableField(value = "data_source", fill = FieldFill.INSERT)
+    private String dataSource;
 }

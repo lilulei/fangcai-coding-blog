@@ -138,6 +138,7 @@ public class AiGradingService {
             g.setStatus(GRADING_PENDING);
             g.setCreatorId(adminId);
             g.setGenerateTime(now());
+            g.setDataSource("ai");
             return tx.execute(st -> {
                 // 锁住论文行，确认生成期间稿件没有被撤回或批阅
                 Thesis cur = thesisMapper.selectOne(Wrappers.<Thesis>lambdaQuery()

@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS `article` (
                            `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '删除状态，0未删除，1删除',
                            `read_ct` int(11) unsigned NOT NULL DEFAULT '0' COMMENT '阅读数',
                            `exam_subject` varchar(32) NOT NULL DEFAULT '' COMMENT '考试科目，空表示未归属',
+    `data_source` varchar(32) NOT NULL DEFAULT '' COMMENT '数据来源编码，空表示未标记',
                            PRIMARY KEY (`id`),
                            KEY `idx_title` (`title`)
 ) ENGINE=InnoDB AUTO_INCREMENT=73 DEFAULT CHARSET=utf8mb4 COMMENT='文章表';
@@ -97,6 +98,7 @@ CREATE TABLE IF NOT EXISTS `course` (
                           `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
                           `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '删除状态，0未删除，1删除',
                           `read_ct` int(11) unsigned NOT NULL DEFAULT '0' COMMENT '阅读数',
+    `data_source` varchar(32) NOT NULL DEFAULT '' COMMENT '数据来源编码，空表示未标记',
                           PRIMARY KEY (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COMMENT='文章教程';
 
@@ -253,6 +255,7 @@ CREATE TABLE IF NOT EXISTS `website` (
                            `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
                            `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
                            `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '删除状态，0未删除，1删除',
+    `data_source` varchar(32) NOT NULL DEFAULT '' COMMENT '数据来源编码，空表示未标记',
                            PRIMARY KEY (`id`),
                            KEY `idx_cateId` (`cate_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=22 DEFAULT CHARSET=utf8mb4 COMMENT='资源站点信息';
@@ -286,6 +289,7 @@ CREATE TABLE IF NOT EXISTS `paper` (
                          `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
                          `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
                          `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '删除状态，0未删除，1删除',
+    `data_source` varchar(32) NOT NULL DEFAULT '' COMMENT '数据来源编码，空表示未标记',
                          PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='试卷表';
 
@@ -300,6 +304,7 @@ CREATE TABLE IF NOT EXISTS `paper_cate` (
                               `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
                               `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
                               `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '删除状态，0未删除，1删除',
+    `data_source` varchar(32) NOT NULL DEFAULT '' COMMENT '数据来源编码，空表示未标记',
                               PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='试卷分类表';
 
@@ -336,6 +341,7 @@ CREATE TABLE IF NOT EXISTS `question` (
                             `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
                             `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '删除状态，0未删除，1删除',
                             `read_ct` int(11) unsigned NOT NULL DEFAULT '0' COMMENT '阅读数',
+    `data_source` varchar(32) NOT NULL DEFAULT '' COMMENT '数据来源编码，空表示未标记',
                             PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='题目表';
 
@@ -398,6 +404,7 @@ CREATE TABLE IF NOT EXISTS `bootcamp` (
     `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '删除状态，0未删除，1删除',
+    `data_source` varchar(32) NOT NULL DEFAULT '' COMMENT '数据来源编码，空表示未标记',
     PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='训练营';
 
@@ -432,6 +439,7 @@ CREATE TABLE IF NOT EXISTS `learn_card` (
     `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '删除状态，0未删除，1删除',
+    `data_source` varchar(32) NOT NULL DEFAULT '' COMMENT '数据来源编码，空表示未标记',
     PRIMARY KEY (`id`),
     KEY `idx_bootcamp` (`bootcamp_id`, `order_num`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='知识卡片';
@@ -492,6 +500,7 @@ CREATE TABLE IF NOT EXISTS `anki_card` (
     `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '删除状态，0未删除，1删除',
+    `data_source` varchar(32) NOT NULL DEFAULT '' COMMENT '数据来源编码，空表示未标记',
     PRIMARY KEY (`id`),
     KEY `idx_bootcamp` (`bootcamp_id`),
     KEY `idx_learn_card` (`learn_card_id`)
@@ -532,7 +541,6 @@ CREATE TABLE IF NOT EXISTS `punch_record` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='打卡记录';
 
 
-SET FOREIGN_KEY_CHECKS = 1;
 
 -- -------------------------------------------------------------
 -- 刷题模块
@@ -690,6 +698,7 @@ CREATE TABLE IF NOT EXISTS `knowledge_category` (
     `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '删除状态，0未删除，1删除',
+    `data_source` varchar(32) NOT NULL DEFAULT '' COMMENT '数据来源编码，空表示未标记',
     PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='知识分类';
 
@@ -926,6 +935,7 @@ CREATE TABLE IF NOT EXISTS `ai_grading` (
     `audit_time` datetime DEFAULT NULL COMMENT '审核时间',
     `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `data_source` varchar(32) NOT NULL DEFAULT '' COMMENT '数据来源编码，空表示未标记',
     PRIMARY KEY (`id`),
     KEY `idx_thesis` (`thesis_id`, `status`),
     KEY `idx_status` (`status`, `generate_time`)
@@ -3748,5 +3758,112 @@ UPDATE `user`
 SET vip_end_time = @now + INTERVAL 100 YEAR
 WHERE @admin_id IS NOT NULL AND id = @admin_id
   AND (vip_end_time IS NULL OR vip_end_time < @now);
+
+-- -------------------------------------------------------------
+-- 数据来源（可重复执行）
+-- 站点同步、界面新增、假数据、AI 生成分开标记。内置来源缺的补上，不改已有名称以外的业务数据。
+-- -------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `data_source` (
+    `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `code` varchar(32) NOT NULL COMMENT '来源编码，站点用来源站标识，如 a、b',
+    `name` varchar(64) NOT NULL COMMENT '来源名称',
+    `kind` varchar(16) NOT NULL COMMENT '类型：site-站点同步 manual-界面新增 fake-假数据 ai-AI生成',
+    `site_url` varchar(255) NOT NULL DEFAULT '' COMMENT '站点地址，非站点来源为空',
+    `remark` varchar(200) NOT NULL DEFAULT '' COMMENT '说明',
+    `builtin` tinyint(1) NOT NULL DEFAULT '0' COMMENT '内置来源：1-不可删除',
+    `order_num` int(11) unsigned NOT NULL DEFAULT '999' COMMENT '顺序号,升序排序',
+    `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `is_deleted` tinyint(1) NOT NULL DEFAULT '0' COMMENT '删除状态，0未删除，1删除',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_code` (`code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='数据来源';
+
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'article' AND COLUMN_NAME = 'data_source') = 0, 'ALTER TABLE `article` ADD COLUMN `data_source` varchar(32) NOT NULL DEFAULT '''' COMMENT ''数据来源编码，空表示未标记''', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
+
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'course' AND COLUMN_NAME = 'data_source') = 0, 'ALTER TABLE `course` ADD COLUMN `data_source` varchar(32) NOT NULL DEFAULT '''' COMMENT ''数据来源编码，空表示未标记''', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
+
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'website' AND COLUMN_NAME = 'data_source') = 0, 'ALTER TABLE `website` ADD COLUMN `data_source` varchar(32) NOT NULL DEFAULT '''' COMMENT ''数据来源编码，空表示未标记''', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
+
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'paper' AND COLUMN_NAME = 'data_source') = 0, 'ALTER TABLE `paper` ADD COLUMN `data_source` varchar(32) NOT NULL DEFAULT '''' COMMENT ''数据来源编码，空表示未标记''', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
+
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'paper_cate' AND COLUMN_NAME = 'data_source') = 0, 'ALTER TABLE `paper_cate` ADD COLUMN `data_source` varchar(32) NOT NULL DEFAULT '''' COMMENT ''数据来源编码，空表示未标记''', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
+
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'question' AND COLUMN_NAME = 'data_source') = 0, 'ALTER TABLE `question` ADD COLUMN `data_source` varchar(32) NOT NULL DEFAULT '''' COMMENT ''数据来源编码，空表示未标记''', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
+
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'bootcamp' AND COLUMN_NAME = 'data_source') = 0, 'ALTER TABLE `bootcamp` ADD COLUMN `data_source` varchar(32) NOT NULL DEFAULT '''' COMMENT ''数据来源编码，空表示未标记''', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
+
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'learn_card' AND COLUMN_NAME = 'data_source') = 0, 'ALTER TABLE `learn_card` ADD COLUMN `data_source` varchar(32) NOT NULL DEFAULT '''' COMMENT ''数据来源编码，空表示未标记''', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
+
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'anki_card' AND COLUMN_NAME = 'data_source') = 0, 'ALTER TABLE `anki_card` ADD COLUMN `data_source` varchar(32) NOT NULL DEFAULT '''' COMMENT ''数据来源编码，空表示未标记''', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
+
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'knowledge_category' AND COLUMN_NAME = 'data_source') = 0, 'ALTER TABLE `knowledge_category` ADD COLUMN `data_source` varchar(32) NOT NULL DEFAULT '''' COMMENT ''数据来源编码，空表示未标记''', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
+
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ai_grading' AND COLUMN_NAME = 'data_source') = 0, 'ALTER TABLE `ai_grading` ADD COLUMN `data_source` varchar(32) NOT NULL DEFAULT '''' COMMENT ''数据来源编码，空表示未标记''', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
+
+INSERT INTO data_source (code, name, kind, site_url, remark, builtin, order_num)
+SELECT t.code, t.name, t.kind, t.site_url, t.remark, t.builtin, t.order_num
+FROM (
+    SELECT 'fake' AS code, '假数据' AS name, 'fake' AS kind, '' AS site_url, '自己造的测试数据' AS remark, 1 AS builtin, 1 AS order_num
+    UNION ALL
+    SELECT 'manual', '新增', 'manual', '', '后台或界面手动新增', 1, 2
+    UNION ALL
+    SELECT 'ai', 'AI生成', 'ai', '', '由模型生成并写入的数据', 1, 3
+    UNION ALL
+    SELECT 'fangcaicoding', 'fangcaicoding.cn', 'site', 'https://fangcaicoding.cn', '从该线上站同步', 0, 10
+) t
+WHERE NOT EXISTS (SELECT 1 FROM data_source s WHERE s.code = t.code);
+
+-- 数据来源管理权限（可重复执行），授予超级管理员
+INSERT INTO menu (name, menu_type, order_num, route_key, menu_key, auth_code_list, is_enabled, operator, is_uk_deleted)
+SELECT t.name, t.menu_type, t.order_num, t.route_key, t.menu_key, JSON_ARRAY(t.menu_key), 1, 1, 0
+FROM (
+    SELECT '数据来源' AS name, 2 AS menu_type, 90 AS order_num, '/admin/data-source' AS route_key, 'dataSource:page' AS menu_key
+    UNION ALL
+    SELECT '维护数据来源' AS name, 3 AS menu_type, 91 AS order_num, '/admin/data-source' AS route_key, 'dataSource:edit' AS menu_key
+    UNION ALL
+    SELECT '按来源导出' AS name, 3 AS menu_type, 92 AS order_num, '/admin/data-source/export' AS route_key, 'dataSource:export' AS menu_key
+) t
+WHERE NOT EXISTS (SELECT 1 FROM menu m WHERE m.menu_key = t.menu_key COLLATE utf8mb4_bin AND m.is_uk_deleted = 0);
+
+INSERT INTO role_menu (role_id, menu_id, operator)
+SELECT 1, m.id, 1 FROM menu m
+WHERE m.is_uk_deleted = 0
+  AND m.menu_key LIKE 'dataSource:%'
+  AND NOT EXISTS (SELECT 1 FROM role_menu rm WHERE rm.role_id = 1 AND rm.menu_id = m.id AND rm.is_deleted = 0);
+
 
 SET FOREIGN_KEY_CHECKS = 1;

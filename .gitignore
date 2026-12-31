@@ -38,4 +38,5 @@ media-files/
 
 # 本地真实试题 SQL，不提交、不推送
 upgrade/real-exam.sql
+upgrade/local-*.sql
 

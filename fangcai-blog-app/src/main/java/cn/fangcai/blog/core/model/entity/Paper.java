@@ -2,6 +2,7 @@ package cn.fangcai.blog.core.model.entity;
 
 import cn.fangcai.blog.core.model.entity.base.BaseEntityWithDel;
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -54,4 +55,8 @@ public class Paper extends BaseEntityWithDel {
     @Schema(description = "状态：0-未发布，1-已发布")
     private Byte status;
 
+
+    @Schema(description = "数据来源编码")
+    @TableField(value = "data_source", fill = FieldFill.INSERT)
+    private String dataSource;
 }

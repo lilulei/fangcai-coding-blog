@@ -4,6 +4,7 @@ import java.time.LocalDate;
 
 import cn.fangcai.blog.core.model.entity.base.BaseEntityWithDel;
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -42,4 +43,8 @@ public class PaperCate extends BaseEntityWithDel {
     @Schema(description = "考试日期")
     @TableField("exam_date")
     private LocalDate examDate;
+
+    @Schema(description = "数据来源编码")
+    @TableField(value = "data_source", fill = FieldFill.INSERT)
+    private String dataSource;
 }
