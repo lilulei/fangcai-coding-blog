@@ -116,7 +116,13 @@ const remove = async () => {
     await load({keep: true})
   }
 }
-const goGenerate = () => router.push('/ai-chat')
+const goGenerate = () => {
+  if (!form.value.id) {
+    ElMessage.warning('请从项目素材编辑页进入哟')
+    return
+  }
+  router.push({path: '/ai-chat', query: {scene: '项目素材智能体', projectId: String(form.value.id)}})
+}
 </script>
 
 <style scoped>

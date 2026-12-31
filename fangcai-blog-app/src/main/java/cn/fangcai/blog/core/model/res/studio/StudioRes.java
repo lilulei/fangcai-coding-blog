@@ -50,7 +50,8 @@ public final class StudioRes {
     // ---------- AI 对话 ----------
 
     public record Skill(Integer id, String title, String description, String placeholder, Integer modelId,
-                        int accessLevel, boolean needContext, String exampleQuery, boolean available) {
+                        int accessLevel, boolean needContext, String exampleQuery, String entryHint,
+                        String contextKind, boolean available) {
     }
 
     /** @param pointsCost 每轮对话扣减的积分 */
@@ -63,7 +64,7 @@ public final class StudioRes {
      * @param minCost 各模型中最低的每轮积分，没有模型时为 0
      */
     public record AiStatus(boolean configured, boolean ready, List<ChatModel> models, List<Skill> skills,
-                           int dailyLimit, long usedToday, int balance, int minCost, int maxCost) {
+                           int dailyLimit, long usedToday, int balance, int minCost, int maxCost, boolean vip) {
     }
 
     /** @param courseId 当前关联的教程，未关联时为 null */

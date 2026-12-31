@@ -81,7 +81,7 @@
       <ArticleToc v-show="tocOpen" root="learn-card-preview" :content="readingContent"/>
       <ReaderRails anchor="#learn-card-main" :left-open="sideOpen" :right-open="tocOpen"
                    @toggle-left="sideOpen = !sideOpen" @toggle-right="tocOpen = !tocOpen"/>
-      <AiFloat :prompt="`请讲解知识卡片：${card.title}`"/>
+      <AiFloat :learn-card-id="card.id" :article-id="selectedId" :prompt="`请讲解知识卡片：${card.title}`"/>
     </div>
   </BootcampShell>
 </template>

@@ -45,6 +45,7 @@ public class AiChatService {
     private final cn.fangcai.blog.core.mapper.UserMapper userMapper;
     private final PracticeService practice;
     private final AiReplyService replies;
+    private final AiSceneContext scenes;
     private final Set<Integer> running = ConcurrentHashMap.newKeySet();
     private final Map<Integer, AiClient.StreamHandle> handles = new ConcurrentHashMap<>();
 
@@ -52,12 +53,16 @@ public class AiChatService {
         Map<Integer, AiModel> models = config.models();
         boolean vip = CommunitySupport.isVip(userMapper.selectById(requireUser(userId)));
         List<StudioRes.Skill> skills = config.skills(config.prompts(AiConfigService.CHAT), models).values().stream()
+                .filter(s -> s.getName() == null || !s.getName().contains("视频"))
                 .map(s -> {
                     int level = s.getAccessLevel() == null ? 0 : s.getAccessLevel();
                     boolean need = s.getNeedContext() != null && s.getNeedContext() == 1;
                     boolean available = !need && (level <= 0 || vip);
                     return new StudioRes.Skill(s.getId(), s.getName(), s.getDescription(), s.getPlaceholder(), s.getModelId(),
-                            level, need, s.getExampleQuery() == null ? "" : s.getExampleQuery(), available);
+                            level, need, s.getExampleQuery() == null ? "" : s.getExampleQuery(),
+                            s.getEntryHint() == null ? "" : s.getEntryHint(),
+                            s.getContextKind() == null || s.getContextKind().isBlank() ? "none" : s.getContextKind(),
+                            available);
                 })
                 .toList();
         List<StudioRes.ChatModel> options = models.values().stream()
@@ -65,7 +70,7 @@ public class AiChatService {
         IntSummaryStatistics costs = options.stream().mapToInt(StudioRes.ChatModel::pointsCost).summaryStatistics();
         return new StudioRes.AiStatus(client.configured(), client.configured() && !models.isEmpty(), options, skills,
                 config.dailyLimit(), usedToday(requireUser(userId)), points.aiBalance(userId),
-                options.isEmpty() ? 0 : costs.getMin(), options.isEmpty() ? 0 : costs.getMax());
+                options.isEmpty() ? 0 : costs.getMin(), options.isEmpty() ? 0 : costs.getMax(), vip);
     }
 
     public FcPageRes<CommunityRes.PointsItem> usage(
@@ -139,15 +144,7 @@ public class AiChatService {
         if (skillId != null && skill == null) {
             throw badRequest("该技能已下线，请新建一个对话");
         }
-        if (skill != null) {
-            int level = skill.getAccessLevel() == null ? 0 : skill.getAccessLevel();
-            if (skill.getNeedContext() != null && skill.getNeedContext() == 1) {
-                throw badRequest("该场景需要先选择上下文，请从对应页面进入");
-            }
-            if (level > 0 && !CommunitySupport.isVip(userMapper.selectById(userId))) {
-                throw badRequest("该场景需要会员权限");
-            }
-        }
+        requireSkillAccess(skill, userId);
         Integer modelId = skill != null && skill.getModelId() != null ? skill.getModelId() : req.getModelId();
         if (modelId == null && chat != null && models.containsKey(chat.getModelId())) {
             modelId = chat.getModelId();
@@ -158,12 +155,10 @@ public class AiChatService {
 
         List<AiClient.Message> context = new ArrayList<>();
         context.add(new AiClient.Message("system", skill == null ? DEFAULT_SYSTEM : prompts.get(skill.getPromptId()).getContent()));
-        if (req.getRecordId() != null || req.getPaperId() != null || req.getQuestionId() != null) {
-            if (req.getQuestionId() == null || (req.getRecordId() == null && req.getPaperId() == null)) {
-                throw badRequest("请提供当前题目，以及练习记录或试卷");
-            }
-            context.add(new AiClient.Message("system",
-                    practice.agentContext(req.getRecordId(), req.getPaperId(), req.getQuestionId(), userId)));
+        String payload = scenes.payload(req, chat);
+        String sceneText = scenes.text(skill, payload, userId);
+        if (sceneText != null && !sceneText.isBlank()) {
+            context.add(new AiClient.Message("system", sceneText));
         }
         SolverSkill.Hit hit = replies.resolve(content);
         if (hit != null) {
@@ -180,7 +175,7 @@ public class AiChatService {
         String reply = client.complete(model.getModelCode(), model.getTemperature(), model.getMaxTokens(), context);
         int thinkSeconds = (int) Math.max(1, Math.round((System.currentTimeMillis() - started) / 1000.0));
 
-        return persist(userId, chat, skillId, skill, model, cost, content, reply, thinkSeconds);
+        return persist(userId, chat, skillId, skill, model, cost, content, reply, thinkSeconds, payload);
     }
 
     /** 流式发送。回调在模型输出过程中触发，保存成功后返回完整对话 */
@@ -270,11 +265,21 @@ public class AiChatService {
         }
         int thinkSeconds = (int) Math.max(1, Math.round((System.currentTimeMillis() - started) / 1000.0));
         return persist(userId, prepared.chat, prepared.skillId, prepared.skill, prepared.model, prepared.cost,
-                prepared.content, reply, thinkSeconds);
+                prepared.content, reply, thinkSeconds, prepared.payload);
     }
 
     private record Prepared(String content, AiChat chat, Integer skillId, AiSkill skill, AiModel model, int cost,
-                            List<AiClient.Message> context) {
+                            List<AiClient.Message> context, String payload) {
+    }
+
+    private void requireSkillAccess(AiSkill skill, Integer userId) {
+        if (skill == null) {
+            return;
+        }
+        int level = skill.getAccessLevel() == null ? 0 : skill.getAccessLevel();
+        if (level > 0 && !CommunitySupport.isVip(userMapper.selectById(userId))) {
+            throw badRequest(level >= 2 ? "当前场景需SVIP才可使用" : "当前场景需VIP才可使用");
+        }
     }
 
     private Prepared prepare(StudioReq.ChatSend req, Integer userId) {
@@ -296,15 +301,7 @@ public class AiChatService {
         if (skillId != null && skill == null) {
             throw badRequest("该技能已下线，请新建一个对话");
         }
-        if (skill != null) {
-            int level = skill.getAccessLevel() == null ? 0 : skill.getAccessLevel();
-            if (skill.getNeedContext() != null && skill.getNeedContext() == 1) {
-                throw badRequest("该场景需要先选择上下文，请从对应页面进入");
-            }
-            if (level > 0 && !CommunitySupport.isVip(userMapper.selectById(userId))) {
-                throw badRequest("该场景需要会员权限");
-            }
-        }
+        requireSkillAccess(skill, userId);
         Integer modelId = skill != null && skill.getModelId() != null ? skill.getModelId() : req.getModelId();
         if (modelId == null && chat != null && models.containsKey(chat.getModelId())) {
             modelId = chat.getModelId();
@@ -314,12 +311,10 @@ public class AiChatService {
         points.requireBalance(userId, cost);
         List<AiClient.Message> context = new ArrayList<>();
         context.add(new AiClient.Message("system", skill == null ? DEFAULT_SYSTEM : prompts.get(skill.getPromptId()).getContent()));
-        if (req.getRecordId() != null || req.getPaperId() != null || req.getQuestionId() != null) {
-            if (req.getQuestionId() == null || (req.getRecordId() == null && req.getPaperId() == null)) {
-                throw badRequest("请提供当前题目，以及练习记录或试卷");
-            }
-            context.add(new AiClient.Message("system",
-                    practice.agentContext(req.getRecordId(), req.getPaperId(), req.getQuestionId(), userId)));
+        String payload = scenes.payload(req, chat);
+        String sceneText = scenes.text(skill, payload, userId);
+        if (sceneText != null && !sceneText.isBlank()) {
+            context.add(new AiClient.Message("system", sceneText));
         }
         SolverSkill.Hit hit = replies.resolve(content);
         if (hit != null) {
@@ -332,15 +327,20 @@ public class AiChatService {
             recent.forEach(m -> context.add(new AiClient.Message(m.getRole(), m.getContent())));
         }
         context.add(new AiClient.Message("user", content));
-        return new Prepared(content, chat, skillId, skill, model, cost, context);
+        return new Prepared(content, chat, skillId, skill, model, cost, context, payload);
     }
 
     private Integer persist(Integer userId, AiChat chat, Integer skillId, AiSkill skill, AiModel model, int cost,
                             String content, String reply, int thinkSeconds) {
+        return persist(userId, chat, skillId, skill, model, cost, content, reply, thinkSeconds, "");
+    }
+
+    private Integer persist(Integer userId, AiChat chat, Integer skillId, AiSkill skill, AiModel model, int cost,
+                            String content, String reply, int thinkSeconds, String payload) {
         return tx.execute(s -> {
             // 先锁用户行，再做其他读写
             points.spend(userId, cost, UUID.randomUUID().toString(),
-                    (skill == null ? "通用问答" : skill.getName()) + " · " + model.getName());
+                    (skill == null ? "通用聊天" : skill.getName()) + " · " + model.getName());
             LocalDateTime now = now();
             Integer id;
             if (chat == null) {
@@ -349,6 +349,7 @@ public class AiChatService {
                 c.setTitle(PlainText.abbreviate(PlainText.line(content), 30));
                 c.setSkillId(skillId);
                 c.setModelId(model.getId());
+                c.setContextPayload(payload == null ? "" : payload);
                 c.setLastTime(now);
                 mapper.insert(c);
                 id = c.getId();

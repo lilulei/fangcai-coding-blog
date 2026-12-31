@@ -30,6 +30,9 @@ public class AiChat extends BaseEntityWithDel {
     /** 模型ID */
     private Integer modelId;
 
+    /** 场景上下文，JSON */
+    private String contextPayload;
+
     /** 最近对话时间 */
     private LocalDateTime lastTime;
 }

@@ -82,6 +82,14 @@ public final class StudioReq {
         /** 尚无练习记录时，用已发布试卷和题目生成上下文，不附带答案 */
         private Integer paperId;
         private Integer questionId;
+        /** 学习智能体：当前文章 */
+        private Integer articleId;
+        /** 学习智能体：当前知识卡片 */
+        private Integer learnCardId;
+        /** 项目素材智能体：当前项目 */
+        private Integer projectId;
+        /** 论文写作 / 论文批注：当前论文 */
+        private Integer thesisId;
     }
 
     @Data

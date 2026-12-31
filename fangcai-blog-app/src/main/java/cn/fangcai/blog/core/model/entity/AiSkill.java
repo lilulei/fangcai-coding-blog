@@ -40,6 +40,12 @@ public class AiSkill extends BaseEntityWithDel {
     /** 示例问句 */
     private String exampleQuery;
 
+    /** 场景页入口提示 */
+    private String entryHint;
+
+    /** 上下文类型：none / article / project / question / thesis */
+    private String contextKind;
+
     /** 状态：0-未发布，1-已发布 */
     private Integer status;
 

@@ -59,6 +59,7 @@ class UiAlignLogicTest {
     @Test
     void scriptsContainNewColumns() throws Exception {
         assertThat(Files.readString(Path.of("../upgrade/init.sql"))).contains("`paper_type`", "`category`", "`plan_date`",
-                "`est_minutes`", "`study_seconds`", "`study_tick_time`", "`points_cost`", "`exam_subject`");
+                "`est_minutes`", "`study_seconds`", "`study_tick_time`", "`points_cost`", "`exam_subject`",
+                "`entry_hint`", "`context_kind`", "`context_payload`");
     }
 }

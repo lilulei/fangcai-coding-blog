@@ -41,10 +41,11 @@
         </section>
         <section v-else-if="!chat && picking" class="wall" data-test="ai-scenes">
           <h2>选择一个 AI 场景开始新会话</h2>
-          <p class="bc-muted">已选场景会显示在上方。需要上下文或当前权限不够的场景暂不可用。</p>
+          <p class="bc-muted">已启用的场景都会展示；必须业务上下文或当前无权限的场景会置灰。</p>
+          <p v-if="sceneHint" class="scene-hint" data-test="scene-hint">{{ sceneHint }}</p>
           <div class="scene-grid">
             <button v-for="s in scenes" :key="s.id ?? 'general'" type="button" data-test="skill"
-                    :class="{disabled: s.available === false}" :disabled="s.available === false" @click="choose(s)">
+                    :class="{disabled: blockedReason(s)}" @click="choose(s)">
               <div class="tags">
                 <el-tag size="small" :type="s.accessLevel === 2 ? 'danger' : s.accessLevel === 1 ? 'warning' : 'info'">
                   {{ ACCESS[s.accessLevel] || '登录' }}
@@ -56,6 +57,7 @@
               <b>{{ s.title }}</b>
               <small>{{ s.description }}</small>
               <small v-if="s.exampleQuery" class="example">{{ s.exampleQuery }}</small>
+              <small v-if="cardHint(s)" class="entry" data-test="scene-entry">{{ cardHint(s) }}</small>
             </button>
           </div>
         </section>
@@ -140,8 +142,10 @@ import MarkdownView from '@/views/bootcamp/MarkdownView.vue'
 import StudioShell from './StudioShell.vue'
 import {attempt, confirmAction, isValidId, shortTime, useAuthReload, useLoader} from './useStudio.js'
 
-const GENERAL = {id: null, title: '通用问答', description: '不限定场景，直接提出你的学习问题', modelId: null,
-  accessLevel: 0, needContext: false, exampleQuery: '用一句话解释一个基础概念。', available: true}
+const GENERAL = {id: null, title: '通用聊天', description: '适合自由问答、思路讨论和通用问题咨询。', modelId: null,
+  accessLevel: 2, needContext: false, exampleQuery: '你好，我是你的通用聊天助手，你可以随意提问。',
+  entryHint: '当前场景需SVIP才可使用', contextKind: 'none', available: true}
+const SCENE_ORDER = ['学习智能体', '项目素材智能体', '解题智能体', '论文写作智能体', '论文批注智能体', '通用聊天']
 const ACCESS = {0: '登录', 1: 'VIP', 2: 'SVIP'}
 const USAGE_SIZE = 8
 const route = useRoute()
@@ -161,8 +165,39 @@ const sendError = ref('')
 const scroller = ref()
 let abort = null
 
-const scenes = computed(() => [...status.value.skills, GENERAL])
+const scenes = computed(() => {
+  const list = (status.value?.skills || []).filter(s => !String(s.title || '').includes('视频'))
+  const named = SCENE_ORDER.map(name => list.find(s => s.title === name)).filter(Boolean)
+  return named.length ? named : list
+})
 const skill = computed(() => status.value?.skills.find(s => s.id === (chat.value ? chat.value.skillId : skillId.value)))
+const sceneHint = ref('')
+const sceneContext = ref({})
+const memberOk = (s) => !s.accessLevel || !!status.value?.vip
+const blockedReason = (s) => {
+  if (s.needContext && !hasContext(s)) return s.entryHint || '请从对应页面进入'
+  if (!memberOk(s)) return s.accessLevel >= 2 ? '当前场景需SVIP才可使用' : '当前场景需VIP才可使用'
+  return ''
+}
+const cardHint = (s) => s.needContext ? (s.entryHint || '请从对应页面进入') : (!memberOk(s) ? (s.entryHint || blockedReason(s)) : '')
+const hasContext = (s, query = sceneContext.value) => {
+  const kind = s.contextKind || (s.needContext ? '' : 'none')
+  if (kind === 'article') return !!(query.articleId || query.learnCardId)
+  if (kind === 'project') return !!query.projectId
+  if (kind === 'question') return !!(query.questionId && (query.recordId || query.paperId))
+  if (kind === 'thesis') return !!query.thesisId
+  return !s.needContext
+}
+const readContext = (query) => {
+  const num = (v) => {
+    const n = Number(v)
+    return Number.isInteger(n) && n > 0 ? n : null
+  }
+  return {
+    articleId: num(query.articleId), learnCardId: num(query.learnCardId), projectId: num(query.projectId),
+    thesisId: num(query.thesisId), recordId: num(query.recordId), paperId: num(query.paperId), questionId: num(query.questionId),
+  }
+}
 const modelOf = (id) => status.value.models.find(m => m.id === id)
 const model = computed(() => modelOf(skill.value?.modelId || modelId.value))
 const cost = computed(() => model.value?.pointsCost || 0)
@@ -206,7 +241,13 @@ const {loading, error, load} = useLoader(async () => {
   chats.value = list
   sendError.value = ''
   apply(c)
+  sceneContext.value = readContext(route.query)
+  sceneHint.value = ''
   if (!id && typeof route.query.q === 'string' && route.query.q.trim()) input.value = route.query.q.trim()
+  if (!id && typeof route.query.scene === 'string') {
+    const pickedScene = scenes.value.find(s => s.title === route.query.scene)
+    if (pickedScene) choose(pickedScene, true)
+  }
   return true
 })
 const userStore = useAuthReload(() => {
@@ -221,13 +262,20 @@ const open = (id) => {
   input.value = ''
   router.push(id ? `/ai-chat/${id}` : '/ai-chat')
 }
-const choose = (s) => {
-  if (s.available === false) return
+const choose = (s, fromEntry = false) => {
+  const reason = blockedReason(s)
+  if (reason) {
+    picking.value = true
+    sceneHint.value = reason
+    ElMessage.warning(reason)
+    return
+  }
   picking.value = false
   started.value = true
   skillId.value = s.id
+  sceneHint.value = ''
   sendError.value = ''
-  if (chat.value) {
+  if (chat.value && !fromEntry) {
     input.value = ''
     apply(null)
     router.push('/ai-chat')
@@ -255,6 +303,13 @@ const send = async () => {
       skillId: chat.value ? null : skillId.value,
       modelId: modelId.value,
       content,
+      articleId: sceneContext.value.articleId,
+      learnCardId: sceneContext.value.learnCardId,
+      projectId: sceneContext.value.projectId,
+      thesisId: sceneContext.value.thesisId,
+      recordId: sceneContext.value.recordId,
+      paperId: sceneContext.value.paperId,
+      questionId: sceneContext.value.questionId,
     }, (text) => {
       streamText.value += text
       scrollDown()
@@ -436,7 +491,9 @@ const goUsage = (p) => {
   display: flex; flex-direction: column; gap: 8px; min-height: 210px; padding: 16px;
   border: 1px solid #e8eaee; border-radius: 12px; background: #fff; text-align: left; cursor: pointer; color: inherit;
 }
-.scene-grid button.disabled { opacity: .55; cursor: not-allowed; }
+.scene-grid button.disabled { opacity: .55; }
+.scene-grid .entry { color: #909399; }
+.scene-hint { margin: 8px 0 0; color: #e6a23c; font-size: 13px; }
 .scene-grid .tags { display: flex; gap: 6px; }
 .scene-grid small, .scene-grid em { color: #8492a6; font-size: 12px; font-style: normal; line-height: 1.6; }
 .scene-grid .example { color: #a8abb2; }

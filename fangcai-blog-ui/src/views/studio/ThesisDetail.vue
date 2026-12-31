@@ -15,6 +15,8 @@
             <el-button type="primary" :loading="busy" @click="submit">提交批阅</el-button>
           </template>
           <el-button v-else :loading="busy" @click="reopen">{{ doc.status === 1 ? '撤回修改' : '修改后重新提交' }}</el-button>
+          <el-button data-test="thesis-write-ai" @click="openScene('论文写作智能体')">论文写作智能体</el-button>
+          <el-button data-test="thesis-review-ai" @click="openScene('论文批注智能体')">论文批注智能体</el-button>
         </div>
       </div>
 
@@ -56,7 +58,7 @@
 
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
-import {onBeforeRouteLeave, onBeforeRouteUpdate, useRoute} from 'vue-router'
+import {onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter} from 'vue-router'
 import {ElMessage} from 'element-plus'
 import {thesisApi} from '@/api/studioApi.js'
 import StudioShell from './StudioShell.vue'
@@ -64,7 +66,9 @@ import ThesisBody from './ThesisBody.vue'
 import {attempt, confirmAction, countWords, isValidId, MIN_SUBMIT_WORDS, shortTime, THESIS_STATUS, useAuthReload, useLoader} from './useStudio.js'
 
 const route = useRoute()
+const router = useRouter()
 const doc = ref(null)
+const openScene = (scene) => router.push({path: '/ai-chat', query: {scene, thesisId: String(doc.value.id)}})
 const form = ref({})
 const projects = ref([])
 const saved = ref('')

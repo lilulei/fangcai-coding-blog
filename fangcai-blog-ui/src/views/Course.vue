@@ -63,7 +63,7 @@
         <ArticleToc v-show="tocOpen" root="course-preview" :content="article.contentMd"/>
         <ReaderRails anchor="#course-reader-main" :left-open="sideOpen" :right-open="tocOpen"
                      @toggle-left="sideOpen = !sideOpen" @toggle-right="tocOpen = !tocOpen"/>
-        <AiFloat/>
+        <AiFloat :article-id="selectedArticleId || null"/>
       </div>
     </template>
   </BasePage>

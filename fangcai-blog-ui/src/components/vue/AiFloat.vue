@@ -10,7 +10,11 @@ import {useRouter} from 'vue-router'
 import {ElMessage} from 'element-plus'
 import {aiApi} from '@/api/studioApi.js'
 
-const props = defineProps({prompt: {type: String, default: ''}})
+const props = defineProps({
+  prompt: {type: String, default: ''},
+  articleId: {type: Number, default: null},
+  learnCardId: {type: Number, default: null},
+})
 const router = useRouter()
 
 const open = async () => {
@@ -22,7 +26,11 @@ const open = async () => {
   } catch (e) {
     ElMessage.warning(e.message || '暂时无法确认 AI 服务状态')
   }
-  router.push(props.prompt ? {path: '/ai-chat', query: {q: props.prompt}} : '/ai-chat')
+  const query = {scene: '学习智能体'}
+  if (props.articleId) query.articleId = String(props.articleId)
+  if (props.learnCardId) query.learnCardId = String(props.learnCardId)
+  if (props.prompt) query.q = props.prompt
+  router.push({path: '/ai-chat', query})
 }
 </script>
 

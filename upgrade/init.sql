@@ -832,6 +832,8 @@ CREATE TABLE IF NOT EXISTS `ai_skill` (
     `access_level` tinyint(4) NOT NULL DEFAULT '0' COMMENT '权限：0-登录 1-VIP 2-SVIP',
     `need_context` tinyint(1) NOT NULL DEFAULT '0' COMMENT '是否需要先选上下文：0-可直接新建 1-需上下文',
     `example_query` varchar(200) NOT NULL DEFAULT '' COMMENT '示例问句',
+    `entry_hint` varchar(200) NOT NULL DEFAULT '' COMMENT '场景页入口提示',
+    `context_kind` varchar(16) NOT NULL DEFAULT 'none' COMMENT '上下文类型：none / article / project / question / thesis',
     `status` tinyint(4) NOT NULL DEFAULT '0' COMMENT '状态：0-未发布，1-已发布',
     `order_num` int(11) NOT NULL DEFAULT '999' COMMENT '顺序号,升序排序',
     `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -848,6 +850,7 @@ CREATE TABLE IF NOT EXISTS `ai_chat` (
     `title` varchar(64) NOT NULL COMMENT '对话标题',
     `skill_id` int(11) unsigned DEFAULT NULL COMMENT '技能ID',
     `model_id` int(11) unsigned DEFAULT NULL COMMENT '模型ID',
+    `context_payload` varchar(500) NOT NULL DEFAULT '' COMMENT '场景上下文，JSON',
     `last_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '最近对话时间',
     `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
@@ -2886,6 +2889,14 @@ SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_S
 PREPARE fc_stmt FROM @fc_ddl;
 EXECUTE fc_stmt;
 DEALLOCATE PREPARE fc_stmt;
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ai_skill' AND COLUMN_NAME = 'entry_hint') = 0, 'ALTER TABLE `ai_skill` ADD COLUMN `entry_hint` varchar(200) NOT NULL DEFAULT '''' COMMENT ''场景页入口提示''', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ai_skill' AND COLUMN_NAME = 'context_kind') = 0, 'ALTER TABLE `ai_skill` ADD COLUMN `context_kind` varchar(16) NOT NULL DEFAULT ''none'' COMMENT ''上下文类型：none / article / project / question / thesis''', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
 SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ai_skill' AND COLUMN_NAME = 'status') = 0, 'ALTER TABLE `ai_skill` ADD COLUMN `status` tinyint(4) NOT NULL DEFAULT ''0'' COMMENT ''状态：0-未发布，1-已发布''', 'SELECT 1');
 PREPARE fc_stmt FROM @fc_ddl;
 EXECUTE fc_stmt;
@@ -2923,6 +2934,10 @@ PREPARE fc_stmt FROM @fc_ddl;
 EXECUTE fc_stmt;
 DEALLOCATE PREPARE fc_stmt;
 SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ai_chat' AND COLUMN_NAME = 'model_id') = 0, 'ALTER TABLE `ai_chat` ADD COLUMN `model_id` int(11) unsigned DEFAULT NULL COMMENT ''模型ID''', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ai_chat' AND COLUMN_NAME = 'context_payload') = 0, 'ALTER TABLE `ai_chat` ADD COLUMN `context_payload` varchar(500) NOT NULL DEFAULT '''' COMMENT ''场景上下文，JSON''', 'SELECT 1');
 PREPARE fc_stmt FROM @fc_ddl;
 EXECUTE fc_stmt;
 DEALLOCATE PREPARE fc_stmt;

@@ -97,7 +97,7 @@
         <ReaderRails anchor="#bootcamp-tutorial-main" :left-open="sideOpen" :right-open="tocOpen"
                      @toggle-left="sideOpen = !sideOpen" @toggle-right="tocOpen = !tocOpen"/>
       </div>
-      <AiFloat :prompt="current ? `请讲解教程：${current.title}` : ''"/>
+      <AiFloat :article-id="current?.id || null" :prompt="current ? `请讲解教程：${current.title}` : ''"/>
     </template>
   </BootcampShell>
 </template>

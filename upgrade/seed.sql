@@ -8579,3 +8579,100 @@ WHERE @analystPaper IS NOT NULL AND q.name = '分析01-02' AND q.is_deleted = 0
   AND NOT EXISTS (SELECT 1 FROM paper_question pq WHERE pq.paper_id = @analystPaper AND pq.question_id = q.id);
 
 COMMIT;
+
+
+-- 秋雨 AI 六个场景。可重复执行：缺的补上，已有行只更新文案和权限，不插入重复技能。
+START TRANSACTION;
+
+INSERT INTO ai_prompt (name, scene, description, content, status, order_num)
+SELECT '学习讲解', 'chat', '结合当前文章讲解知识点', '你是学习助手。只根据随后给出的当前文章或知识卡片回答，不要编造上下文没有的内容。', 1, 11
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM ai_prompt WHERE name = '学习讲解' AND is_deleted = 0);
+INSERT INTO ai_prompt (name, scene, description, content, status, order_num)
+SELECT '项目素材整理', 'chat', '围绕项目背景整理论文素材', '你是项目素材助手。只根据随后给出的当前项目背景整理功能、流程和技术要点，不要编造项目经历。', 1, 12
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM ai_prompt WHERE name = '项目素材整理' AND is_deleted = 0);
+INSERT INTO ai_prompt (name, scene, description, content, status, order_num)
+SELECT '论文写作辅导', 'chat', '结合论文题目和项目素材辅导写作', '你是论文写作教练。只根据随后给出的当前论文和项目背景给出结构和写法建议，不要替用户编造项目经历。', 1, 13
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM ai_prompt WHERE name = '论文写作辅导' AND is_deleted = 0);
+INSERT INTO ai_prompt (name, scene, description, content, status, order_num)
+SELECT '论文批注辅导', 'chat', '结合论文和批阅进度给出修改建议', '你是论文批注助手。只根据随后给出的当前论文、项目素材和批阅进度指出缺陷并给出修改建议。', 1, 14
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM ai_prompt WHERE name = '论文批注辅导' AND is_deleted = 0);
+INSERT INTO ai_prompt (name, scene, description, content, status, order_num)
+SELECT '通用聊天', 'chat', '自由问答和思路讨论', '你是通用聊天助手。用简体中文回答用户的问题，可以讨论思路，但不要编造用户没有提供的经历。', 1, 15
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM ai_prompt WHERE name = '通用聊天' AND is_deleted = 0);
+
+INSERT INTO ai_skill (name, description, prompt_id, model_id, placeholder, access_level, need_context, example_query, entry_hint, context_kind, status, order_num)
+SELECT '学习智能体', '结合当前文章和项目素材讲解知识点在业务中的应用', p.id, NULL, '结合当前文章提问', 1, 1,
+       '技术+业务，秋雨AI 助你高效学习 小伙伴，你好呀！我是秋雨AI-学习智能体，我会结合你的项目素材讲解知识点。',
+       '请从文章详情页进入哟', 'article', 1, 1
+FROM ai_prompt p WHERE p.name = '学习讲解' AND p.is_deleted = 0
+  AND NOT EXISTS (SELECT 1 FROM ai_skill WHERE name = '学习智能体' AND is_deleted = 0) LIMIT 1;
+INSERT INTO ai_skill (name, description, prompt_id, model_id, placeholder, access_level, need_context, example_query, entry_hint, context_kind, status, order_num)
+SELECT '项目素材智能体', '围绕你的项目背景、模块和流程沉淀项目素材', p.id, NULL, '结合当前项目提问', 1, 1,
+       '没有自己的项目？秋雨AI-助你轻松构建 小伙伴，你好呀！我是秋雨AI-项目素材智能体，我会根据项目背景整理素材。',
+       '请从项目素材编辑页进入哟', 'project', 1, 2
+FROM ai_prompt p WHERE p.name = '项目素材整理' AND p.is_deleted = 0
+  AND NOT EXISTS (SELECT 1 FROM ai_skill WHERE name = '项目素材智能体' AND is_deleted = 0) LIMIT 1;
+INSERT INTO ai_skill (name, description, prompt_id, model_id, placeholder, access_level, need_context, example_query, entry_hint, context_kind, status, order_num)
+SELECT '解题智能体', '结合当前题目与作答记录进行错因分析和解题复盘', p.id, NULL, '讲解该题，或生成模拟题', 0, 1,
+       '看不懂答案？没有解题思路？秋雨AI-助你轻松掌握 小伙伴，你好呀！我是秋雨AI-解题智能体，我会结合当前题目讲解思路。',
+       '请从真题详情页进入哟', 'question', 1, 3
+FROM ai_prompt p WHERE p.name = '解题讲解' AND p.is_deleted = 0
+  AND NOT EXISTS (SELECT 1 FROM ai_skill WHERE name = '解题智能体' AND is_deleted = 0) LIMIT 1;
+INSERT INTO ai_skill (name, description, prompt_id, model_id, placeholder, access_level, need_context, example_query, entry_hint, context_kind, status, order_num)
+SELECT '论文写作智能体', '结合当前项目素材、论文题目要求和写作内容，撰写高质量论文', p.id, NULL, '结合当前论文提问', 1, 1,
+       '论文写作没思路？秋雨AI带你一起思考 我会结合你的项目素材、论文题目要求，撰写高质量论文。',
+       '请从论文写作详情页进入哟', 'thesis', 1, 4
+FROM ai_prompt p WHERE p.name = '论文写作辅导' AND p.is_deleted = 0
+  AND NOT EXISTS (SELECT 1 FROM ai_skill WHERE name = '论文写作智能体' AND is_deleted = 0) LIMIT 1;
+INSERT INTO ai_skill (name, description, prompt_id, model_id, placeholder, access_level, need_context, example_query, entry_hint, context_kind, status, order_num)
+SELECT '论文批注智能体', '结合你的项目素材和题目要求，提供得分说明、论文问题和修改建议', p.id, NULL, '结合当前论文提问', 2, 1,
+       '秋雨AI-助你定位论文缺陷，精准定位薄弱点 我已读取当前论文批阅进度、项目素材和题目要求。',
+       '请从论文写作详情页进入哟', 'thesis', 1, 5
+FROM ai_prompt p WHERE p.name = '论文批注辅导' AND p.is_deleted = 0
+  AND NOT EXISTS (SELECT 1 FROM ai_skill WHERE name = '论文批注智能体' AND is_deleted = 0) LIMIT 1;
+INSERT INTO ai_skill (name, description, prompt_id, model_id, placeholder, access_level, need_context, example_query, entry_hint, context_kind, status, order_num)
+SELECT '通用聊天', '适合自由问答、思路讨论和通用问题咨询。', p.id, NULL, '直接提出你的问题', 2, 0,
+       '你好，我是你的通用聊天助手，你可以随意提问。',
+       '当前场景需SVIP才可使用', 'none', 1, 6
+FROM ai_prompt p WHERE p.name = '通用聊天' AND p.is_deleted = 0
+  AND NOT EXISTS (SELECT 1 FROM ai_skill WHERE name = '通用聊天' AND is_deleted = 0) LIMIT 1;
+
+UPDATE ai_skill s JOIN ai_prompt p ON p.name = '学习讲解' AND p.is_deleted = 0
+SET s.description = '结合当前文章和项目素材讲解知识点在业务中的应用', s.prompt_id = p.id, s.placeholder = '结合当前文章提问',
+    s.access_level = 1, s.need_context = 1, s.example_query = '技术+业务，秋雨AI 助你高效学习 小伙伴，你好呀！我是秋雨AI-学习智能体，我会结合你的项目素材讲解知识点。',
+    s.entry_hint = '请从文章详情页进入哟', s.context_kind = 'article', s.status = 1, s.order_num = 1
+WHERE s.name = '学习智能体' AND s.is_deleted = 0;
+UPDATE ai_skill s JOIN ai_prompt p ON p.name = '项目素材整理' AND p.is_deleted = 0
+SET s.description = '围绕你的项目背景、模块和流程沉淀项目素材', s.prompt_id = p.id, s.placeholder = '结合当前项目提问',
+    s.access_level = 1, s.need_context = 1, s.example_query = '没有自己的项目？秋雨AI-助你轻松构建 小伙伴，你好呀！我是秋雨AI-项目素材智能体，我会根据项目背景整理素材。',
+    s.entry_hint = '请从项目素材编辑页进入哟', s.context_kind = 'project', s.status = 1, s.order_num = 2
+WHERE s.name = '项目素材智能体' AND s.is_deleted = 0;
+UPDATE ai_skill s JOIN ai_prompt p ON p.name = '解题讲解' AND p.is_deleted = 0
+SET s.description = '结合当前题目与作答记录进行错因分析和解题复盘', s.prompt_id = p.id, s.placeholder = '讲解该题，或生成模拟题',
+    s.access_level = 0, s.need_context = 1, s.example_query = '看不懂答案？没有解题思路？秋雨AI-助你轻松掌握 小伙伴，你好呀！我是秋雨AI-解题智能体，我会结合当前题目讲解思路。',
+    s.entry_hint = '请从真题详情页进入哟', s.context_kind = 'question', s.status = 1, s.order_num = 3
+WHERE s.name = '解题智能体' AND s.is_deleted = 0;
+UPDATE ai_skill s JOIN ai_prompt p ON p.name = '论文写作辅导' AND p.is_deleted = 0
+SET s.description = '结合当前项目素材、论文题目要求和写作内容，撰写高质量论文', s.prompt_id = p.id, s.placeholder = '结合当前论文提问',
+    s.access_level = 1, s.need_context = 1, s.example_query = '论文写作没思路？秋雨AI带你一起思考 我会结合你的项目素材、论文题目要求，撰写高质量论文。',
+    s.entry_hint = '请从论文写作详情页进入哟', s.context_kind = 'thesis', s.status = 1, s.order_num = 4
+WHERE s.name = '论文写作智能体' AND s.is_deleted = 0;
+UPDATE ai_skill s JOIN ai_prompt p ON p.name = '论文批注辅导' AND p.is_deleted = 0
+SET s.description = '结合你的项目素材和题目要求，提供得分说明、论文问题和修改建议', s.prompt_id = p.id, s.placeholder = '结合当前论文提问',
+    s.access_level = 2, s.need_context = 1, s.example_query = '秋雨AI-助你定位论文缺陷，精准定位薄弱点 我已读取当前论文批阅进度、项目素材和题目要求。',
+    s.entry_hint = '请从论文写作详情页进入哟', s.context_kind = 'thesis', s.status = 1, s.order_num = 5
+WHERE s.name = '论文批注智能体' AND s.is_deleted = 0;
+UPDATE ai_skill s JOIN ai_prompt p ON p.name = '通用聊天' AND p.is_deleted = 0
+SET s.description = '适合自由问答、思路讨论和通用问题咨询。', s.prompt_id = p.id, s.placeholder = '直接提出你的问题',
+    s.access_level = 2, s.need_context = 0, s.example_query = '你好，我是你的通用聊天助手，你可以随意提问。',
+    s.entry_hint = '当前场景需SVIP才可使用', s.context_kind = 'none', s.status = 1, s.order_num = 6
+WHERE s.name = '通用聊天' AND s.is_deleted = 0;
+
+UPDATE ai_skill SET status = 0
+WHERE is_deleted = 0 AND name IN ('概念讲解', '论文提纲', '错题分析', '视频发布文案', '视频字幕智能润稿');
+UPDATE ai_skill SET status = 0 WHERE is_deleted = 0 AND name LIKE '%视频%';
+
+UPDATE ai_model SET points_cost = 1 WHERE model_code = 'demo-chat-lite' AND is_deleted = 0;
+UPDATE ai_model SET points_cost = 10 WHERE model_code = 'demo-chat-precise' AND is_deleted = 0;
+
+COMMIT;
