@@ -1,7 +1,7 @@
 -- 初始化脚本，可重复执行。空库和已有库都可以导入。
 -- 已存在的表、索引和基础数据跳过；缺少的表、列和索引补上。
 -- 不删除、不改写已有业务数据。重复执行不报错，也不插入重复行。
--- 内容：当前全部表结构，以及菜单、角色、角色菜单和友链分类。
+-- 内容：当前全部表结构，以及菜单、角色、角色菜单、友链分类和五个正式训练营。
 -- 用法：先建库，再执行
 --   mysql -uroot -p --default-character-set=utf8mb4 fangcai_blog < upgrade/init.sql
 -- 超级管理员账号由后端首次启动时创建，不写在本脚本里。
@@ -3864,6 +3864,35 @@ SELECT 1, m.id, 1 FROM menu m
 WHERE m.is_uk_deleted = 0
   AND m.menu_key LIKE 'dataSource:%'
   AND NOT EXISTS (SELECT 1 FROM role_menu rm WHERE rm.role_id = 1 AND rm.menu_id = m.id AND rm.is_deleted = 0);
+
+-- -------------------------------------------------------------
+-- 五个正式训练营（可重复执行）
+-- 按营名判断：已有的跳过，缺的补上。不改已有行，不插入重复行，不清空库。
+-- -------------------------------------------------------------
+INSERT INTO bootcamp (title, summary, picture, exam_tag, subject_tag, camp_type, start_date, end_date, anki_vip_only, exam_name, exam_date, daily_card_count, status, order_num, data_source)
+SELECT '信息系统项目管理师', '信息系统项目管理师训练营入口。课件稍后补充。', '/bootcamp-cover-pm.jpg', '', '信息系统项目管理师', '必过营',
+       '2026-12-31', '2027-01-18', 0, '', NULL, 1, 1, 1, ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM bootcamp WHERE title = '信息系统项目管理师' AND is_deleted = 0);
+
+INSERT INTO bootcamp (title, summary, picture, exam_tag, subject_tag, camp_type, start_date, end_date, anki_vip_only, exam_name, exam_date, daily_card_count, status, order_num, data_source)
+SELECT '系统分析师', '系统分析师训练营入口。课件稍后补充。', '/bootcamp-cover-analyst.jpg', '', '系统分析师', '必过营',
+       '2026-12-31', '2027-01-18', 0, '', NULL, 1, 1, 2, ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM bootcamp WHERE title = '系统分析师' AND is_deleted = 0);
+
+INSERT INTO bootcamp (title, summary, picture, exam_tag, subject_tag, camp_type, start_date, end_date, anki_vip_only, exam_name, exam_date, daily_card_count, status, order_num, data_source)
+SELECT '系统架构设计师', '系统架构设计师训练营入口。今天是结构示例卡片，其后十八天各对应一份课件正文。', '/bootcamp-cover-architect.jpg', '', '系统架构设计师', '必过营',
+       '2026-12-31', '2027-01-18', 0, '', NULL, 1, 1, 3, ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM bootcamp WHERE title = '系统架构设计师' AND is_deleted = 0);
+
+INSERT INTO bootcamp (title, summary, picture, exam_tag, subject_tag, camp_type, start_date, end_date, anki_vip_only, exam_name, exam_date, daily_card_count, status, order_num, data_source)
+SELECT '网络规划设计师', '网络规划设计师训练营入口。课件稍后补充。', '/bootcamp-cover-network.jpg', '', '网络规划设计师', '必过营',
+       '2026-12-31', '2027-01-18', 0, '', NULL, 1, 1, 4, ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM bootcamp WHERE title = '网络规划设计师' AND is_deleted = 0);
+
+INSERT INTO bootcamp (title, summary, picture, exam_tag, subject_tag, camp_type, start_date, end_date, anki_vip_only, exam_name, exam_date, daily_card_count, status, order_num, data_source)
+SELECT '系统规划与管理师', '系统规划与管理师训练营入口。课件稍后补充。', '/bootcamp-cover-planner.jpg', '', '系统规划与管理师', '必过营',
+       '2026-12-31', '2027-01-18', 0, '', NULL, 1, 1, 5, ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM bootcamp WHERE title = '系统规划与管理师' AND is_deleted = 0);
 
 
 SET FOREIGN_KEY_CHECKS = 1;
