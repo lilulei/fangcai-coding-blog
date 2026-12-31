@@ -1,15 +1,10 @@
 <template>
   <BootcampShell :loading="loading" :error="error" @retry="load()">
-    <div class="subject-filters" role="group" aria-label="考试科目">
-      <el-button size="small" :type="subject ? '' : 'primary'" @click="subject = ''">全部</el-button>
-      <el-button v-for="name in EXAM_SUBJECTS" :key="name" size="small" :type="subject === name ? 'primary' : ''"
-                 data-test="camp-subject" @click="subject = name">{{ name }}</el-button>
-    </div>
-    <div v-if="!visible.length" class="empty">
-      <el-empty :description="data?.length ? '这个科目暂时没有训练营' : '暂时没有开放的训练营'"/>
+    <div v-if="!list.length" class="empty">
+      <el-empty description="暂时没有开放的训练营"/>
     </div>
     <div v-else class="grid">
-      <article v-for="(b, i) in visible" :key="b.id" class="card" data-test="bootcamp-card">
+      <article v-for="(b, i) in list" :key="b.id" class="card" data-test="bootcamp-card">
         <img class="cover" :src="coverOf(b, i)" :alt="b.title"/>
         <h3>{{ b.title }}</h3>
         <div class="tags">
@@ -36,13 +31,11 @@ import {ElMessage} from 'element-plus'
 import bootcampApi from '@/api/bootcampApi.js'
 import BootcampShell from './BootcampShell.vue'
 import {useLoader, useReload} from './useBootcamp.js'
-import {EXAM_SUBJECTS} from '@/constants/examSubjects.js'
 
 const fallback = ['/bootcamp-cover-1.png', '/bootcamp-cover-2.png', '/bootcamp-cover-3.png']
 const route = useRoute()
 const router = useRouter()
 const joining = ref(null)
-const subject = ref('')
 const {data, loading, error, load} = useLoader(async () => {
   const list = await bootcampApi.list()
   if (route.query.resume && !route.query.forceList) {
@@ -57,7 +50,7 @@ const {data, loading, error, load} = useLoader(async () => {
 const userStore = useReload(load)
 const dateText = (b) => b.startDate && b.endDate ? `${b.startDate} ~ ${b.endDate}` : (b.examDate || '日期待定')
 const coverOf = (b, i) => b.picture || fallback[i % fallback.length]
-const visible = computed(() => (data.value || []).filter(b => !subject.value || b.subjectTag === subject.value))
+const list = computed(() => data.value || [])
 const join = async (b) => {
   if (!userStore.isLogin()) return userStore.openLoginDialog()
   joining.value = b.id
@@ -74,7 +67,6 @@ const join = async (b) => {
 </script>
 
 <style scoped>
-.subject-filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0 0; }
 .grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
