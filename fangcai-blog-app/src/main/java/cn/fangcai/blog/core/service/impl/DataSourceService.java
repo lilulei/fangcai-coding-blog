@@ -133,12 +133,20 @@ public class DataSourceService {
         payload.put("brand", "秋雨");
         payload.put("exportedAt", LocalDateTime.now(CN).toString());
         payload.put("source", source);
+        payload.put("live", true);
         Map<String, Object> tables = new LinkedHashMap<>();
+        Map<String, Object> counts = new LinkedHashMap<>();
         for (TableSpec spec : TABLES) {
             String deleted = spec.softDelete() ? " AND is_deleted = 0" : "";
-            tables.put(spec.table(), jdbc.queryForList(
-                    "SELECT * FROM `" + spec.table() + "` WHERE data_source = ?" + deleted + " ORDER BY id", code));
+            List<Map<String, Object>> rows = jdbc.queryForList(
+                    "SELECT * FROM `" + spec.table() + "` WHERE data_source = ?" + deleted + " ORDER BY id", code);
+            tables.put(spec.table(), rows);
+            counts.put(spec.table(), rows.size());
         }
+        List<Map<String, Object>> links = exportPaperQuestions(code);
+        tables.put("paper_question", links);
+        counts.put("paper_question", links.size());
+        payload.put("counts", counts);
         payload.put("tables", tables);
         try {
             return mapper.writerWithDefaultPrettyPrinter().writeValueAsBytes(payload);
@@ -173,7 +181,7 @@ public class DataSourceService {
             sql += " AND `" + spec.titleCol() + "` LIKE ?";
             args.add("%" + keyword + "%");
         }
-        sql += " ORDER BY id DESC LIMIT 2000";
+        sql += " ORDER BY id DESC";
         List<Map<String, Object>> rows = jdbc.queryForList(sql, args.toArray());
         for (Map<String, Object> row : rows) {
             row.put("table", spec.table());
@@ -200,6 +208,18 @@ public class DataSourceService {
             throw badRequest("来源不存在");
         }
         return rows.get(0);
+    }
+
+    /** 导出当前来源试卷或题目对应的试卷题目关系，按当时的库现查。 */
+    private List<Map<String, Object>> exportPaperQuestions(String code) {
+        return jdbc.queryForList("""
+                SELECT pq.* FROM paper_question pq
+                LEFT JOIN paper p ON p.id = pq.paper_id
+                LEFT JOIN question q ON q.id = pq.question_id
+                WHERE (p.data_source = ? AND p.is_deleted = 0)
+                   OR (q.data_source = ? AND q.is_deleted = 0)
+                ORDER BY pq.id
+                """, code, code);
     }
 
     private Map<String, Object> requireSourceByCode(String code) {

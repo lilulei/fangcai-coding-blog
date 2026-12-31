@@ -61,6 +61,8 @@ public class DataSourceAdminController {
         byte[] body = dataSources.exportJson(code);
         String filename = dataSources.exportFileName(code);
         response.setContentType("application/json;charset=UTF-8");
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store, no-cache, must-revalidate");
+        response.setHeader(HttpHeaders.PRAGMA, "no-cache");
         response.setHeader(HttpHeaders.CONTENT_DISPOSITION,
                 "attachment; filename=\"" + filename + "\"; filename*=UTF-8''" + URLEncoder.encode(filename, StandardCharsets.UTF_8));
         response.getOutputStream().write(body);
