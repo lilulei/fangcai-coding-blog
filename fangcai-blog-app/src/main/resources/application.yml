@@ -12,7 +12,7 @@ spring:
       # 默认跟随视频上限。改大视频上限时这里一起变大；如果图片或 PDF 上限更大，要把这两项改到不小于该上限。
       max-file-size: ${blog-app-config.media-max-video-size}
       # 需不小于 max-file-size，并留出 multipart 表单开销。默认 21MB 对应 20MB 视频上限。
-      max-request-size: 21MB
+      max-request-size: 200MB
   profiles:
     active: dev
   application:
