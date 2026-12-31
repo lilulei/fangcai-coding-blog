@@ -5,7 +5,7 @@
     </div>
     <div v-else class="grid">
       <article v-for="(b, i) in list" :key="b.id" class="card" data-test="bootcamp-card">
-        <img class="cover" :src="coverOf(b, i)" :alt="b.title"/>
+        <img class="cover" :src="coverOf(b, i)" :alt="b.title" data-test="bootcamp-cover"/>
         <h3>{{ b.title }}</h3>
         <div class="tags">
           <span v-if="b.examTag">{{ b.examTag }}</span>
@@ -27,6 +27,7 @@
 import {computed} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import bootcampApi from '@/api/bootcampApi.js'
+import {pictureSrc} from '@/api/communityApi.js'
 import BootcampShell from './BootcampShell.vue'
 import {useLoader, useReload} from './useBootcamp.js'
 
@@ -46,7 +47,7 @@ const {data, loading, error, load} = useLoader(async () => {
 })
 useReload(load)
 const dateText = (b) => b.startDate && b.endDate ? `${b.startDate} ~ ${b.endDate}` : (b.examDate || '日期待定')
-const coverOf = (b, i) => b.picture || fallback[i % fallback.length]
+const coverOf = (b, i) => pictureSrc(b.picture) || fallback[i % fallback.length]
 const list = computed(() => data.value || [])
 </script>
 
@@ -66,7 +67,8 @@ const list = computed(() => data.value || [])
 .cover {
   display: block;
   width: 100%;
-  height: 132px;
+  aspect-ratio: 16 / 9;
+  height: auto;
   object-fit: cover;
   background: #eef2f6;
 }

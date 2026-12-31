@@ -102,7 +102,7 @@ public final class BootcampRes {
     public record AnkiResult(Integer ankiCardId, int intervalDays, LocalDate dueDate, AnkiItem requeued) {
     }
 
-    public record AdminBootcamp(Integer id, String title, String summary, Integer courseId, String courseTitle,
+    public record AdminBootcamp(Integer id, String title, String summary, String picture, Integer courseId, String courseTitle,
                                 String examName, LocalDate examDate, Integer dailyCardCount, Integer status,
                                 Integer orderNum, int cardCount, int memberCount, LocalDateTime updateTime,
                                 String subjectTag) {

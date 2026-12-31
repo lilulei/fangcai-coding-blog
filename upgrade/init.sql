@@ -738,7 +738,7 @@ CREATE TABLE IF NOT EXISTS `media_file` (
 CREATE TABLE IF NOT EXISTS `media_file_ref` (
     `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
     `media_file_id` int(11) unsigned NOT NULL COMMENT '媒体文件ID',
-    `owner_type` varchar(16) NOT NULL COMMENT '引用方类型：article 或 question',
+    `owner_type` varchar(16) NOT NULL COMMENT '引用方类型：article、question 或 bootcamp',
     `owner_id` int(11) unsigned NOT NULL COMMENT '引用方ID',
     `field` varchar(32) NOT NULL DEFAULT '' COMMENT '引用位置：contentMd、picture、intro、answer 或 analysis',
     `owner_title` varchar(128) NOT NULL DEFAULT '' COMMENT '引用方标题',
@@ -2630,7 +2630,7 @@ SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_S
 PREPARE fc_stmt FROM @fc_ddl;
 EXECUTE fc_stmt;
 DEALLOCATE PREPARE fc_stmt;
-SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'media_file_ref' AND COLUMN_NAME = 'owner_type') = 0, 'ALTER TABLE `media_file_ref` ADD COLUMN `owner_type` varchar(16) NOT NULL DEFAULT '''' COMMENT ''引用方类型：article 或 question''', 'SELECT 1');
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'media_file_ref' AND COLUMN_NAME = 'owner_type') = 0, 'ALTER TABLE `media_file_ref` ADD COLUMN `owner_type` varchar(16) NOT NULL DEFAULT '''' COMMENT ''引用方类型：article、question 或 bootcamp''', 'SELECT 1');
 PREPARE fc_stmt FROM @fc_ddl;
 EXECUTE fc_stmt;
 DEALLOCATE PREPARE fc_stmt;
@@ -3710,6 +3710,17 @@ WHERE a.is_deleted = 0 AND m.is_deleted = 0 AND a.picture <> ''
   AND NOT EXISTS (
     SELECT 1 FROM media_file_ref r
     WHERE r.media_file_id = m.id AND r.owner_type = 'article' AND r.owner_id = a.id AND r.field = 'picture'
+  );
+
+-- 已有训练营主图若指向本站上传文件，补上引用。已有记录跳过。
+INSERT INTO media_file_ref (media_file_id, owner_type, owner_id, field, owner_title)
+SELECT m.id, 'bootcamp', b.id, 'picture', LEFT(b.title, 128)
+FROM bootcamp b
+INNER JOIN media_file m ON b.picture LIKE CONCAT('%', m.stored_name)
+WHERE b.is_deleted = 0 AND m.is_deleted = 0 AND b.picture <> ''
+  AND NOT EXISTS (
+    SELECT 1 FROM media_file_ref r
+    WHERE r.media_file_id = m.id AND r.owner_type = 'bootcamp' AND r.owner_id = b.id AND r.field = 'picture'
   );
 
 -- 默认账号 ToHeroAdmin：账号仍由后端启动创建。账号已存在时补上最高权限。

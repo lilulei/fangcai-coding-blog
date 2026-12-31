@@ -95,6 +95,8 @@ class BootcampLogicTest {
                 }
             }
             assertThat(sql).contains("'user:bindBootcamp'");
+            assertThat(sql).contains("'bootcamp'");
+            assertThat(sql).contains("owner_type = 'bootcamp'");
         }
         for (String name : List.of("bootcampOptions", "listBootcamps", "saveBootcamps")) {
             Method m = Arrays.stream(UserController.class.getDeclaredMethods())

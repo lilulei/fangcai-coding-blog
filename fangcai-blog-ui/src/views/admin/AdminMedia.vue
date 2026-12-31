@@ -128,7 +128,7 @@ const isWord = (row) => /msword|wordprocessingml/i.test(row.contentType || '')
 const isText = (row) => /text\/(plain|markdown)/i.test(row.contentType || '')
 const size = (n) => n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(2)} MB`
 const storageLabel = (t) => t === 'minio' ? 'MinIO' : t === 'oss' ? 'OSS' : '本地磁盘'
-const ownerLabel = (t) => t === 'question' ? '试题' : t === 'learn_card' ? '知识卡片' : '文章'
+const ownerLabel = (t) => t === 'question' ? '试题' : t === 'learn_card' ? '知识卡片' : t === 'bootcamp' ? '训练营' : '文章'
 const fieldLabel = (f) => ({contentMd: '正文', content: '正文', picture: '头图', intro: '问题', answer: '参考答案', analysis: '解析'}[f] || f)
 
 const openDetail = async (row) => {

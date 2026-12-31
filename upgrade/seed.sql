@@ -803,11 +803,11 @@ SET @archCourse = (SELECT id FROM course WHERE title = '系统架构设计师讲
 
 INSERT INTO bootcamp (title, summary, picture, exam_tag, subject_tag, camp_type, start_date, end_date, anki_vip_only, course_id, exam_name, exam_date, daily_card_count, status, order_num)
 SELECT '系统架构设计师', '系统架构设计师训练营入口。今天是结构示例卡片，其后十八天各对应一份课件正文。',
-       '/bootcamp-cover-1.png', '', '系统架构设计师', '必过营', @today, @today + INTERVAL 18 DAY, 0, @archCourse, '', NULL, 1, 1, 0
+       '/bootcamp-cover-architect.jpg', '', '系统架构设计师', '必过营', @today, @today + INTERVAL 18 DAY, 0, @archCourse, '', NULL, 1, 1, 0
 FROM DUAL WHERE @archCourse IS NOT NULL
   AND NOT EXISTS (SELECT 1 FROM bootcamp WHERE title = '系统架构设计师' AND is_deleted = 0);
 SET @archBc = (SELECT id FROM bootcamp WHERE title = '系统架构设计师' AND is_deleted = 0 LIMIT 1);
-UPDATE bootcamp SET subject_tag = '系统架构设计师', course_id = @archCourse, picture = '/bootcamp-cover-1.png',
+UPDATE bootcamp SET subject_tag = '系统架构设计师', course_id = @archCourse, picture = '/bootcamp-cover-architect.jpg',
        start_date = @today, end_date = @today + INTERVAL 18 DAY, daily_card_count = 1, status = 1, order_num = 0
 WHERE id = @archBc;
 
@@ -8391,38 +8391,38 @@ WHERE title IN (
 ) AND is_deleted = 0;
 
 INSERT INTO bootcamp (title, summary, picture, exam_tag, subject_tag, camp_type, start_date, end_date, anki_vip_only, exam_name, exam_date, daily_card_count, status, order_num)
-SELECT '信息系统项目管理师', '信息系统项目管理师训练营入口。课件稍后补充。', '/bootcamp-cover-1.png', '', '信息系统项目管理师', '必过营',
+SELECT '信息系统项目管理师', '信息系统项目管理师训练营入口。课件稍后补充。', '/bootcamp-cover-pm.jpg', '', '信息系统项目管理师', '必过营',
        @today, @today + INTERVAL 18 DAY, 0, '', NULL, 1, 1, 1
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM bootcamp WHERE title = '信息系统项目管理师' AND is_deleted = 0);
-UPDATE bootcamp SET subject_tag = '信息系统项目管理师', picture = '/bootcamp-cover-1.png',
+UPDATE bootcamp SET subject_tag = '信息系统项目管理师', picture = '/bootcamp-cover-pm.jpg',
        start_date = @today, end_date = @today + INTERVAL 18 DAY, daily_card_count = 1, status = 1, order_num = 1
 WHERE title = '信息系统项目管理师' AND is_deleted = 0;
 
 INSERT INTO bootcamp (title, summary, picture, exam_tag, subject_tag, camp_type, start_date, end_date, anki_vip_only, exam_name, exam_date, daily_card_count, status, order_num)
-SELECT '系统分析师', '系统分析师训练营入口。课件稍后补充。', '/bootcamp-cover-2.png', '', '系统分析师', '必过营',
+SELECT '系统分析师', '系统分析师训练营入口。课件稍后补充。', '/bootcamp-cover-analyst.jpg', '', '系统分析师', '必过营',
        @today, @today + INTERVAL 18 DAY, 0, '', NULL, 1, 1, 2
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM bootcamp WHERE title = '系统分析师' AND is_deleted = 0);
-UPDATE bootcamp SET subject_tag = '系统分析师', picture = '/bootcamp-cover-2.png',
+UPDATE bootcamp SET subject_tag = '系统分析师', picture = '/bootcamp-cover-analyst.jpg',
        start_date = @today, end_date = @today + INTERVAL 18 DAY, daily_card_count = 1, status = 1, order_num = 2
 WHERE title = '系统分析师' AND is_deleted = 0;
 
-UPDATE bootcamp SET subject_tag = '系统架构设计师', picture = '/bootcamp-cover-3.png',
+UPDATE bootcamp SET subject_tag = '系统架构设计师', picture = '/bootcamp-cover-architect.jpg',
        start_date = @today, end_date = @today + INTERVAL 18 DAY, daily_card_count = 1, status = 1, order_num = 3
 WHERE title = '系统架构设计师' AND is_deleted = 0;
 
 INSERT INTO bootcamp (title, summary, picture, exam_tag, subject_tag, camp_type, start_date, end_date, anki_vip_only, exam_name, exam_date, daily_card_count, status, order_num)
-SELECT '网络规划设计师', '网络规划设计师训练营入口。课件稍后补充。', '/bootcamp-cover-1.png', '', '网络规划设计师', '必过营',
+SELECT '网络规划设计师', '网络规划设计师训练营入口。课件稍后补充。', '/bootcamp-cover-network.jpg', '', '网络规划设计师', '必过营',
        @today, @today + INTERVAL 18 DAY, 0, '', NULL, 1, 1, 4
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM bootcamp WHERE title = '网络规划设计师' AND is_deleted = 0);
-UPDATE bootcamp SET subject_tag = '网络规划设计师', picture = '/bootcamp-cover-1.png',
+UPDATE bootcamp SET subject_tag = '网络规划设计师', picture = '/bootcamp-cover-network.jpg',
        start_date = @today, end_date = @today + INTERVAL 18 DAY, daily_card_count = 1, status = 1, order_num = 4
 WHERE title = '网络规划设计师' AND is_deleted = 0;
 
 INSERT INTO bootcamp (title, summary, picture, exam_tag, subject_tag, camp_type, start_date, end_date, anki_vip_only, exam_name, exam_date, daily_card_count, status, order_num)
-SELECT '系统规划与管理师', '系统规划与管理师训练营入口。课件稍后补充。', '/bootcamp-cover-2.png', '', '系统规划与管理师', '必过营',
+SELECT '系统规划与管理师', '系统规划与管理师训练营入口。课件稍后补充。', '/bootcamp-cover-planner.jpg', '', '系统规划与管理师', '必过营',
        @today, @today + INTERVAL 18 DAY, 0, '', NULL, 1, 1, 5
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM bootcamp WHERE title = '系统规划与管理师' AND is_deleted = 0);
-UPDATE bootcamp SET subject_tag = '系统规划与管理师', picture = '/bootcamp-cover-2.png',
+UPDATE bootcamp SET subject_tag = '系统规划与管理师', picture = '/bootcamp-cover-planner.jpg',
        start_date = @today, end_date = @today + INTERVAL 18 DAY, daily_card_count = 1, status = 1, order_num = 5
 WHERE title = '系统规划与管理师' AND is_deleted = 0;
 

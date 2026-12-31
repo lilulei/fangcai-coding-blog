@@ -2,11 +2,13 @@ package cn.fangcai.blog.core.service.impl;
 
 import cn.fangcai.blog.core.mapper.ArticleDetailMapper;
 import cn.fangcai.blog.core.mapper.ArticleMapper;
+import cn.fangcai.blog.core.mapper.BootcampMapper;
 import cn.fangcai.blog.core.mapper.MediaFileMapper;
 import cn.fangcai.blog.core.mapper.MediaFileRefMapper;
 import cn.fangcai.blog.core.mapper.QuestionMapper;
 import cn.fangcai.blog.core.model.entity.Article;
 import cn.fangcai.blog.core.model.entity.ArticleDetail;
+import cn.fangcai.blog.core.model.entity.Bootcamp;
 import cn.fangcai.blog.core.model.entity.MediaFile;
 import cn.fangcai.blog.core.model.entity.MediaFileRef;
 import cn.fangcai.blog.core.model.entity.Question;
@@ -23,7 +25,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 保存文章或试题时，从 Markdown 和文章头图解析上传文件和视频，写入引用关系。
+ * 保存文章、试题或训练营时，从 Markdown、文章头图和训练营主图解析上传文件和视频，写入引用关系。
  * 编辑后去掉的引用删除对应行；同一文件被多处引用分别记下。
  */
 @Service
@@ -32,12 +34,14 @@ public class MediaRefService {
 
     public static final String OWNER_ARTICLE = "article";
     public static final String OWNER_QUESTION = "question";
+    public static final String OWNER_BOOTCAMP = "bootcamp";
 
     private final MediaFileMapper files;
     private final MediaFileRefMapper refs;
     private final ArticleMapper articles;
     private final ArticleDetailMapper details;
     private final QuestionMapper questions;
+    private final BootcampMapper bootcamps;
 
     @Transactional
     public void syncArticle(Integer articleId, String title, String markdown, String picture) {
@@ -45,6 +49,13 @@ public class MediaRefService {
         fields.put("contentMd", markdown == null ? "" : markdown);
         fields.put("picture", picture == null ? "" : picture);
         replace(OWNER_ARTICLE, articleId, title, fields);
+    }
+
+    @Transactional
+    public void syncBootcamp(Integer bootcampId, String title, String picture) {
+        Map<String, String> fields = new HashMap<>();
+        fields.put("picture", picture == null ? "" : picture);
+        replace(OWNER_BOOTCAMP, bootcampId, title, fields);
     }
 
     @Transactional
@@ -82,7 +93,7 @@ public class MediaRefService {
                 .orderByAsc(MediaFileRef::getField));
     }
 
-    /** 按现有文章正文、文章头图和试题正文重建引用，供启动时补齐历史数据。 */
+    /** 按现有文章正文、文章头图、训练营主图和试题正文重建引用，供启动时补齐历史数据。 */
     @Transactional
     public void rebuildAll() {
         List<Article> articleRows = articles.selectList(Wrappers.<Article>lambdaQuery());
@@ -95,10 +106,16 @@ public class MediaRefService {
         for (Question q : questionRows) {
             syncQuestion(q);
         }
+        List<Bootcamp> bootcampRows = bootcamps.selectList(Wrappers.<Bootcamp>lambdaQuery());
+        for (Bootcamp bootcamp : bootcampRows) {
+            syncBootcamp(bootcamp.getId(), bootcamp.getTitle(), bootcamp.getPicture());
+        }
         for (MediaFileRef row : refs.selectList(Wrappers.<MediaFileRef>lambdaQuery())) {
             boolean alive = OWNER_ARTICLE.equals(row.getOwnerType())
                     ? articles.selectById(row.getOwnerId()) != null
-                    : OWNER_QUESTION.equals(row.getOwnerType()) && questions.selectById(row.getOwnerId()) != null;
+                    : OWNER_QUESTION.equals(row.getOwnerType())
+                    ? questions.selectById(row.getOwnerId()) != null
+                    : OWNER_BOOTCAMP.equals(row.getOwnerType()) && bootcamps.selectById(row.getOwnerId()) != null;
             if (!alive) {
                 refs.deleteById(row.getId());
             }

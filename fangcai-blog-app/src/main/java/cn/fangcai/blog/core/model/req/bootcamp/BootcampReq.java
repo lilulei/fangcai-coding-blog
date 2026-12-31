@@ -24,6 +24,8 @@ public final class BootcampReq {
         private String title;
         @Size(max = 500, message = "简介不能超过 500 字")
         private String summary;
+        @Size(max = 255, message = "主图地址不能超过 255 个字符")
+        private String picture;
         private Integer courseId;
         @Size(max = 64, message = "考试名称不能超过 64 字")
         private String examName;

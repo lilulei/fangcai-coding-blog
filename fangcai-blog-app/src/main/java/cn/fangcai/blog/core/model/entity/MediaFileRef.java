@@ -7,7 +7,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Getter;
 import lombok.Setter;
 
-/** 媒体文件被文章或试题引用。同一文件被多处引用时各记一行。 */
+/** 媒体文件被文章、试题或训练营引用。同一文件被多处引用时各记一行。 */
 @Getter
 @Setter
 @TableName("media_file_ref")
@@ -19,7 +19,7 @@ public class MediaFileRef extends BaseEntity {
     /** 媒体文件ID */
     private Integer mediaFileId;
 
-    /** 引用方类型：article 或 question */
+    /** 引用方类型：article、question 或 bootcamp */
     private String ownerType;
 
     /** 引用方ID */

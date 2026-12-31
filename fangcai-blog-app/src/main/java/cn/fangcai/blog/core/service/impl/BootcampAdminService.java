@@ -29,6 +29,7 @@ public class BootcampAdminService {
 
     private final BootcampSupport db;
     private final UserMapper userMapper;
+    private final MediaRefService mediaRefs;
 
     // ---------- 训练营 ----------
 
@@ -47,7 +48,7 @@ public class BootcampAdminService {
                 : db.courseMapper.selectList(Wrappers.<Course>lambdaQuery().in(Course::getId, courseIds))
                 .stream().collect(Collectors.toMap(Course::getId, Course::getTitle));
         List<BootcampRes.AdminBootcamp> records = page.getRecords().stream().map(b -> new BootcampRes.AdminBootcamp(
-                b.getId(), b.getTitle(), b.getSummary(), b.getCourseId(),
+                b.getId(), b.getTitle(), b.getSummary(), trim(b.getPicture()), b.getCourseId(),
                 b.getCourseId() == null ? null : courses.get(b.getCourseId()),
                 b.getExamName(), b.getExamDate(), b.getDailyCardCount(), b.getStatus(), b.getOrderNum(),
                 cards.getOrDefault(b.getId(), 0), members.getOrDefault(b.getId(), 0), b.getUpdateTime(),
@@ -55,11 +56,13 @@ public class BootcampAdminService {
         return new FcPageRes<BootcampRes.AdminBootcamp>(req).total(page.getTotal()).records(records);
     }
 
+    @Transactional
     public Integer addBootcamp(BootcampReq.BootcampSave req) {
         checkCourse(req.getCourseId());
         Bootcamp b = new Bootcamp();
         b.setTitle(trim(req.getTitle()));
         b.setSummary(trim(req.getSummary()));
+        b.setPicture(picture(req.getPicture()));
         b.setCourseId(req.getCourseId());
         b.setExamName(trim(req.getExamName()));
         b.setExamDate(req.getExamDate());
@@ -68,6 +71,7 @@ public class BootcampAdminService {
         b.setSubjectTag(subjectTag(req.getSubjectTag()));
         b.setStatus(UNPUBLISHED);
         db.bootcampMapper.insert(b);
+        mediaRefs.syncBootcamp(b.getId(), b.getTitle(), b.getPicture());
         return b.getId();
     }
 
@@ -75,16 +79,20 @@ public class BootcampAdminService {
     public Integer editBootcamp(BootcampReq.BootcampSave req) {
         Bootcamp old = requireBootcamp(req.getId());
         checkCourse(req.getCourseId());
+        String title = trim(req.getTitle());
+        String pic = picture(req.getPicture());
         db.bootcampMapper.update(null, Wrappers.<Bootcamp>lambdaUpdate()
                 .eq(Bootcamp::getId, old.getId())
-                .set(Bootcamp::getTitle, trim(req.getTitle()))
+                .set(Bootcamp::getTitle, title)
                 .set(Bootcamp::getSummary, trim(req.getSummary()))
+                .set(Bootcamp::getPicture, pic)
                 .set(Bootcamp::getCourseId, req.getCourseId())
                 .set(Bootcamp::getExamName, trim(req.getExamName()))
                 .set(Bootcamp::getExamDate, req.getExamDate())
                 .set(Bootcamp::getDailyCardCount, req.getDailyCardCount())
                 .set(Bootcamp::getOrderNum, req.getOrderNum())
                 .set(Bootcamp::getSubjectTag, subjectTag(req.getSubjectTag())));
+        mediaRefs.syncBootcamp(old.getId(), title, pic);
         if (!Objects.equals(old.getCourseId(), req.getCourseId())) {
             // 更换教程后，解除与旧教程文章的关联
             db.learnCardMapper.update(null, Wrappers.<LearnCard>lambdaUpdate()
@@ -106,6 +114,7 @@ public class BootcampAdminService {
         db.ankiCardMapper.delete(Wrappers.<AnkiCard>lambdaQuery().eq(AnkiCard::getBootcampId, id));
         db.learnCardMapper.delete(Wrappers.<LearnCard>lambdaQuery().eq(LearnCard::getBootcampId, id));
         db.bootcampMapper.deleteById(id);
+        mediaRefs.clearOwner(MediaRefService.OWNER_BOOTCAMP, id);
     }
 
     public List<BootcampRes.Option> courseOptions() {
@@ -311,6 +320,15 @@ public class BootcampAdminService {
     }
 
     // ---------- helpers ----------
+
+    /** 主图可空。空地址时前台列表使用本地封面。 */
+    private static String picture(String value) {
+        String url = trim(value);
+        if (url.length() > 255) {
+            throw badRequest("主图地址不能超过 255 个字符");
+        }
+        return url;
+    }
 
     /** 科目可空。非空时保留原值，五个高级资格也走同一字段。 */
     private static String subjectTag(String value) {
