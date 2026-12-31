@@ -739,7 +739,7 @@ CREATE TABLE IF NOT EXISTS `media_file_ref` (
     `media_file_id` int(11) unsigned NOT NULL COMMENT '媒体文件ID',
     `owner_type` varchar(16) NOT NULL COMMENT '引用方类型：article 或 question',
     `owner_id` int(11) unsigned NOT NULL COMMENT '引用方ID',
-    `field` varchar(32) NOT NULL DEFAULT '' COMMENT '引用位置：contentMd、intro、answer 或 analysis',
+    `field` varchar(32) NOT NULL DEFAULT '' COMMENT '引用位置：contentMd、picture、intro、answer 或 analysis',
     `owner_title` varchar(128) NOT NULL DEFAULT '' COMMENT '引用方标题',
     `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
@@ -2637,7 +2637,7 @@ SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_S
 PREPARE fc_stmt FROM @fc_ddl;
 EXECUTE fc_stmt;
 DEALLOCATE PREPARE fc_stmt;
-SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'media_file_ref' AND COLUMN_NAME = 'field') = 0, 'ALTER TABLE `media_file_ref` ADD COLUMN `field` varchar(32) NOT NULL DEFAULT '''' COMMENT ''引用位置：contentMd、intro、answer 或 analysis''', 'SELECT 1');
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'media_file_ref' AND COLUMN_NAME = 'field') = 0, 'ALTER TABLE `media_file_ref` ADD COLUMN `field` varchar(32) NOT NULL DEFAULT '''' COMMENT ''引用位置：contentMd、picture、intro、answer 或 analysis''', 'SELECT 1');
 PREPARE fc_stmt FROM @fc_ddl;
 EXECUTE fc_stmt;
 DEALLOCATE PREPARE fc_stmt;
@@ -3698,6 +3698,17 @@ WHERE c.article_id IS NOT NULL AND c.is_deleted = 0
   AND NOT EXISTS (
     SELECT 1 FROM learn_card_article a
     WHERE a.learn_card_id = c.id AND a.article_id = c.article_id
+  );
+
+-- 已有文章头图若指向本站上传文件，补上引用。已有记录跳过。
+INSERT INTO media_file_ref (media_file_id, owner_type, owner_id, field, owner_title)
+SELECT m.id, 'article', a.id, 'picture', LEFT(a.title, 128)
+FROM article a
+INNER JOIN media_file m ON a.picture LIKE CONCAT('%', m.stored_name)
+WHERE a.is_deleted = 0 AND m.is_deleted = 0 AND a.picture <> ''
+  AND NOT EXISTS (
+    SELECT 1 FROM media_file_ref r
+    WHERE r.media_file_id = m.id AND r.owner_type = 'article' AND r.owner_id = a.id AND r.field = 'picture'
   );
 
 SET FOREIGN_KEY_CHECKS = 1;

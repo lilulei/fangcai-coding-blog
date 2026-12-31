@@ -1,7 +1,7 @@
 <template>
   <BasePage :showRightSidebar="false">
     <template v-slot:main-content>
-      <el-form :model="article" class="article-meta" label-width="92px">
+      <el-form :model="article" class="article-meta" label-width="96px" label-position="right">
         <el-form-item label="文章标题">
           <el-input v-model="article.title" data-test="article-title" placeholder="请输入文章标题"/>
         </el-form-item>
@@ -9,10 +9,16 @@
           <el-input type="textarea" v-model="article.summary" :rows="3" data-test="article-summary"/>
           <el-button type="primary" link @click="extractSummary">从内容提取摘要</el-button>
         </el-form-item>
+        <el-form-item label="文章头图" class="cover-item">
+          <PictureUpload
+              v-model="article.picture"
+              preview-alt="文章头图预览"
+              upload-test="article-picture-upload"
+              input-test="article-picture-input"
+              value-test="article-picture"
+          />
+        </el-form-item>
         <div class="meta-grid">
-          <el-form-item label="文章头图">
-            <el-input v-model="article.picture" placeholder="选填，图片地址"/>
-          </el-form-item>
           <el-form-item label="文章模板">
             <el-select v-model="article.templateId" placeholder="请选择文章模板" :clearable="true">
               <el-option
@@ -48,12 +54,16 @@
           <el-form-item label="顺序号">
             <el-input-number v-model="article.orderNum" :min="1" data-test="article-order"/>
           </el-form-item>
-          <el-form-item v-if="article.id > 0" label="创建时间">
-            <el-input :model-value="article.createTime" disabled/>
-          </el-form-item>
-          <el-form-item v-if="article.id > 0" label="阅读数">
-            <el-input :model-value="String(article.readCt ?? 0)" disabled/>
-          </el-form-item>
+        </div>
+        <div v-if="article.id > 0" class="meta-readonly" data-test="article-readonly">
+          <div class="readonly-item">
+            <span class="readonly-label">创建时间</span>
+            <span class="readonly-value">{{ article.createTime || '—' }}</span>
+          </div>
+          <div class="readonly-item">
+            <span class="readonly-label">阅读数</span>
+            <span class="readonly-value">{{ article.readCt ?? 0 }}</span>
+          </div>
         </div>
       </el-form>
 
@@ -97,6 +107,7 @@ import articleApi from "@/api/articleApi.js";
 import {adminMediaApi, mediaUrl} from '@/api/communityApi.js'
 import {mdFooters, uploadMarkdownImages} from '@/components/vue/mdUpload.js'
 import MdInsertBar from '@/components/vue/MdInsertBar.vue'
+import PictureUpload from '@/components/vue/PictureUpload.vue'
 import {loadMediaLimits, overLimitMessage} from '@/components/vue/mediaLimits.js'
 import {EXAM_SUBJECTS} from '@/constants/examSubjects.js'
 
@@ -185,6 +196,7 @@ const saveArticle = async () => {
   try {
     article.editContent = true;
     article.examSubject = article.examSubject || '';
+    article.picture = article.picture || '';
     if (article.id > 0) {
       article.id = await articleApi.editArticle(article);
     } else {
@@ -211,20 +223,62 @@ onMounted(async () => {
   }
   const newArticle = await articleApi.getArticle(route.query.id);
   Object.assign(article, newArticle);
+  article.picture = article.picture || '';
 });
 </script>
 
 <style scoped>
 .article-meta {
   margin-bottom: 12px;
-  padding: 12px 12px 0;
+  padding: 16px 20px 8px;
   background: #fff;
   border: 1px solid #ebeef5;
 }
+.article-meta :deep(.el-form-item) {
+  margin-bottom: 16px;
+}
+.article-meta :deep(.el-form-item__label) {
+  color: #606266;
+}
+.cover-item :deep(.cover-preview) {
+  width: 220px;
+  height: 140px;
+}
 .meta-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 0 12px;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 24px;
+}
+.meta-grid :deep(.el-select),
+.meta-grid :deep(.el-input-number) {
+  width: 220px;
+  max-width: 100%;
+}
+.meta-readonly {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 24px;
+  margin: 4px 0 12px;
+  padding: 12px 0 8px;
+  border-top: 1px solid #ebeef5;
+}
+.readonly-item {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+}
+.readonly-label {
+  width: 96px;
+  flex: none;
+  padding-right: 12px;
+  box-sizing: border-box;
+  text-align: right;
+  color: #606266;
+  font-size: 14px;
+}
+.readonly-value {
+  color: #303133;
+  font-size: 14px;
 }
 .article-editor.expanded {
   position: fixed;
@@ -250,5 +304,11 @@ onMounted(async () => {
   margin: 8px 0 0;
   color: #606266;
   font-size: 13px;
+}
+@media (max-width: 768px) {
+  .meta-grid,
+  .meta-readonly {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

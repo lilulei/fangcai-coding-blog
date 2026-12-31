@@ -206,6 +206,9 @@ class CommunityLogicTest {
                 "11111111111111111111111111111111.md",
                 "cccccccccccccccccccccccccccccccc.mp4");
         assertThat(MediaMarkdown.storedNames("")).isEmpty();
+        assertThat(MediaMarkdown.storedNames("/api/community/public/media/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png"))
+                .containsExactly("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png");
+        assertThat(MediaMarkdown.storedNames("/logo.jpg")).isEmpty();
     }
 
     @Test

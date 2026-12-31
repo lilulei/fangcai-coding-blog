@@ -23,7 +23,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 保存文章或试题时，从 Markdown 解析上传文件和视频，写入引用关系。
+ * 保存文章或试题时，从 Markdown 和文章头图解析上传文件和视频，写入引用关系。
  * 编辑后去掉的引用删除对应行；同一文件被多处引用分别记下。
  */
 @Service
@@ -40,8 +40,11 @@ public class MediaRefService {
     private final QuestionMapper questions;
 
     @Transactional
-    public void syncArticle(Integer articleId, String title, String markdown) {
-        replace(OWNER_ARTICLE, articleId, title, Map.of("contentMd", markdown == null ? "" : markdown));
+    public void syncArticle(Integer articleId, String title, String markdown, String picture) {
+        Map<String, String> fields = new HashMap<>();
+        fields.put("contentMd", markdown == null ? "" : markdown);
+        fields.put("picture", picture == null ? "" : picture);
+        replace(OWNER_ARTICLE, articleId, title, fields);
     }
 
     @Transactional
@@ -79,13 +82,14 @@ public class MediaRefService {
                 .orderByAsc(MediaFileRef::getField));
     }
 
-    /** 按现有文章和试题正文重建引用，供启动时补齐历史数据。 */
+    /** 按现有文章正文、文章头图和试题正文重建引用，供启动时补齐历史数据。 */
     @Transactional
     public void rebuildAll() {
         List<Article> articleRows = articles.selectList(Wrappers.<Article>lambdaQuery());
         for (Article article : articleRows) {
             ArticleDetail detail = details.selectById(article.getId());
-            syncArticle(article.getId(), article.getTitle(), detail == null ? "" : detail.getContentMd());
+            syncArticle(article.getId(), article.getTitle(),
+                    detail == null ? "" : detail.getContentMd(), article.getPicture());
         }
         List<Question> questionRows = questions.selectList(Wrappers.<Question>lambdaQuery());
         for (Question q : questionRows) {

@@ -7,7 +7,7 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.ApplicationListener;
 import org.springframework.stereotype.Service;
 
-/** 启动后按现有文章和试题正文补齐文件引用。表尚未创建时跳过。 */
+/** 启动后按现有文章正文、文章头图和试题正文补齐文件引用。表尚未创建时跳过。 */
 @Service
 @Slf4j
 @RequiredArgsConstructor

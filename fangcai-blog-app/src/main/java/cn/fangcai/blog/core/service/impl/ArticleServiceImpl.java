@@ -65,7 +65,7 @@ public class ArticleServiceImpl implements IArticleService {
         article.setId(null);
         articleRepository.save(article);
         articleDetailRepository.save(ArticleConverter.INSTANCE.toArticleDetail(article, saveReq));
-        mediaRefs.syncArticle(article.getId(), article.getTitle(), saveReq.getContentMd());
+        mediaRefs.syncArticle(article.getId(), article.getTitle(), saveReq.getContentMd(), article.getPicture());
         return article.getId();
     }
 
@@ -81,10 +81,11 @@ public class ArticleServiceImpl implements IArticleService {
         articleRepository.updateById(article);
         if (editReq.getEditContent()) {
             articleDetailRepository.updateById(ArticleConverter.INSTANCE.toArticleDetail(article, editReq));
-            mediaRefs.syncArticle(article.getId(), article.getTitle(), editReq.getContentMd());
+            mediaRefs.syncArticle(article.getId(), article.getTitle(), editReq.getContentMd(), article.getPicture());
         } else {
             ArticleDetail detail = articleDetailRepository.getById(article.getId());
-            mediaRefs.syncArticle(article.getId(), article.getTitle(), detail == null ? "" : detail.getContentMd());
+            mediaRefs.syncArticle(article.getId(), article.getTitle(),
+                    detail == null ? "" : detail.getContentMd(), article.getPicture());
         }
         return article.getId();
     }

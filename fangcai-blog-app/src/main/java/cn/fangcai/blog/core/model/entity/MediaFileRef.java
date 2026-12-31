@@ -25,7 +25,7 @@ public class MediaFileRef extends BaseEntity {
     /** 引用方ID */
     private Integer ownerId;
 
-    /** 引用位置：contentMd、intro、answer 或 analysis */
+    /** 引用位置：contentMd、picture、intro、answer 或 analysis */
     private String field;
 
     /** 引用方标题，便于管理页展示 */
