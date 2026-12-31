@@ -2,11 +2,9 @@ package cn.fangcai.blog.uitls;
 
 import cn.fangcai.common.model.enums.FcErrorCodeEnum;
 import cn.fangcai.common.model.exception.FcBusinessException;
-import org.apache.pdfbox.Loader;
-import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.poi.hwpf.HWPFDocument;
-import org.apache.poi.hwpf.extractor.WordExtractor;
+import org.apache.poi.hwpf.usermodel.Paragraph;
+import org.apache.poi.hwpf.usermodel.Range;
 import org.apache.poi.xwpf.usermodel.IBodyElement;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFParagraph;
@@ -16,6 +14,10 @@ import org.apache.poi.xwpf.usermodel.XWPFTableRow;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.Charset;
+import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,7 +25,7 @@ import java.util.Locale;
 
 /**
  * 把上传的 PDF、Word、TXT 和 Markdown 转成文章正文用的 Markdown。
- * PDF 用 PDFBox 抽取文本；.doc 用 POI HWPF；.docx 用 POI XWPF 保留标题、列表和表格。
+ * PDF 按版面抽取，必要时识别页面文字；.doc 按段落保留标题和列表；.docx 保留标题、列表和表格。
  */
 public final class DocumentMarkdown {
 
@@ -36,8 +38,8 @@ public final class DocumentMarkdown {
         }
         try {
             String markdown = switch (kind) {
-                case PDF -> fromPlain(pdfText(data));
-                case DOC -> fromPlain(docText(data));
+                case PDF -> PdfMarkdown.convert(data);
+                case DOC -> fromDoc(data);
                 case DOCX -> fromDocx(data);
                 case TXT -> fromPlain(text(data));
                 case MD -> text(data).strip();
@@ -54,19 +56,29 @@ public final class DocumentMarkdown {
         }
     }
 
-    private static String pdfText(byte[] data) throws IOException {
-        try (PDDocument doc = Loader.loadPDF(data)) {
-            PDFTextStripper stripper = new PDFTextStripper();
-            stripper.setSortByPosition(true);
-            return stripper.getText(doc);
+    private static String fromDoc(byte[] data) throws IOException {
+        StringBuilder out = new StringBuilder();
+        try (HWPFDocument doc = new HWPFDocument(new ByteArrayInputStream(data))) {
+            Range range = doc.getRange();
+            for (int i = 0; i < range.numParagraphs(); i++) {
+                Paragraph paragraph = range.getParagraph(i);
+                String text = paragraph.text() == null ? "" : paragraph.text().replace("\u0007", "").strip();
+                if (text.isEmpty()) {
+                    continue;
+                }
+                int style = paragraph.getStyleIndex();
+                if (style >= 1 && style <= 6) {
+                    block(out, "#".repeat(style) + " " + text);
+                    continue;
+                }
+                if (paragraph.isInList()) {
+                    block(out, "- " + text);
+                    continue;
+                }
+                block(out, text);
+            }
         }
-    }
-
-    private static String docText(byte[] data) throws IOException {
-        try (HWPFDocument doc = new HWPFDocument(new ByteArrayInputStream(data));
-             WordExtractor extractor = new WordExtractor(doc)) {
-            return extractor.getText();
-        }
+        return out.toString().strip();
     }
 
     private static String fromDocx(byte[] data) throws IOException {
@@ -141,19 +153,57 @@ public final class DocumentMarkdown {
             return "";
         }
         String normalized = raw.replace("\r\n", "\n").replace('\r', '\n');
-        String[] parts = normalized.split("\n{2,}");
+        String[] lines = normalized.split("\n");
         StringBuilder out = new StringBuilder();
-        for (String part : parts) {
-            String text = part.strip().replaceAll("[ \t]+\n", "\n");
-            if (!text.isEmpty()) {
-                block(out, text);
+        StringBuilder para = new StringBuilder();
+        for (String line : lines) {
+            String text = line.strip();
+            if (text.isEmpty()) {
+                flushPlain(out, para);
+                continue;
             }
+            if (text.startsWith("#") || text.matches("^[-*+]\\s+.+") || text.matches("^[0-9]+[\\.、]\\s*.+")
+                    || text.matches("^[◆♦●•].+")) {
+                flushPlain(out, para);
+                if (text.matches("^[◆♦●•].+")) {
+                    block(out, "- " + text.substring(1).strip());
+                } else if (text.matches("^[0-9]+[、]\\s*.+")) {
+                    block(out, text.replaceFirst("^([0-9]+)[、]\\s*", "$1. "));
+                } else {
+                    block(out, text);
+                }
+                continue;
+            }
+            if (!para.isEmpty()) {
+                para.append('\n');
+            }
+            para.append(text);
         }
+        flushPlain(out, para);
         return out.toString().strip();
     }
 
+    private static void flushPlain(StringBuilder out, StringBuilder para) {
+        if (para.isEmpty()) {
+            return;
+        }
+        block(out, para.toString().strip());
+        para.setLength(0);
+    }
+
     private static String text(byte[] data) {
-        return new String(data, StandardCharsets.UTF_8);
+        if (data.length >= 3 && (data[0] & 0xff) == 0xEF && (data[1] & 0xff) == 0xBB && (data[2] & 0xff) == 0xBF) {
+            return new String(data, 3, data.length - 3, StandardCharsets.UTF_8);
+        }
+        try {
+            return StandardCharsets.UTF_8.newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
+                    .decode(ByteBuffer.wrap(data))
+                    .toString();
+        } catch (CharacterCodingException e) {
+            return new String(data, Charset.forName("GBK"));
+        }
     }
 
     private static void block(StringBuilder out, String text) {

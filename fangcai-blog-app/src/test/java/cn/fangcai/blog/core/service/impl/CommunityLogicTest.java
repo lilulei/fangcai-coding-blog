@@ -210,8 +210,9 @@ class CommunityLogicTest {
 
     @Test
     void documentConvertsToMarkdown() throws Exception {
-        byte[] txt = "第一段\n\n第二段".getBytes(StandardCharsets.UTF_8);
-        assertThat(DocumentMarkdown.convert(MediaStorage.Kind.TXT, txt)).isEqualTo("第一段\n\n第二段");
+        byte[] txt = "第一段\n\n第二段\n◆要点一\n1、要点二".getBytes(StandardCharsets.UTF_8);
+        assertThat(DocumentMarkdown.convert(MediaStorage.Kind.TXT, txt))
+                .isEqualTo("第一段\n\n第二段\n\n- 要点一\n\n1. 要点二");
         assertThat(DocumentMarkdown.convert(MediaStorage.Kind.MD, "## 标题\n\n正文".getBytes(StandardCharsets.UTF_8)))
                 .isEqualTo("## 标题\n\n正文");
 
