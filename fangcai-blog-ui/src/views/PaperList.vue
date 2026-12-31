@@ -12,9 +12,11 @@
         <!-- 科目切换与考试倒计时 -->
         <div v-if="allPaperList.length" class="ua-top">
           <div class="subjects" role="group" aria-label="科目切换">
-            <el-button v-for="cate in allPaperList" :key="cate.cateId" size="small"
-                       :type="activeCategory === cate.cateId ? 'primary' : ''" plain
-                       @click="changeCategory(cate.cateId)">{{ cate.cateName }}</el-button>
+            <button v-for="cate in allPaperList" :key="cate.cateId" type="button"
+                    :class="['subject-btn', {active: activeCategory === cate.cateId}]"
+                    :aria-pressed="activeCategory === cate.cateId"
+                    :title="cate.cateName"
+                    @click="changeCategory(cate.cateId)">{{ cate.cateName }}</button>
           </div>
           <span v-if="hasExam" class="ua-pill" data-test="countdown" :title="`考试日期：${activeCate.examDate}`">
             <template v-if="activeCate.examDaysLeft > 0">距离考试仅<b>{{ activeCate.examDaysLeft }}</b>天</template>
@@ -220,10 +222,52 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisible
   padding: 10px 0 32px;
 }
 
+.paper-main .ua-top {
+  gap: 10px;
+}
+
 .subjects {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid #dcdfe6;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .03);
+  overflow: hidden;
+}
+
+.subject-btn {
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  background: #fff;
+  color: #606266;
+  font: inherit;
+  font-size: 13px;
+  line-height: 30px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color .2s, color .2s;
+}
+
+.subject-btn + .subject-btn {
+  border-left: 1px solid #e4e7ed;
+}
+
+.subject-btn:hover:not(.active) {
+  background: #f5f7fa;
+  color: #303133;
+}
+
+.subject-btn.active {
+  background: #409eff;
+  color: #fff;
+  font-weight: 500;
+}
+
+.subject-btn:focus-visible {
+  outline: 2px solid #79bbff;
+  outline-offset: -2px;
 }
 .mode {
   display: flex;

@@ -772,31 +772,31 @@ START TRANSACTION;
 SET @today = DATE(UTC_TIMESTAMP() + INTERVAL 8 HOUR);
 SET @uid = (SELECT id FROM `user` WHERE wx_open_id = 'dev-wx-mock-tester');
 
--- 五个正式科目的考试日期。2027-05-23 在 2026-12-31 距今 143 天，真题页显示「距离考试仅 N 天」。
--- 已有行只在考试日期为空时补上，后台改过的日期不覆盖。重复执行不增加行。
+-- 五个正式科目的考试日期。2027-05-22 在 2026-12-31 距今 142 天，与线上真题页一致。
+-- 已有行只在考试日期为空或仍是旧种子日期时补正，后台改过的日期不覆盖。重复执行不增加行。
 INSERT INTO paper_cate (name, order_num, exam_date)
-SELECT '信息系统项目管理师', 11, '2027-05-23' FROM DUAL
+SELECT '信息系统项目管理师', 11, '2027-05-22' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM paper_cate WHERE name = '信息系统项目管理师' AND is_deleted = 0);
 INSERT INTO paper_cate (name, order_num, exam_date)
-SELECT '系统分析师', 12, '2027-05-23' FROM DUAL
+SELECT '系统分析师', 12, '2027-05-22' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM paper_cate WHERE name = '系统分析师' AND is_deleted = 0);
 INSERT INTO paper_cate (name, order_num, exam_date)
-SELECT '系统架构设计师', 13, '2027-05-23' FROM DUAL
+SELECT '系统架构设计师', 13, '2027-05-22' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM paper_cate WHERE name = '系统架构设计师' AND is_deleted = 0);
 INSERT INTO paper_cate (name, order_num, exam_date)
-SELECT '网络规划设计师', 14, '2027-05-23' FROM DUAL
+SELECT '网络规划设计师', 14, '2027-05-22' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM paper_cate WHERE name = '网络规划设计师' AND is_deleted = 0);
 INSERT INTO paper_cate (name, order_num, exam_date)
-SELECT '系统规划与管理师', 15, '2027-05-23' FROM DUAL
+SELECT '系统规划与管理师', 15, '2027-05-22' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM paper_cate WHERE name = '系统规划与管理师' AND is_deleted = 0);
-UPDATE paper_cate SET exam_date = '2027-05-23'
+UPDATE paper_cate SET exam_date = '2027-05-22'
 WHERE name IN (
   '信息系统项目管理师',
   '系统分析师',
   '系统架构设计师',
   '网络规划设计师',
   '系统规划与管理师'
-) AND is_deleted = 0 AND exam_date IS NULL;
+) AND is_deleted = 0 AND (exam_date IS NULL OR exam_date = '2027-05-23');
 
 INSERT INTO course (user_id, title, picture, summary, status, order_num)
 SELECT @uid, '系统架构设计师讲义', '/bootcamp-cover-1.png', '今天的结构示例，正文稍后补充。', 1, 0 FROM DUAL

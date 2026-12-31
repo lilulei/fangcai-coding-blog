@@ -10,11 +10,6 @@
           <el-icon class="home-entry-arrow"><ArrowRight/></el-icon>
         </router-link>
       </nav>
-      <div class="subject-filters" role="group" aria-label="考试科目">
-        <el-button size="small" :type="examSubject ? '' : 'primary'" @click="changeSubject('')">全部</el-button>
-        <el-button v-for="name in EXAM_SUBJECTS" :key="name" size="small" :type="examSubject === name ? 'primary' : ''"
-                   @click="changeSubject(name)">{{ name }}</el-button>
-      </div>
       <div  v-infinite-scroll="loadMoreArticles" :infinite-scroll-disabled="listScrollDisabled"
            infinite-scroll-distance="1">
         <el-row :gutter="20">
@@ -42,7 +37,6 @@ import {useRouter} from 'vue-router'
 import {ElMessage} from "element-plus";
 import articleApi from "@/api/articleApi.js";
 import {homeEntries} from "@/router/navigation.js";
-import {EXAM_SUBJECTS} from "@/constants/examSubjects.js";
 
 const router = useRouter()
 // 定义响应式数据
@@ -62,21 +56,11 @@ const isInitArticleList = ref(false);
 const listScrollDisabled = ref(false);  // 标记是否禁用滚动加载
 const currentPage = ref(1);  // 当前加载的页码
 const pageSize = 20;  // 每页加载的文章数量
-const examSubject = ref('')
 
 onMounted(async () => {
       await loadMoreArticles()
     }
 )
-
-const changeSubject = async (name) => {
-  examSubject.value = name
-  currentPage.value = 1
-  noMore.value = false
-  listScrollDisabled.value = false
-  isInitArticleList.value = false
-  await loadMoreArticles()
-}
 
 // 加载更多文章的函数
 async function loadMoreArticles() {
@@ -90,7 +74,6 @@ async function loadMoreArticles() {
     const pagePublicArticle = await articleApi.pagePublicArticle({
       page: currentPage.value,
       pageSize: pageSize,
-      examSubject: examSubject.value || undefined,
     });
     noMore.value = true;
     if (pagePublicArticle && pagePublicArticle.records.length > 0) {
@@ -127,12 +110,6 @@ const viewArticle = (article) => {
 </script>
 
 <style scoped>
-.subject-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 14px;
-}
 .home-entries {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
