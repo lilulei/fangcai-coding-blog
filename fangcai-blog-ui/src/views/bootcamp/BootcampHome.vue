@@ -2,8 +2,6 @@
   <BootcampShell :loading="loading" :error="error" @retry="load()">
     <div v-if="data" class="columns ua-theme">
       <main>
-        <img v-if="camp.picture" class="camp-cover" :src="pictureSrc(camp.picture)" :alt="camp.title"
-             data-test="bootcamp-detail-cover"/>
         <div class="ua-top">
           <h1 :title="camp.summary">{{ camp.title }}</h1>
           <span v-if="hasExam" class="ua-pill" data-test="countdown"
@@ -134,7 +132,6 @@ import {useRoute, useRouter} from 'vue-router'
 import {ElMessage} from 'element-plus'
 import {Search, Calendar, EditPen, DataAnalysis, Collection} from '@element-plus/icons-vue'
 import bootcampApi from '@/api/bootcampApi.js'
-import {pictureSrc} from '@/api/communityApi.js'
 import BootcampShell from './BootcampShell.vue'
 import {countdownText, isValidId, monthDay, useLoader, useReload} from './useBootcamp.js'
 import '@/components/css/ui-align.css'
@@ -268,16 +265,6 @@ const openPunch = () => {
   align-items: start;
 }
 h1 { margin: 0; font-size: 18px; }
-.camp-cover {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  height: auto;
-  margin-bottom: 16px;
-  object-fit: cover;
-  border-radius: 8px;
-  background: #eef2f6;
-}
 .extra-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .locked { color: #909399; font-size: 12px; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 20px; }

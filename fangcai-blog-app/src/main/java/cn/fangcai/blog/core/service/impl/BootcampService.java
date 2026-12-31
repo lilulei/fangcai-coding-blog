@@ -2,6 +2,7 @@ package cn.fangcai.blog.core.service.impl;
 
 import cn.fangcai.blog.consts.BlogErrorCodeEnum;
 import cn.fangcai.blog.consts.ExamSubjects;
+import cn.fangcai.blog.core.mapper.PaperCateMapper;
 import cn.fangcai.blog.core.model.entity.*;
 import cn.fangcai.blog.core.model.res.bootcamp.BootcampRes;
 import cn.fangcai.blog.uitls.AnkiScheduler;
@@ -36,6 +37,7 @@ public class BootcampService {
     private final BootcampSupport db;
     private final PointsService points;
     private final cn.fangcai.blog.core.mapper.UserMapper userMapper;
+    private final PaperCateMapper paperCateMapper;
 
     // ---------- 公开查询 ----------
 
@@ -75,18 +77,44 @@ public class BootcampService {
         }
         LocalDate today = today();
         boolean vip = userId != null && CommunitySupport.isVip(userMapper.selectById(userId));
+        Map<String, LocalDate> cateExamDates = cateExamDates();
         return bootcamps.stream().map(b -> {
             BootcampUser member = joined.get(b.getId());
-            Long daysLeft = b.getExamDate() == null ? null : ChronoUnit.DAYS.between(today, b.getExamDate());
+            LocalDate examDate = resolveExamDate(b.getExamDate(), b.getSubjectTag(), b.getTitle(), cateExamDates);
+            Long daysLeft = examDate == null ? null : ChronoUnit.DAYS.between(today, examDate);
             boolean ankiAllowed = b.getAnkiVipOnly() == null || b.getAnkiVipOnly() == 0 || vip;
             return new BootcampRes.Bootcamp(b.getId(), b.getTitle(), b.getSummary(), b.getExamName(),
-                    b.getExamDate(), daysLeft, b.getDailyCardCount(),
+                    examDate, daysLeft, b.getDailyCardCount(),
                     cardCounts.getOrDefault(b.getId(), 0), memberCounts.getOrDefault(b.getId(), 0),
                     member != null, learnedCounts.getOrDefault(b.getId(), 0),
                     member == null ? null : member.getLastActiveTime(),
                     trim(b.getPicture()), trim(b.getExamTag()), trim(b.getSubjectTag()), trim(b.getCampType()),
                     b.getStartDate(), b.getEndDate(), ankiAllowed);
         }).toList();
+    }
+
+    /** 训练营自己的考试日期优先；为空时用同名科目在题库里配置的考试日期。 */
+    static LocalDate resolveExamDate(LocalDate campDate, String subjectTag, String title, Map<String, LocalDate> cateExamDates) {
+        if (campDate != null) {
+            return campDate;
+        }
+        if (cateExamDates == null || cateExamDates.isEmpty()) {
+            return null;
+        }
+        LocalDate bySubject = cateExamDates.get(trim(subjectTag));
+        return bySubject != null ? bySubject : cateExamDates.get(trim(title));
+    }
+
+    private Map<String, LocalDate> cateExamDates() {
+        Map<String, LocalDate> dates = new HashMap<>();
+        paperCateMapper.selectList(Wrappers.<PaperCate>lambdaQuery()
+                        .select(PaperCate::getName, PaperCate::getExamDate))
+                .forEach(cate -> {
+                    if (cate.getExamDate() != null && !trim(cate.getName()).isEmpty()) {
+                        dates.putIfAbsent(trim(cate.getName()), cate.getExamDate());
+                    }
+                });
+        return dates;
     }
 
     /**

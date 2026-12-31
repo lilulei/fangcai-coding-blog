@@ -74,6 +74,17 @@ class BootcampLogicTest {
     }
 
     @Test
+    void examDateFallsBackToMatchingPaperCategory() {
+        LocalDate campDate = LocalDate.of(2027, 6, 1);
+        LocalDate cateDate = LocalDate.of(2027, 5, 23);
+        Map<String, LocalDate> cates = Map.of("系统架构设计师", cateDate);
+        assertThat(BootcampService.resolveExamDate(campDate, "系统架构设计师", "系统架构设计师", cates)).isEqualTo(campDate);
+        assertThat(BootcampService.resolveExamDate(null, "系统架构设计师", "别的标题", cates)).isEqualTo(cateDate);
+        assertThat(BootcampService.resolveExamDate(null, "", "系统架构设计师", cates)).isEqualTo(cateDate);
+        assertThat(BootcampService.resolveExamDate(null, "操作系统", "操作系统冲刺营", cates)).isNull();
+    }
+
+    @Test
     void articleProgressStaysBelowCompleteUntilEveryArticleIsLearned() {
         assertThat(BootcampService.articleProgress(0, 2)).isZero();
         assertThat(BootcampService.articleProgress(1, 2)).isEqualTo(50);
