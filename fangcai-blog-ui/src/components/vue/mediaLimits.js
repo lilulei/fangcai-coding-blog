@@ -2,7 +2,7 @@ import {adminMediaApi} from '@/api/communityApi.js'
 
 let pending
 
-/** 从后端读取图片、PDF 和视频的上传上限，单位字节 */
+/** 从后端读取图片、PDF、Word 和视频的上传上限，单位字节 */
 export function loadMediaLimits() {
     if (!pending) {
         pending = adminMediaApi.limits().catch((err) => {

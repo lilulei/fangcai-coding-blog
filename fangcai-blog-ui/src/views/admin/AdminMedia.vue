@@ -7,17 +7,19 @@
         <el-select v-model="query.kind" placeholder="全部类型" clearable class="w140" @change="search">
           <el-option label="图片" value="image"/>
           <el-option label="PDF" value="pdf"/>
+          <el-option label="Word" value="word"/>
+          <el-option label="文本" value="text"/>
           <el-option label="视频" value="video"/>
         </el-select>
         <el-button @click="search">查询</el-button>
         <template v-if="can('media:add')">
           <el-button type="primary" :loading="uploading" @click="picker.click()">上传文件</el-button>
           <input ref="picker" type="file" hidden multiple
-                 accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.mp4,.webm"
+                 accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.doc,.docx,.txt,.md,.markdown,.mp4,.webm"
                  data-test="media-input" @change="upload"/>
         </template>
       </div>
-      <p class="hint">支持 PNG、JPG、GIF、WebP 图片、PDF、MP4 和 WebM。{{ limitHint }}引用数量来自文章和试题的保存记录。</p>
+      <p class="hint">支持 PNG、JPG、GIF、WebP 图片、PDF、Word、TXT、Markdown、MP4 和 WebM。{{ limitHint }}引用数量来自文章和试题的保存记录。</p>
 
       <el-alert v-if="error" type="error" :closable="false" class="gap">
         <template #title>{{ error }} <el-button link type="primary" @click="reload">重试</el-button></template>
@@ -28,6 +30,8 @@
             <el-image v-if="isImage(row)" :src="mediaUrl(row.url)" fit="cover" class="thumb"
                       :preview-src-list="[mediaUrl(row.url)]" preview-teleported/>
             <el-tag v-else-if="isVideo(row)" type="warning">视频</el-tag>
+            <el-tag v-else-if="isWord(row)" type="success">Word</el-tag>
+            <el-tag v-else-if="isText(row)" type="info">文本</el-tag>
             <el-tag v-else type="danger">PDF</el-tag>
           </template>
         </el-table-column>
@@ -66,7 +70,7 @@
       <p>引用数量：<span data-test="media-detail-count">{{ detail.refCount ?? 0 }}</span></p>
       <el-table :data="detail.refs || []" empty-text="0" border size="small">
         <el-table-column label="引用方" width="90">
-          <template #default="{row}">{{ row.ownerType === 'question' ? '试题' : '文章' }}</template>
+          <template #default="{row}">{{ ownerLabel(row.ownerType) }}</template>
         </el-table-column>
         <el-table-column label="标题" min-width="180">
           <template #default="{row}">{{ row.ownerTitle || '—' }}</template>
@@ -109,7 +113,7 @@ onMounted(async () => {
   reload()
   try {
     limits.value = await loadMediaLimits()
-    limitHint.value = `图片和 PDF 不超过 ${limitLabel(limits.value.maxFileSize)}，视频不超过 ${limitLabel(limits.value.maxVideoSize)}。`
+    limitHint.value = `图片、PDF 和 Word 不超过 ${limitLabel(limits.value.maxFileSize)}，视频不超过 ${limitLabel(limits.value.maxVideoSize)}。`
   } catch (e) {
     limitHint.value = ''
   }
@@ -120,9 +124,12 @@ const detail = ref(null)
 
 const isImage = (row) => (row.contentType || '').startsWith('image/')
 const isVideo = (row) => (row.contentType || '').startsWith('video/')
+const isWord = (row) => /msword|wordprocessingml/i.test(row.contentType || '')
+const isText = (row) => /text\/(plain|markdown)/i.test(row.contentType || '')
 const size = (n) => n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(2)} MB`
 const storageLabel = (t) => t === 'minio' ? 'MinIO' : t === 'oss' ? 'OSS' : '本地磁盘'
-const fieldLabel = (f) => ({contentMd: '正文', intro: '问题', answer: '参考答案', analysis: '解析'}[f] || f)
+const ownerLabel = (t) => t === 'question' ? '试题' : t === 'learn_card' ? '知识卡片' : '文章'
+const fieldLabel = (f) => ({contentMd: '正文', content: '正文', intro: '问题', answer: '参考答案', analysis: '解析'}[f] || f)
 
 const openDetail = async (row) => {
   const data = await adminMediaApi.detail(row.id)
@@ -149,7 +156,7 @@ const upload = async (e) => {
       }
     }
     const over = overLimitMessage(f, limits.value)
-    if (!/\.(png|jpe?g|gif|webp|pdf|mp4|webm)$/i.test(f.name)) {
+    if (!/\.(png|jpe?g|gif|webp|pdf|docx?|txt|md|markdown|mp4|webm)$/i.test(f.name)) {
       ElMessage.error(`${f.name}：不支持的文件类型`)
     } else if (over) {
       ElMessage.error(`${f.name}：${over}`)

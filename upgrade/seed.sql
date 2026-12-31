@@ -8433,3 +8433,76 @@ SELECT '【示例】文件引用核对题', '## 题目\n\n这是本地自编示�
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM question WHERE name = '【示例】文件引用核对题' AND is_deleted = 0);
 
 COMMIT;
+
+-- 知识卡片只关联文章。尚未挂文章的卡片，把原卡片正文补成教程文章并关联。重复执行不增加行。
+START TRANSACTION;
+
+SET @uid = (SELECT id FROM `user` WHERE wx_open_id = 'dev-wx-mock-tester');
+
+INSERT INTO course (user_id, title, picture, summary, status, order_num)
+SELECT @uid, LEFT(CONCAT(b.title, '配套讲义'), 128), '', '知识卡片关联文章用。', 1, 99
+FROM bootcamp b
+WHERE @uid IS NOT NULL AND b.is_deleted = 0 AND (b.course_id IS NULL OR b.course_id = 0)
+  AND EXISTS (
+    SELECT 1 FROM learn_card c
+    WHERE c.bootcamp_id = b.id AND c.is_deleted = 0
+      AND (c.article_id IS NULL OR c.article_id = 0)
+      AND NOT EXISTS (SELECT 1 FROM learn_card_article a WHERE a.learn_card_id = c.id)
+  )
+  AND NOT EXISTS (SELECT 1 FROM course co WHERE co.title = LEFT(CONCAT(b.title, '配套讲义'), 128) AND co.is_deleted = 0);
+
+UPDATE bootcamp b
+JOIN course co ON co.title = LEFT(CONCAT(b.title, '配套讲义'), 128) AND co.is_deleted = 0
+SET b.course_id = co.id
+WHERE b.is_deleted = 0 AND (b.course_id IS NULL OR b.course_id = 0);
+
+INSERT INTO article (user_id, title, picture, summary, status, order_num)
+SELECT @uid, LEFT(CONCAT('【卡片', c.id, '】', c.title), 128), '', IFNULL(c.summary, ''), 1, IFNULL(c.order_num, 999)
+FROM learn_card c
+WHERE @uid IS NOT NULL AND c.is_deleted = 0
+  AND (c.article_id IS NULL OR c.article_id = 0)
+  AND NOT EXISTS (SELECT 1 FROM learn_card_article x WHERE x.learn_card_id = c.id)
+  AND NOT EXISTS (
+    SELECT 1 FROM article a
+    WHERE a.title = LEFT(CONCAT('【卡片', c.id, '】', c.title), 128) AND a.is_deleted = 0
+  );
+
+INSERT INTO article_detail (article_id, content_md, content)
+SELECT a.id, IF(c.content IS NULL OR TRIM(c.content) = '', CONCAT('## ', c.title), c.content), ''
+FROM learn_card c
+JOIN article a ON a.title = LEFT(CONCAT('【卡片', c.id, '】', c.title), 128) AND a.is_deleted = 0
+WHERE c.is_deleted = 0
+  AND (c.article_id IS NULL OR c.article_id = 0)
+  AND NOT EXISTS (SELECT 1 FROM learn_card_article x WHERE x.learn_card_id = c.id)
+  AND NOT EXISTS (SELECT 1 FROM article_detail d WHERE d.article_id = a.id);
+
+INSERT INTO course_detail (course_id, article_id, order_num)
+SELECT b.course_id, a.id, IFNULL(c.order_num, 1)
+FROM learn_card c
+JOIN bootcamp b ON b.id = c.bootcamp_id AND b.is_deleted = 0
+JOIN article a ON a.title = LEFT(CONCAT('【卡片', c.id, '】', c.title), 128) AND a.is_deleted = 0
+WHERE c.is_deleted = 0 AND b.course_id IS NOT NULL
+  AND (c.article_id IS NULL OR c.article_id = 0)
+  AND NOT EXISTS (SELECT 1 FROM learn_card_article x WHERE x.learn_card_id = c.id)
+  AND NOT EXISTS (
+    SELECT 1 FROM course_detail d
+    WHERE d.course_id = b.course_id AND d.article_id = a.id AND d.is_deleted = 0
+  );
+
+INSERT INTO learn_card_article (learn_card_id, article_id, order_num)
+SELECT c.id, a.id, 1
+FROM learn_card c
+JOIN article a ON a.title = LEFT(CONCAT('【卡片', c.id, '】', c.title), 128) AND a.is_deleted = 0
+WHERE c.is_deleted = 0
+  AND NOT EXISTS (SELECT 1 FROM learn_card_article x WHERE x.learn_card_id = c.id AND x.article_id = a.id);
+
+UPDATE learn_card c
+JOIN (
+  SELECT learn_card_id, MIN(article_id) AS article_id
+  FROM learn_card_article
+  GROUP BY learn_card_id
+) x ON x.learn_card_id = c.id
+SET c.article_id = x.article_id
+WHERE c.is_deleted = 0 AND (c.article_id IS NULL OR c.article_id = 0);
+
+COMMIT;

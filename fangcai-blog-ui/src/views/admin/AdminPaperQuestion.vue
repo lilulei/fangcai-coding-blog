@@ -188,7 +188,7 @@
 
 <script setup>
 import {onMounted, ref} from 'vue';
-import {useRouter} from 'vue-router';
+import {useRoute, useRouter} from 'vue-router';
 import {ElMessage, ElMessageBox} from "element-plus";
 import {Search} from "@element-plus/icons-vue";
 import {MdEditor} from "md-editor-v3";
@@ -262,6 +262,7 @@ const getPaperDetail = async () => {
 }
 
 const router = useRouter();
+const route = useRoute();
 const questionList = ref([]);
 
 const editorVisible = ref(false);
@@ -403,9 +404,11 @@ const delQuestion = async (id) => {
   })
 }
 
-onMounted(() => {
-  listAllCate();
-  loadQuestions();
+onMounted(async () => {
+  await listAllCate();
+  await loadQuestions();
+  const editId = Number(route.query.edit);
+  if (editId) await openEditor(editId);
 });
 
 const headerRowStyle = {

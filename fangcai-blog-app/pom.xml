@@ -98,6 +98,23 @@
             <version>2.7.0</version>
         </dependency>
 
+        <!-- 文章导入：把 PDF、Word 等文档转成 Markdown -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>3.0.3</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-scratchpad</artifactId>
+            <version>5.3.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>5.3.0</version>
+        </dependency>
+
         <!-- 可选对象存储。未配置环境变量时仍使用本地磁盘 -->
         <dependency>
             <groupId>io.minio</groupId>

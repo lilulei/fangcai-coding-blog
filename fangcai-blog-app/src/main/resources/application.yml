@@ -27,7 +27,7 @@ blog-app-config:
   dev-wx-login-enabled: false
   # 后台上传的媒体文件存储目录，可用 -Dblog-app-config.media-dir=/data/media 指定
   media-dir: ./media-files
-  # 图片和 PDF 上限。可用 -Dblog-app-config.media-max-file-size=5MB 覆盖
+  # 图片、PDF 和 Word 上限。可用 -Dblog-app-config.media-max-file-size=5MB 覆盖
   media-max-file-size: 5MB
   # 视频上限。可用 -Dblog-app-config.media-max-video-size=20MB 覆盖
   media-max-video-size: 20MB

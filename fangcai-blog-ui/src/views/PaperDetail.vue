@@ -93,8 +93,8 @@
                 <el-button size="small" @click="router.push({path: '/paper/records', query: {paperId: paperDetail.id}})">本卷记录</el-button>
                 <el-button v-if="finished" size="small" type="primary" @click="resetPractice">再练一次</el-button>
                 <el-button v-if="finished && record" size="small" @click="router.push(`/paper/records/${record.id}`)">回看本轮</el-button>
-                <el-button v-if="userCtx.hasAuthCode('question:edit')" size="small" @click="editQuestionCallSon(selectedQuestionId,'intro')">编辑问题</el-button>
-                <el-button v-if="userCtx.hasAuthCode('question:edit')" size="small" @click="editQuestionCallSon(selectedQuestionId,'analysis')">编辑解析</el-button>
+                <el-button v-if="userCtx.hasAuthCode('question:edit')" size="small" data-test="question-edit"
+                           @click="router.push({path: '/admin/paperQue', query: {edit: selectedQuestionId}})">编辑</el-button>
               </div>
               <template #reference>
                 <button type="button" class="icon-btn" aria-label="设置" data-test="paper-settings">⚙</button>
@@ -107,8 +107,6 @@
           </div>
         </footer>
       </section>
-
-      <question-edit ref="editQuestionSonRef"/>
 
       <!-- 答题卡悬浮按钮（手机端） -->
       <div v-if="isMobile" class="mobile-answer-sheet-button" @click="showAnswerSheetDrawer = true">
@@ -192,7 +190,6 @@ import router from "@/router/index.js";
 import commonApi from "@/api/commonApi.js";
 import {useMobile} from "@/components/js/UseMobile.js";
 import 'md-editor-v3/lib/preview.css';
-import QuestionEdit from "@/components/vue/QuestionEdit.vue";
 import QuestionCard from "@/views/practice/QuestionCard.vue";
 import DailyAgentPanel from '@/views/practice/DailyAgentPanel.vue'
 import communityApi from "@/api/communityApi.js";
@@ -369,14 +366,6 @@ const handleShowAnswer = async () => {
   }
   showAnswer.value = !showAnswer.value;
 };
-// 创建一个 ref 变量，用于引用子组件
-const editQuestionSonRef= ref(null);
-
-// 定义调用子组件方法的函数
-const editQuestionCallSon = (id,editType) => {
-  editQuestionSonRef.value.editQuestion(id,editType);
-}
-
 const loadAnswerData = async () => {
   const target = questionDetail.value;
   if (!target.answer) {

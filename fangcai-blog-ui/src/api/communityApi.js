@@ -26,6 +26,11 @@ export const adminMediaApi = {
         form.append('file', file)
         return axiosInst.post('/admin/media', form, {headers: {'Content-Type': 'multipart/form-data'}, timeout: 60000})
     },
+    convert: (file) => {
+        const form = new FormData()
+        form.append('file', file)
+        return axiosInst.post('/admin/media/markdown', form, {headers: {'Content-Type': 'multipart/form-data'}, timeout: 60000})
+    },
     remove: (id) => axiosInst.del(`/admin/media/${id}`),
 }
 

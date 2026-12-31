@@ -165,7 +165,7 @@ public class BootcampAdminService {
         c.setArticleId(articleIds.isEmpty() ? null : articleIds.get(0));
         c.setTitle(trim(req.getTitle()));
         c.setSummary(trim(req.getSummary()));
-        c.setContent(req.getContent());
+        c.setContent("");
         c.setCategory(trim(req.getCategory()));
         c.setPlanDate(req.getPlanDate());
         c.setEstMinutes(req.getEstMinutes());
@@ -191,7 +191,6 @@ public class BootcampAdminService {
                 .set(LearnCard::getArticleId, articleIds.isEmpty() ? null : articleIds.get(0))
                 .set(LearnCard::getTitle, trim(req.getTitle()))
                 .set(LearnCard::getSummary, trim(req.getSummary()))
-                .set(LearnCard::getContent, req.getContent())
                 .set(LearnCard::getCategory, trim(req.getCategory()))
                 .set(LearnCard::getPlanDate, req.getPlanDate())
                 .set(LearnCard::getEstMinutes, req.getEstMinutes())

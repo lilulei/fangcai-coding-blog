@@ -67,9 +67,10 @@
           </el-form-item>
           <el-form-item label="关联文章" prop="articleIds">
             <el-select v-model="form.articleIds" multiple clearable filterable
-                       :placeholder="articles.length ? '可不关联，可多选' : '训练营未关联教程或教程为空'">
+                       :placeholder="articles.length ? '从训练营教程中选择，可多选' : '训练营未关联教程或教程为空'">
               <el-option v-for="a in articles" :key="a.id" :label="a.title" :value="a.id"/>
             </el-select>
+            <span class="hint inline">卡片阅读内容来自关联文章，正文请到文章管理里编辑</span>
           </el-form-item>
           <el-form-item label="标题" prop="title"><el-input v-model="form.title" maxlength="128"/></el-form-item>
           <el-form-item label="摘要" prop="summary"><el-input v-model="form.summary" maxlength="300"/></el-form-item>
@@ -83,10 +84,6 @@
           <el-form-item label="预计时长" prop="estMinutes">
             <el-input-number v-model="form.estMinutes" :min="1" :max="600" :precision="0" :value-on-clear="null"/>
             <span class="hint inline">分钟，选填</span>
-          </el-form-item>
-          <el-form-item label="正文" prop="content">
-            <MdInsertBar v-model="form.content"/>
-            <el-input v-model="form.content" type="textarea" :rows="8" maxlength="20000" placeholder="支持 Markdown"/>
           </el-form-item>
           <el-form-item label="排序" prop="orderNum">
             <el-input-number v-model="form.orderNum" :min="0" :max="99999" :value-on-clear="999"/>
@@ -120,7 +117,6 @@ import {adminLearnCardApi} from '@/api/bootcampApi.js'
 import {userContextStore} from '@/stores/UserContextStore.js'
 import {isValidId} from '@/views/bootcamp/useBootcamp.js'
 import {required, useAdminCrud} from '@/views/bootcamp/useAdminCrud.js'
-import MdInsertBar from '@/components/vue/MdInsertBar.vue'
 import {EXAM_SUBJECTS} from '@/constants/examSubjects.js'
 
 const can = userContextStore().hasAuthCode
@@ -134,7 +130,7 @@ const {query, data, loading, error, reload, search, formRef, visible, saving, fo
       deleteHint: '配套的 Anki 卡片会一并删除。',
       query: {bootcampId: isValidId(initialId) ? Number(initialId) : null},
       blank: () => ({
-        bootcampId: null, articleId: null, articleIds: [], title: '', summary: '', content: '',
+        bootcampId: null, articleId: null, articleIds: [], title: '', summary: '',
         category: '', planDate: null, estMinutes: null, orderNum: 999, ankiFront: '', ankiBack: '', examSubject: '',
       }),
     })
@@ -146,7 +142,6 @@ const pair = (other, message) => [{
 const rules = {
   bootcampId: [{required: true, message: '请选择所属训练营', trigger: 'change'}],
   title: required('请输入卡片标题'),
-  content: required('请输入卡片正文'),
   ankiFront: pair('ankiBack', '请填写 Anki 正面'),
   ankiBack: pair('ankiFront', '请填写 Anki 背面'),
 }

@@ -104,6 +104,13 @@ public class CommunityAdminController {
         return FcResult.SUCCESS(media.upload(file, FcAuthContext.getUserIdAsInt()));
     }
 
+    @Operation(summary = "上传文档并转成 Markdown")
+    @PostMapping("/media/markdown")
+    @FcCheckAuth(values = {"media:add"})
+    public FcResult<CommunityRes.MediaMarkdown> markdown(@RequestParam(value = "file", required = false) MultipartFile file) {
+        return FcResult.SUCCESS(media.convert(file, FcAuthContext.getUserIdAsInt()));
+    }
+
     @Operation(summary = "删除媒体文件")
     @DeleteMapping("/media/{id}")
     @FcCheckAuth(values = {"media:del"})

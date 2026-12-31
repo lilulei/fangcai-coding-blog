@@ -45,7 +45,7 @@
           >
             <el-button type="success" icon="Sort" @click="initOrderNum">重排序</el-button>
           </el-tooltip>
-          <el-button type="primary" icon="Plus" @click="editContent(null)">新增文章</el-button>
+          <el-button type="primary" icon="Plus" @click="editArticle(null)">新增文章</el-button>
         </div>
       </div>
 
@@ -91,8 +91,7 @@
         </el-table-column>
         <el-table-column align="center" fixed="right" label="操作" min-width="120">
           <template #default="scope">
-            <el-button link type="primary" @click="editArticle(scope.row)">编辑</el-button>
-            <el-button link type="success" @click="editContent(scope.row.id)">编辑MD</el-button>
+            <el-button link type="primary" data-test="article-edit" @click="editArticle(scope.row.id)">编辑</el-button>
             <el-button link type="danger" @click="deleteArticle(scope.row.id)">删除</el-button>
           </template>
         </el-table-column>
@@ -108,55 +107,6 @@
       />
     </template>
   </AdminBasePage>
-
-  <!-- 抽屉组件 -->
-  <el-drawer
-      title="编辑文章"
-      :model-value="drawerVisible"
-      direction="rtl"
-      :show-close="false"
-      :destroy-on-close="true"
-      @close="drawerVisible = false"
-      size="40%">
-    <el-form :model="article" ref="editForm" label-width="70px">
-      <el-form-item label="标题">
-        <el-input v-model="article.title"></el-input>
-      </el-form-item>
-      <el-form-item label="摘要">
-        <el-input type="textarea" v-model="article.summary" :rows="6"></el-input>
-      </el-form-item>
-      <el-form-item label="状态">
-        <el-select v-model="article.status" placeholder="请选择状态">
-          <el-option label="未发布" :value="0"></el-option>
-          <el-option label="已发布" :value="1"></el-option>
-        </el-select>
-      </el-form-item>
-      <el-form-item label="顺序号">
-        <el-input-number v-model="article.orderNum" :min="1"></el-input-number>
-      </el-form-item>
-      <el-form-item label="限制类型">
-        <el-select v-model="article.limitType" placeholder="请选择限制类型">
-          <el-option label="不限制" :value="0"></el-option>
-          <el-option label="需登录" :value="1"></el-option>
-          <el-option label="需VIP" :value="2"></el-option>
-        </el-select>
-      </el-form-item>
-      <el-form-item label="免限比例">
-        <el-input-number v-model="article.readLimitRatio" :min="0" :max="99" :step="5"></el-input-number>
-        <span style="margin-left: 10px; color: #909399; font-size: 12px;">%（仅对需限制的文章有效）</span>
-      </el-form-item>
-      <el-form-item label="创建时间">
-        <el-date-picker v-model="article.createTime" type="datetime" disabled></el-date-picker>
-      </el-form-item>
-      <el-form-item label="阅读数">
-        <el-input-number v-model="article.readCt" :min="0" disabled></el-input-number>
-      </el-form-item>
-    </el-form>
-    <div style="text-align: center; margin-top: 20px;">
-      <el-button @click="drawerVisible = false">取消</el-button>
-      <el-button type="primary" @click="saveArticle">保存</el-button>
-    </div>
-  </el-drawer>
 </template>
 
 <script setup>
@@ -183,20 +133,7 @@ const articleQueryReq = ref({
 });
 
 const router = useRouter();
-// 定义响应式数据
 const articles = ref([]);
-const drawerVisible = ref(false)
-const article = ref({
-  title: '',
-  picture: '',
-  summary: '',
-  status: 0,
-  orderNum: 999,
-  limitType: 0,
-  readLimitRatio: null,
-  createTime: '',
-  readCt: 0
-})
 
 // 加载文章数据
 const loadArticles = async (currentPage = 1) => {
@@ -223,33 +160,16 @@ const viewArticle = (id) => {
 }
 
 
-// 编辑文章基础信息
-const editArticle = (row) => {
-  // 将选中行的数据复制到表单模型中
-  Object.assign(article.value, row)
-  drawerVisible.value = true // 打开抽屉
-}
-
-const saveArticle = async () => {
-  const articleId = await articleApi.editArticle(article.value);
-  if (articleId > 0) {
-    ElMessage.success('文章保存成功！');
-    drawerVisible.value = false;
-    await loadArticles();
-  }
+const editArticle = (id) => {
+  const query = id ? {id} : {};
+  const routeUrl = router.resolve({name: 'editArticle', query}).href;
+  window.open(routeUrl, '_blank');
 }
 
 const uptArticleStatus = async (id, status) => {
   await articleApi.uptArticleStatus(id, status);
   ElMessage.success('发布状态更新成功！');
 }
-
-// 编辑文章内容
-const editContent = (id) => {
-  // 使用 vue-router 生成url，在新标签页打开文章详情页
-  const routeUrl = router.resolve({name: 'editArticle', query: {id: id}}).href;
-  window.open(routeUrl, '_blank');
-};
 
 const initOrderNum = async () => {
   await articleApi.initArticleOrderNum();

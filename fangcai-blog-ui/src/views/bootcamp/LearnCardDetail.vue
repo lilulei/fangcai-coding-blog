@@ -32,7 +32,7 @@
             {{ a.learned ? '已学完' : '标为已学完' }}
           </button>
         </div>
-        <p v-if="!detailList.length" class="side-empty">本卡片暂无下属文章，可直接阅读正文</p>
+        <p v-if="!detailList.length" class="side-empty">本卡片暂无关联文章</p>
         <el-button class="full done-btn" data-test="mark-learned" :loading="saving" @click="mark(!card.learned)">
           {{ card.learned ? '已学完' : '我已学完' }}
         </el-button>
@@ -140,7 +140,11 @@ const selectedId = computed(() => {
 const article = ref(null)
 const readingTitle = computed(() => article.value?.title || card.value?.title || '')
 const readingSummary = computed(() => article.value?.summary || card.value?.summary || '')
-const readingContent = computed(() => article.value ? (article.value.contentMd || '') : (card.value?.content || ''))
+const readingContent = computed(() => {
+  if (article.value) return article.value.contentMd || ''
+  if (!detailList.value.length) return '这张卡片还没有关联文章。请在后台关联文章后再阅读。'
+  return ''
+})
 const readingReadCt = computed(() => article.value?.readCt ?? card.value?.articleReadCt ?? '—')
 const openArticle = (articleId) => {
   router.replace({path: `/learn-card/${card.value.id}/${articleId}`, query: route.query})

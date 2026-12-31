@@ -5,7 +5,7 @@
     <el-button size="small" data-test="insert-mindmap" @click="insertMind">插入脑图</el-button>
     <span class="hint">文件和视频上传后写入 Markdown 链接。保存文章或试题时会记下引用。脑图用 mindmap 代码块，阅读页会显示播放器和脑图。</span>
     <input ref="file" type="file" accept="video/mp4,video/webm,.mp4,.webm" hidden @change="onVideo"/>
-    <input ref="doc" type="file" accept=".png,.jpg,.jpeg,.gif,.webp,.pdf" hidden @change="onDoc"/>
+    <input ref="doc" type="file" accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.doc,.docx" hidden @change="onDoc"/>
   </div>
 </template>
 
@@ -29,7 +29,7 @@ const append = (chunk) => {
 const insertUploaded = (picked, saved) => {
   const url = mediaUrl(saved.url)
   const name = picked.name.replace(/\.[^.]+$/, '')
-  if (/\.pdf$/i.test(picked.name)) append(`[${picked.name}](${url})`)
+  if (/\.(pdf|docx?)$/i.test(picked.name)) append(`[${picked.name}](${url})`)
   else append(`![${name}](${url})`)
 }
 

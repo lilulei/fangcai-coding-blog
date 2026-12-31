@@ -5,6 +5,7 @@ import cn.fangcai.blog.core.mapper.MediaFileMapper;
 import cn.fangcai.blog.core.model.entity.MediaFile;
 import cn.fangcai.blog.core.model.req.community.CommunityReq;
 import cn.fangcai.blog.core.model.res.community.CommunityRes;
+import cn.fangcai.blog.uitls.DocumentMarkdown;
 import cn.fangcai.blog.uitls.LocalBlobStore;
 import cn.fangcai.blog.uitls.MediaStorage;
 import cn.fangcai.blog.uitls.MediaUploadLimits;
@@ -92,16 +93,35 @@ public class MediaService {
         return toRes(m, support.authors(List.of(userId)));
     }
 
+    /** 先按现有上限保存原文件，再把文档内容转成 Markdown，供文章正文写入。 */
+    public CommunityRes.MediaMarkdown convert(MultipartFile file, Integer userId) {
+        CommunityRes.Media saved = upload(file, userId);
+        String storedName = saved.url().substring(saved.url().lastIndexOf('/') + 1);
+        int query = storedName.indexOf('?');
+        if (query >= 0) {
+            storedName = storedName.substring(0, query);
+        }
+        MediaStorage.Kind kind = MediaStorage.kindOfStored(storedName);
+        if (kind == null || !kind.isDocument()) {
+            throw badRequest("只能把 PDF、Word、TXT 或 Markdown 转成正文");
+        }
+        Stored stored = open(storedName);
+        return new CommunityRes.MediaMarkdown(saved, DocumentMarkdown.convert(kind, stored.data()));
+    }
+
     public FcPageRes<CommunityRes.Media> list(CommunityReq.AdminPage req) {
         String kw = likeKeyword(req.getKeyword());
         String kind = trim(req.getKind());
-        if (!kind.isEmpty() && !kind.equals("image") && !kind.equals("pdf") && !kind.equals("video")) {
+        if (!kind.isEmpty() && !kind.equals("image") && !kind.equals("pdf") && !kind.equals("word")
+                && !kind.equals("text") && !kind.equals("video")) {
             throw badRequest("文件类型无效");
         }
         Page<MediaFile> p = mapper.selectPage(page(req.getPage(), req.getPageSize()), Wrappers.<MediaFile>lambdaQuery()
                 .like(!kw.isEmpty(), MediaFile::getOriginalName, kw)
                 .likeRight(kind.equals("image"), MediaFile::getContentType, "image/")
                 .eq(kind.equals("pdf"), MediaFile::getContentType, MediaStorage.Kind.PDF.mime)
+                .in(kind.equals("word"), MediaFile::getContentType, MediaStorage.Kind.DOC.mime, MediaStorage.Kind.DOCX.mime)
+                .in(kind.equals("text"), MediaFile::getContentType, MediaStorage.Kind.TXT.mime, MediaStorage.Kind.MD.mime)
                 .likeRight(kind.equals("video"), MediaFile::getContentType, "video/")
                 .orderByDesc(MediaFile::getId));
         Map<Integer, CommunityRes.Author> authors = support.authors(p.getRecords().stream().map(MediaFile::getUploaderId).toList());

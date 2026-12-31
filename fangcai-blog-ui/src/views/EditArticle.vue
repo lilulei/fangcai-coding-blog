@@ -1,23 +1,34 @@
 <template>
-
   <BasePage :showRightSidebar="false">
     <template v-slot:main-content>
-      <MdInsertBar v-model="article.contentMd"/>
-      <MdEditor v-model="article.contentMd"
-                :theme="mdDto.theme"
-                :pageFullscreen="mdDto.pageFullscreen"
-                :preview="mdDto.preview"
-                :footers="mdFooters"
-                @onUploadImg="uploadMarkdownImages"
-                @onHtmlChanged="onHtmlChanged"
-                style="height: 750px"
-                @save="openSavaDialog"
-      />
-      <p class="word-count" data-test="md-word-count">字数：{{ (article.contentMd || '').length }}</p>
+      <Teleport to="body" :disabled="!mdDto.pageFullscreen">
+      <div class="article-editor" :class="{expanded: mdDto.pageFullscreen}">
+        <div class="article-tools">
+          <el-button data-test="expand-md" @click="mdDto.pageFullscreen = !mdDto.pageFullscreen">
+            {{ mdDto.pageFullscreen ? '退出放大' : '放大编辑' }}
+          </el-button>
+          <el-button data-test="import-doc" :loading="importing" @click="picker.click()">导入文档</el-button>
+          <el-button type="primary" data-test="save-article" @click="openSavaDialog">保存</el-button>
+          <span class="hint">正文按 Markdown 保存和预览。可导入 PDF、Word、TXT 或 Markdown，转换后写入正文。</span>
+          <input ref="picker" type="file" hidden accept=".pdf,.doc,.docx,.txt,.md,.markdown"
+                 data-test="import-doc-input" @change="importDoc"/>
+        </div>
+        <MdInsertBar v-model="article.contentMd"/>
+        <MdEditor v-model="article.contentMd"
+                  :theme="mdDto.theme"
+                  :preview="mdDto.preview"
+                  :footers="mdFooters"
+                  @onUploadImg="uploadMarkdownImages"
+                  @onHtmlChanged="onHtmlChanged"
+                  :style="{height: mdDto.pageFullscreen ? 'calc(100vh - 120px)' : '750px'}"
+                  @save="openSavaDialog"
+        />
+        <p class="word-count" data-test="md-word-count">字数：{{ (article.contentMd || '').length }}</p>
+      </div>
+      </Teleport>
     </template>
   </BasePage>
 
-  <!-- 弹出表单 -->
   <el-dialog v-model="dialogVisible" title="编辑文章" width="600px" label-width="100px">
     <el-form :model="article">
       <el-form-item label="文章标题">
@@ -27,10 +38,11 @@
         <el-input type="textarea" v-model="article.summary" :rows="5"></el-input>
         <el-button type="text" @click="extractSummary">从内容提取摘要</el-button>
       </el-form-item>
+      <el-form-item label="文章头图">
+        <el-input v-model="article.picture" placeholder="选填，图片地址"></el-input>
+      </el-form-item>
       <el-form-item label="文章模板">
-        <!-- 使用 el-select 组件展示模板列表 -->
         <el-select v-model="article.templateId" placeholder="请选择文章模板" :clearable="true">
-          <!-- 动态渲染模板列表为下拉选项 -->
           <el-option
               v-for="template in templates"
               :key="template.id"
@@ -55,7 +67,6 @@
         <el-input-number v-model="article.readLimitRatio" :min="0" :max="99" :step="5"></el-input-number>
         <span style="margin-left: 10px; color: #909399; font-size: 12px;">%（仅对需限制的文章有效）</span>
       </el-form-item>
-
       <el-form-item label="是否发布">
         <el-select v-model="article.status" placeholder="请选择状态">
           <el-option label="不发布" :value="0"></el-option>
@@ -69,7 +80,7 @@
     <template #footer>
       <div class="dialog-footer">
         <el-button type="danger" @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="saveArticle">保存并发布</el-button>
+        <el-button type="primary" data-test="save-article-confirm" @click="saveArticle">保存</el-button>
       </div>
     </template>
   </el-dialog>
@@ -83,12 +94,16 @@ import {ElMessage} from 'element-plus';
 import apiService from "@/api/apiService.js";
 import {useRoute} from "vue-router";
 import articleApi from "@/api/articleApi.js";
+import {adminMediaApi, mediaUrl} from '@/api/communityApi.js'
 import {mdFooters, uploadMarkdownImages} from '@/components/vue/mdUpload.js'
 import MdInsertBar from '@/components/vue/MdInsertBar.vue'
+import {loadMediaLimits, overLimitMessage} from '@/components/vue/mediaLimits.js'
 import {EXAM_SUBJECTS} from '@/constants/examSubjects.js'
 
 const route = useRoute();
 const dialogVisible = ref(false);
+const importing = ref(false);
+const picker = ref();
 
 const mdDto = ref({
   theme: 'light',
@@ -100,12 +115,13 @@ const article = reactive({
   id: -99,
   title: '',
   summary: '',
+  picture: '',
   content: '',
   status: 0,
   orderNum: 999,
   templateId: null,
   readLimitRatio: null,
-  limitType: 0, // 阅读限制类型：0-不限制 1-需登录 2-需VIP
+  limitType: 0,
   examSubject: '',
   contentMd: '',
   createTime: '',
@@ -113,7 +129,6 @@ const article = reactive({
 })
 const templates = ref([]);
 
-// 打开弹窗
 const openSavaDialog = () => {
   dialogVisible.value = true;
   pageArticleTemplates();
@@ -127,14 +142,40 @@ const pageArticleTemplates = async () => {
   templates.value = pageArticleTemplates.records;
 }
 
-
-// 提取摘要功能
 const extractSummary = () => {
-  article.summary = article.contentMd.substring(0, 300); // 提取前300个字符作为摘要
+  article.summary = article.contentMd.substring(0, 300);
   ElMessage.success('摘要已从文章内容中提取');
 };
 
-// 保存文章
+const appendMarkdown = (chunk) => {
+  const cur = article.contentMd || ''
+  const gap = cur && !cur.endsWith('\n') ? '\n\n' : (cur ? '\n' : '')
+  article.contentMd = cur + gap + chunk + '\n'
+}
+
+const importDoc = async (e) => {
+  const picked = e.target.files?.[0]
+  e.target.value = ''
+  if (!picked) return
+  importing.value = true
+  try {
+    const over = overLimitMessage(picked, await loadMediaLimits())
+    if (over) {
+      ElMessage.error(over)
+      return
+    }
+    const saved = await adminMediaApi.convert(picked)
+    const url = mediaUrl(saved.file?.url)
+    const body = (saved.markdown || '').trim()
+    appendMarkdown(`${body}\n\n[${picked.name}](${url})`)
+    ElMessage.success('文档已转换成 Markdown 并写入正文')
+  } catch (err) {
+    ElMessage.error(err.message || '文档导入失败')
+  } finally {
+    importing.value = false
+  }
+}
+
 const saveArticle = async () => {
   article.editContent = true;
   article.examSubject = article.examSubject || '';
@@ -143,29 +184,45 @@ const saveArticle = async () => {
   } else {
     article.id = await articleApi.addArticle(article);
   }
-  dialogVisible.value = false; // 关闭弹窗
+  dialogVisible.value = false;
   if (article.id > 0) {
-    ElMessage.success('文章发布成功！');
+    ElMessage.success('文章保存成功！');
   }
 };
 
-
-const onHtmlChanged = (htmlContent) => {
-  // article.content = htmlContent
+const onHtmlChanged = () => {
 };
 
 onMounted(async () => {
+  pageArticleTemplates();
   if (route.query.id === undefined || route.query.id === null) {
     return;
   }
-  // 这里可以进行数据请求，加载文章详情
   const newArticle = await articleApi.getArticle(route.query.id);
-  Object.assign(article, newArticle);  // 逐个更新 article 对象的属性
+  Object.assign(article, newArticle);
 });
-
 </script>
 
 <style scoped>
+.article-editor.expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  background: #fff;
+  padding: 12px 16px;
+  overflow: auto;
+}
+.article-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.hint {
+  color: #909399;
+  font-size: 12px;
+}
 .dialog-footer {
   text-align: right;
 }

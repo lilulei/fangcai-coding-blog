@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 public final class MediaMarkdown {
 
     private static final Pattern STORED = Pattern.compile(
-            "[0-9a-f]{32}\\.(?:png|jpg|gif|webp|pdf|mp4|webm)", Pattern.CASE_INSENSITIVE);
+            "[0-9a-f]{32}\\.(?:png|jpg|gif|webp|pdf|docx|doc|txt|md|mp4|webm)", Pattern.CASE_INSENSITIVE);
 
     private MediaMarkdown() {
     }

@@ -7,7 +7,7 @@ import org.springframework.util.unit.DataSize;
 
 /**
  * 上传大小上限。数值来自 application.yml，不在业务代码里写死。
- * spring.servlet.multipart 的上限不能小于图片、PDF 和视频上限中的较大值。
+ * spring.servlet.multipart 的上限不能小于图片、PDF、Word 和视频上限中的较大值。
  */
 @Component
 public class MediaUploadLimits {
@@ -25,11 +25,11 @@ public class MediaUploadLimits {
         long multipartFile = bytes(multipart.getMaxFileSize());
         long multipartRequest = bytes(multipart.getMaxRequestSize());
         if (multipartFile >= 0 && multipartFile < ceiling) {
-            throw new IllegalStateException("spring.servlet.multipart.max-file-size 不能小于图片、PDF 和视频上限中的较大值 "
+            throw new IllegalStateException("spring.servlet.multipart.max-file-size 不能小于图片、PDF、Word 和视频上限中的较大值 "
                     + label(ceiling));
         }
         if (multipartRequest >= 0 && multipartRequest < ceiling) {
-            throw new IllegalStateException("spring.servlet.multipart.max-request-size 不能小于图片、PDF 和视频上限中的较大值 "
+            throw new IllegalStateException("spring.servlet.multipart.max-request-size 不能小于图片、PDF、Word 和视频上限中的较大值 "
                     + label(ceiling));
         }
     }

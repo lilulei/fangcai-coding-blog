@@ -19,12 +19,10 @@
           </template>
         </el-table-column>
         <el-table-column align="center" prop="updateTime" label="更新时间" min-width="170"/>
-        <el-table-column align="center" fixed="right" label="操作" min-width="240">
+        <el-table-column align="center" fixed="right" label="操作" min-width="160">
           <template #default="scope">
             <el-button v-if="userCtx.hasAuthCode('role:edit')" link type="primary"
                        data-test="role-edit" @click="openEditor(scope.row)">编辑</el-button>
-            <el-button v-if="userCtx.hasAuthCode('role:edit')" link type="warning"
-                       data-test="role-menus" @click="openMenus(scope.row)">配置菜单</el-button>
             <el-button v-if="userCtx.hasAuthCode('role:del') && !scope.row.builtIn" link type="danger"
                        data-test="role-del" @click="remove(scope.row)">删除</el-button>
           </template>
@@ -33,7 +31,7 @@
     </template>
   </AdminBasePage>
 
-  <el-dialog v-model="editorVisible" :title="form.id ? '编辑角色' : '新增角色'" width="420px"
+  <el-dialog v-model="editorVisible" :title="form.id ? '编辑角色' : '新增角色'" width="min(720px, 94vw)"
              :close-on-click-modal="false" data-test="role-editor">
     <el-form label-width="80px">
       <el-form-item label="角色名" required>
@@ -42,27 +40,21 @@
       <el-form-item label="顺序">
         <el-input-number v-model="form.orderNum" :min="0" :max="9999"/>
       </el-form-item>
+      <el-form-item label="菜单权限">
+        <el-alert v-if="form.id === 1" type="info" :closable="false" title="超级管理员固定拥有全部菜单权限。"/>
+        <el-checkbox-group v-model="checkedMenus" :disabled="form.id === 1" class="menu-groups" data-test="role-menus">
+          <div v-for="group in menuGroups" :key="group.key" class="menu-group">
+            <div class="menu-group-title">{{ group.title }}</div>
+            <el-checkbox v-for="item in group.items" :key="item.id" :label="item.id" :value="item.id">
+              {{ item.name }}
+            </el-checkbox>
+          </div>
+        </el-checkbox-group>
+      </el-form-item>
     </el-form>
     <template #footer>
       <el-button @click="editorVisible = false">取消</el-button>
       <el-button type="primary" :loading="saving" data-test="role-save" @click="saveRole">保存</el-button>
-    </template>
-  </el-dialog>
-
-  <el-dialog v-model="menuVisible" :title="`配置菜单：${menuRole?.name || ''}`" width="min(720px, 94vw)"
-             :close-on-click-modal="false" data-test="role-menu-dialog">
-    <el-alert v-if="menuRole?.id === 1" type="info" :closable="false" title="超级管理员固定拥有全部菜单权限。"/>
-    <el-checkbox-group v-model="checkedMenus" :disabled="menuRole?.id === 1" class="menu-groups">
-      <div v-for="group in menuGroups" :key="group.key" class="menu-group">
-        <div class="menu-group-title">{{ group.title }}</div>
-        <el-checkbox v-for="item in group.items" :key="item.id" :label="item.id" :value="item.id">
-          {{ item.name }}
-        </el-checkbox>
-      </div>
-    </el-checkbox-group>
-    <template #footer>
-      <el-button @click="menuVisible = false">取消</el-button>
-      <el-button v-if="menuRole?.id !== 1" type="primary" :loading="saving" data-test="role-menu-save" @click="saveMenus">保存</el-button>
     </template>
   </el-dialog>
 </template>
@@ -76,10 +68,8 @@ import {userContextStore} from '@/stores/UserContextStore.js';
 const userCtx = userContextStore();
 const roles = ref([]);
 const editorVisible = ref(false);
-const menuVisible = ref(false);
 const saving = ref(false);
 const form = ref({id: null, name: '', orderNum: 999});
-const menuRole = ref(null);
 const menus = ref([]);
 const checkedMenus = ref([]);
 
@@ -102,10 +92,16 @@ const loadRoles = async () => {
   roles.value = await roleApi.list() || [];
 };
 
-const openEditor = (row) => {
+const loadMenuChoices = async (roleId) => {
+  menus.value = await roleApi.menuList() || [];
+  checkedMenus.value = roleId ? (await roleApi.menus(roleId) || []) : [];
+};
+
+const openEditor = async (row) => {
   form.value = row
       ? {id: row.id, name: row.name, orderNum: row.orderNum}
       : {id: null, name: '', orderNum: 999};
+  await loadMenuChoices(row?.id);
   editorVisible.value = true;
 };
 
@@ -117,8 +113,10 @@ const saveRole = async () => {
   saving.value = true;
   try {
     const req = {id: form.value.id, name: form.value.name.trim(), orderNum: form.value.orderNum, enabled: true};
-    if (form.value.id) await roleApi.edit(req);
-    else await roleApi.add(req);
+    let roleId = form.value.id;
+    if (roleId) await roleApi.edit(req);
+    else roleId = await roleApi.add(req);
+    if (roleId && roleId !== 1) await roleApi.saveMenus(roleId, checkedMenus.value);
     ElMessage.success('保存成功');
     editorVisible.value = false;
     await loadRoles();
@@ -133,25 +131,6 @@ const updateStatus = async (row) => {
     ElMessage.success(row.enabled ? '角色已启用' : '角色已停用');
   } catch (e) {
     row.enabled = !row.enabled;
-  }
-};
-
-const openMenus = async (row) => {
-  menuRole.value = row;
-  menus.value = await roleApi.menuList() || [];
-  checkedMenus.value = await roleApi.menus(row.id) || [];
-  menuVisible.value = true;
-};
-
-const saveMenus = async () => {
-  saving.value = true;
-  try {
-    await roleApi.saveMenus(menuRole.value.id, checkedMenus.value);
-    ElMessage.success('菜单权限已保存');
-    menuVisible.value = false;
-    await loadRoles();
-  } finally {
-    saving.value = false;
   }
 };
 
@@ -180,7 +159,7 @@ onMounted(loadRoles);
   display: flex;
   flex-direction: column;
   gap: 12px;
-  max-height: 60vh;
+  max-height: 50vh;
   overflow: auto;
 }
 .menu-group-title {

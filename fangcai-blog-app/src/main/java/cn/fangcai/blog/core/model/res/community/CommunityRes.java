@@ -100,7 +100,11 @@ public final class CommunityRes {
                               LocalDateTime time, String storageType, long refCount, List<MediaRef> refs) {
     }
 
-    /** 图片和 PDF 上限、视频上限，单位字节 */
+    /** 图片、PDF、Word 和文本上限、视频上限，单位字节 */
     public record MediaLimits(long maxFileSize, long maxVideoSize) {
+    }
+
+    /** 上传文档并转成 Markdown。file 是已保存的原文件，markdown 是转换后的正文。 */
+    public record MediaMarkdown(Media file, String markdown) {
     }
 }

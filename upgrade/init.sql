@@ -723,7 +723,7 @@ CREATE TABLE IF NOT EXISTS `media_file` (
     `stored_name` varchar(64) NOT NULL COMMENT '服务端生成的存储文件名',
     `storage_type` varchar(16) NOT NULL DEFAULT 'local' COMMENT '存储位置：local、minio 或 oss',
     `original_name` varchar(128) NOT NULL COMMENT '原始文件名，仅用于展示',
-    `content_type` varchar(64) NOT NULL COMMENT '文件类型',
+    `content_type` varchar(128) NOT NULL COMMENT '文件类型',
     `file_size` bigint NOT NULL COMMENT '文件大小（字节）',
     `uploader_id` int(11) unsigned NOT NULL COMMENT '上传人ID',
     `upload_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '上传时间',
@@ -2586,7 +2586,11 @@ SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_S
 PREPARE fc_stmt FROM @fc_ddl;
 EXECUTE fc_stmt;
 DEALLOCATE PREPARE fc_stmt;
-SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'media_file' AND COLUMN_NAME = 'content_type') = 0, 'ALTER TABLE `media_file` ADD COLUMN `content_type` varchar(64) NOT NULL DEFAULT '''' COMMENT ''文件类型''', 'SELECT 1');
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'media_file' AND COLUMN_NAME = 'content_type') = 0, 'ALTER TABLE `media_file` ADD COLUMN `content_type` varchar(128) NOT NULL DEFAULT '''' COMMENT ''文件类型''', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
+SET @fc_ddl := IF((SELECT CHARACTER_MAXIMUM_LENGTH FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'media_file' AND COLUMN_NAME = 'content_type') < 128, 'ALTER TABLE `media_file` MODIFY COLUMN `content_type` varchar(128) NOT NULL COMMENT ''文件类型''', 'SELECT 1');
 PREPARE fc_stmt FROM @fc_ddl;
 EXECUTE fc_stmt;
 DEALLOCATE PREPARE fc_stmt;

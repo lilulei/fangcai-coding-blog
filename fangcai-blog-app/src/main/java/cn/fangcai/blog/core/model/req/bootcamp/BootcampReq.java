@@ -46,15 +46,14 @@ public final class BootcampReq {
         @NotNull(message = "请选择所属训练营")
         private Integer bootcampId;
         private Integer articleId;
-        /** 关联的教程文章，按列表顺序显示。空列表表示不关联。 */
+        /** 关联的教程文章，按列表顺序显示。空列表表示不关联。卡片阅读内容来自这些文章。 */
         private List<Integer> articleIds;
         @NotBlank(message = "卡片标题不能为空")
         @Size(max = 128, message = "卡片标题不能超过 128 字")
         private String title;
         @Size(max = 300, message = "摘要不能超过 300 字")
         private String summary;
-        @NotBlank(message = "卡片正文不能为空")
-        @Size(max = 20000, message = "卡片正文不能超过 20000 字")
+        /** 后台不再维护卡片正文。保留字段只为兼容旧请求，保存时忽略。 */
         private String content;
         @NotNull(message = "顺序号不能为空")
         @Min(value = 0, message = "顺序号不能为负数")
