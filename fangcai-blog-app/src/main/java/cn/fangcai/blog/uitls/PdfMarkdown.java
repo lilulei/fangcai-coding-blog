@@ -31,7 +31,7 @@ final class PdfMarkdown {
                         text = ocr;
                     }
                 }
-                String pageMd = toMarkdown(text);
+                String pageMd = collapseOutline(toMarkdown(text));
                 if (!pageMd.isBlank()) {
                     if (!out.isEmpty()) {
                         out.append("\n\n");
@@ -243,8 +243,9 @@ final class PdfMarkdown {
     }
 
     private static boolean isList(String text) {
-        return text.matches("^[◆♦●•·▪▫►▶※*令√✓]\\s*.+")
-                || text.matches("^[0Oo]\\s*[\\u4e00-\\u9fff].+")
+        return text.matches("^[◆♦●•·▪▫►▶※*令√✓镶]\\s*.+")
+                || text.matches("^[0Oo合分]\\s*[\\u4e00-\\u9fff].+")
+                || text.matches("^[“\"「『]\\s*.+")
                 || text.matches("^[/／]\\s*.+")
                 || text.matches("^[-*]\\s+.+")
                 || text.matches("^[（(]?[0-9]+[)）、.].+");
@@ -259,8 +260,9 @@ final class PdfMarkdown {
     }
 
     private static String stripBullet(String text) {
-        return text.replaceFirst("^[◆♦●•·▪▫►▶※*令√✓/／\\-]+\\s*", "")
-                .replaceFirst("^[0Oo]\\s*(?=[\\u4e00-\\u9fff])", "")
+        return text.replaceFirst("^[◆♦●•·▪▫►▶※*令√✓镶/／\\-]+\\s*", "")
+                .replaceFirst("^[0Oo合分]\\s*(?=[\\u4e00-\\u9fff])", "")
+                .replaceFirst("^[“\"「『]\\s*", "")
                 .strip();
     }
 
@@ -310,7 +312,62 @@ final class PdfMarkdown {
                 || compact.equals("本")
                 || compact.matches("^[0-9]{1,3}$")
                 || compact.matches("^[0-9]{1,2}\\s*[0-9]\\.[0-9]$")
-                || compact.matches("^[A-Za-z]{1,3}$");
+                || compact.matches("^[A-Za-z]{1,3}$")
+                || looksLikeOcrJunk(compact);
+    }
+
+    private static boolean looksLikeOcrJunk(String compact) {
+        int cjk = PageOcr.cjkCount(compact);
+        int latin = 0;
+        for (int i = 0; i < compact.length(); i++) {
+            char ch = compact.charAt(i);
+            if ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z')) {
+                latin++;
+            }
+        }
+        return compact.length() <= 16 && cjk > 0 && latin >= 2 && cjk <= 4 && !compact.contains("ISO")
+                && !compact.contains("GB") && !compact.contains("IEC");
+    }
+
+    /** 封面或目录页常被拆成一串空标题，收成一个标题加列表。 */
+    static String collapseOutline(String pageMd) {
+        if (pageMd == null || pageMd.isBlank()) {
+            return "";
+        }
+        String[] blocks = pageMd.split("\n\n");
+        int headings = 0;
+        int others = 0;
+        for (String block : blocks) {
+            if (block.isBlank()) {
+                continue;
+            }
+            if (block.startsWith("#")) {
+                headings++;
+            } else {
+                others++;
+            }
+        }
+        if (headings < 3 || others > 0) {
+            return pageMd;
+        }
+        StringBuilder out = new StringBuilder();
+        boolean first = true;
+        for (String block : blocks) {
+            if (block.isBlank()) {
+                continue;
+            }
+            String title = block.replaceFirst("^#+\\s*", "").strip();
+            if (title.isEmpty()) {
+                continue;
+            }
+            if (first) {
+                block(out, "## " + title);
+                first = false;
+            } else {
+                block(out, "- " + title);
+            }
+        }
+        return out.toString().strip();
     }
 
     private static BufferedImage cropDarkLeft(BufferedImage image) {

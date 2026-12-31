@@ -63,7 +63,8 @@ public class CommunityPublicController {
     @GetMapping("/media/{name}")
     public ResponseEntity<Resource> media(@PathVariable String name) {
         MediaService.Stored file = mediaService.open(name);
-        ContentDisposition disposition = (file.kind().isImage() ? ContentDisposition.inline() : ContentDisposition.attachment())
+        boolean inline = file.kind().isImage() || file.kind().isVideo() || file.kind() == cn.fangcai.blog.uitls.MediaStorage.Kind.PDF;
+        ContentDisposition disposition = (inline ? ContentDisposition.inline() : ContentDisposition.attachment())
                 .filename(file.name(), StandardCharsets.UTF_8).build();
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(file.kind().mime))
@@ -72,5 +73,22 @@ public class CommunityPublicController {
                 .header("Content-Security-Policy", "default-src 'none'; sandbox")
                 .header(HttpHeaders.CACHE_CONTROL, "public, max-age=3600")
                 .body(new ByteArrayResource(file.data()));
+    }
+
+    @Operation(summary = "读取 PDF 页数")
+    @GetMapping("/media/{name}/pages")
+    public Map<String, Integer> pdfPages(@PathVariable String name) {
+        return Map.of("pages", mediaService.pdfPageCount(name));
+    }
+
+    @Operation(summary = "按原页读取 PDF 图片")
+    @GetMapping("/media/{name}/pages/{page}")
+    public ResponseEntity<Resource> pdfPage(@PathVariable String name, @PathVariable int page) {
+        byte[] png = mediaService.pdfPagePng(name, page);
+        return ResponseEntity.ok()
+                .contentType(MediaType.IMAGE_PNG)
+                .header("X-Content-Type-Options", "nosniff")
+                .header(HttpHeaders.CACHE_CONTROL, "public, max-age=3600")
+                .body(new ByteArrayResource(png));
     }
 }

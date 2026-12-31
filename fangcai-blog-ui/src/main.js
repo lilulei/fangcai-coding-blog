@@ -19,6 +19,7 @@ import AdminBasePage from "@/layout/AdminBasePage.vue";
 import {config} from 'md-editor-v3';
 import MdTargetBlankConfig from '@/components/js/MdTargetBlankConfig.js';
 import MdMediaPlugin from '@/components/js/MdMediaPlugin.js';
+import {enhanceMdMedia} from '@/components/js/mdMediaEnhance.js';
 import {userContextStore} from "@/stores/UserContextStore.js";
 
 // 注册 md-editor-v3 插件,所有的 url 都会增加 target="_blank"
@@ -71,7 +72,11 @@ const liftMindmaps = (root = document) => {
         map.closest('.md-editor-code')?.replaceWith(map)
     })
 }
-const mindObserver = new MutationObserver(() => liftMindmaps())
+const refreshMedia = (root = document) => {
+    liftMindmaps(root)
+    enhanceMdMedia(root)
+}
+const mindObserver = new MutationObserver(() => refreshMedia())
 mindObserver.observe(document.body, {childList: true, subtree: true})
-liftMindmaps()
+refreshMedia()
 

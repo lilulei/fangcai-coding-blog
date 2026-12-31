@@ -40,13 +40,18 @@ const sanitize = (html) => {
   font-size: 15px;
   overflow-wrap: anywhere;
 }
+.bc-md :deep(.md-player),
+.bc-md :deep(.md-pdf) {
+  width: 100%;
+}
 .bc-md :deep(.md-video) {
   display: block;
   width: 100%;
-  max-height: 420px;
-  margin: 0 0 16px;
-  background: #111;
-  border-radius: 8px;
+  height: auto;
+  max-height: none;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  object-fit: contain;
 }
 .bc-md :deep(.md-mindmap) {
   margin: 0 0 16px;

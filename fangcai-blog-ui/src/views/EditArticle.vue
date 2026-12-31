@@ -75,7 +75,7 @@
           </el-button>
           <el-button data-test="import-doc" :loading="importing" @click="picker.click()">导入文档</el-button>
           <el-button type="primary" data-test="save-article" :loading="saving" @click="saveArticle">保存</el-button>
-          <span class="hint">正文按 Markdown 保存和预览。可导入 PDF、Word、TXT 或 Markdown，转换后写入正文。</span>
+          <span class="hint">正文按 Markdown 保存和预览。导入 PDF 后，预览和阅读页会按原页展示，文字稿仍可编辑。</span>
           <input ref="picker" type="file" hidden accept=".pdf,.doc,.docx,.txt,.md,.markdown"
                  data-test="import-doc-input" @change="importDoc"/>
         </div>
@@ -175,11 +175,17 @@ const importDoc = async (e) => {
     const saved = await adminMediaApi.convert(picked)
     const url = mediaUrl(saved.file?.url)
     const body = (saved.markdown || '').trim()
-    appendMarkdown(`${body}\n\n[${picked.name}](${url})`)
+    if (/\.pdf$/i.test(picked.name)) {
+      appendMarkdown(`[${picked.name}](${url})\n\n${body}`)
+    } else {
+      appendMarkdown(`${body}\n\n[${picked.name}](${url})`)
+    }
     if (!article.title) {
       article.title = picked.name.replace(/\.[^.]+$/, '')
     }
-    ElMessage.success('文档已转换成 Markdown 并写入正文')
+    ElMessage.success(/\.pdf$/i.test(picked.name)
+        ? 'PDF 已写入正文，预览会按原页展示'
+        : '文档已转换成 Markdown 并写入正文')
   } catch (err) {
     ElMessage.error(err.message || '文档导入失败')
   } finally {

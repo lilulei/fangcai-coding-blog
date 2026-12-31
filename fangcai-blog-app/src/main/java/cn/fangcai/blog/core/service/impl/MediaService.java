@@ -16,10 +16,16 @@ import cn.fangcai.common.model.dto.FcPageRes;
 import cn.fangcai.common.model.exception.FcBusinessException;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.rendering.PDFRenderer;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
@@ -172,6 +178,39 @@ public class MediaService {
             throw new FcBusinessException(BlogErrorCodeEnum.MEDIA_NOT_FOUND);
         }
         return new Stored(data, kind, m.getOriginalName());
+    }
+
+    public int pdfPageCount(String storedName) {
+        Stored stored = requirePdf(storedName);
+        try (PDDocument doc = Loader.loadPDF(stored.data())) {
+            return doc.getNumberOfPages();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** 把 PDF 的一页渲染成 PNG，供阅读页按原版式展示。页码从 1 开始。 */
+    public byte[] pdfPagePng(String storedName, int page) {
+        Stored stored = requirePdf(storedName);
+        try (PDDocument doc = Loader.loadPDF(stored.data())) {
+            if (page < 1 || page > doc.getNumberOfPages()) {
+                throw badRequest("PDF 页码无效");
+            }
+            BufferedImage image = new PDFRenderer(doc).renderImageWithDPI(page - 1, 130);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            ImageIO.write(image, "png", out);
+            return out.toByteArray();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private Stored requirePdf(String storedName) {
+        Stored stored = open(storedName);
+        if (stored.kind() != MediaStorage.Kind.PDF) {
+            throw badRequest("只能预览 PDF");
+        }
+        return stored;
     }
 
     /** 每次上传读取当前配置，保存后立即生效 */
