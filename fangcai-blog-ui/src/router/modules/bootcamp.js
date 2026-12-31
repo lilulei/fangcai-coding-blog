@@ -7,25 +7,25 @@ export default {
             path: '/bootcamps',
             name: 'bootcamps',
             component: () => import('@/views/bootcamp/BootcampList.vue'),
-            meta: {title: '训练营', navKey}
+            meta: {title: '训练营', navKey, requiresAuth: true}
         },
         {
             path: '/bootcamp/:id',
             name: 'bootcamp',
             component: () => import('@/views/bootcamp/BootcampHome.vue'),
-            meta: {title: '训练营首页', navKey}
+            meta: {title: '训练营首页', navKey, requiresAuth: true}
         },
         {
             path: '/bootcamp/:id/tutorial/:articleId?',
             name: 'bootcampTutorial',
             component: () => import('@/views/bootcamp/BootcampTutorial.vue'),
-            meta: {title: '训练营教程', navKey}
+            meta: {title: '训练营教程', navKey, requiresAuth: true}
         },
         {
             path: '/learn-card/:id/:articleId?',
             name: 'learnCard',
             component: () => import('@/views/bootcamp/LearnCardDetail.vue'),
-            meta: {title: '知识卡片', navKey}
+            meta: {title: '知识卡片', navKey, requiresAuth: true}
         },
         {
             path: '/anki-review',
