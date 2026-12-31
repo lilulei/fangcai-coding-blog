@@ -98,6 +98,8 @@ public enum BlogErrorCodeEnum implements IError {
     ALREADY_CHECKED_IN(HttpStatus.BAD_REQUEST.value(), "805", "今天已经签到过了"),
     MIND_MAP_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "806", "思维导图不存在"),
     MEDIA_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "807", "媒体文件不存在"),
+    MEDIA_IN_USE(HttpStatus.BAD_REQUEST.value(), "808", "该文件仍被引用，不能删除"),
+    MEDIA_DELETE_FAILED(HttpStatus.BAD_REQUEST.value(), "809", "物理删除失败，文件尚未删除"),
     /**
      * 9xx 系列：论文与 AI
      */

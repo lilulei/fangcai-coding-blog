@@ -90,6 +90,17 @@ public final class CommunityRes {
     }
 
     public record Media(Integer id, String name, String contentType, long size, String url, String uploader,
-                        LocalDateTime time) {
+                        LocalDateTime time, String storageType, long refCount) {
+    }
+
+    public record MediaRef(Integer id, String ownerType, Integer ownerId, String ownerTitle, String field) {
+    }
+
+    public record MediaDetail(Integer id, String name, String contentType, long size, String url, String uploader,
+                              LocalDateTime time, String storageType, long refCount, List<MediaRef> refs) {
+    }
+
+    /** 图片和 PDF 上限、视频上限，单位字节 */
+    public record MediaLimits(long maxFileSize, long maxVideoSize) {
     }
 }

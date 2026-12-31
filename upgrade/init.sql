@@ -734,6 +734,21 @@ CREATE TABLE IF NOT EXISTS `media_file` (
     UNIQUE KEY `uk_stored_name` (`stored_name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='媒体文件';
 
+CREATE TABLE IF NOT EXISTS `media_file_ref` (
+    `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `media_file_id` int(11) unsigned NOT NULL COMMENT '媒体文件ID',
+    `owner_type` varchar(16) NOT NULL COMMENT '引用方类型：article 或 question',
+    `owner_id` int(11) unsigned NOT NULL COMMENT '引用方ID',
+    `field` varchar(32) NOT NULL DEFAULT '' COMMENT '引用位置：contentMd、intro、answer 或 analysis',
+    `owner_title` varchar(128) NOT NULL DEFAULT '' COMMENT '引用方标题',
+    `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_media_owner_field` (`media_file_id`, `owner_type`, `owner_id`, `field`),
+    KEY `idx_owner` (`owner_type`, `owner_id`),
+    KEY `idx_media` (`media_file_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='媒体文件引用';
+
 -- -------------------------------------------------------------
 -- 论文与 AI 模块
 -- -------------------------------------------------------------
@@ -2599,6 +2614,38 @@ SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_S
 PREPARE fc_stmt FROM @fc_ddl;
 EXECUTE fc_stmt;
 DEALLOCATE PREPARE fc_stmt;
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'media_file_ref' AND COLUMN_NAME = 'id') = 0, 'ALTER TABLE `media_file_ref` ADD COLUMN `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT ''主键ID''', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'media_file_ref' AND COLUMN_NAME = 'media_file_id') = 0, 'ALTER TABLE `media_file_ref` ADD COLUMN `media_file_id` int(11) unsigned NOT NULL DEFAULT 0 COMMENT ''媒体文件ID''', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'media_file_ref' AND COLUMN_NAME = 'owner_type') = 0, 'ALTER TABLE `media_file_ref` ADD COLUMN `owner_type` varchar(16) NOT NULL DEFAULT '''' COMMENT ''引用方类型：article 或 question''', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'media_file_ref' AND COLUMN_NAME = 'owner_id') = 0, 'ALTER TABLE `media_file_ref` ADD COLUMN `owner_id` int(11) unsigned NOT NULL DEFAULT 0 COMMENT ''引用方ID''', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'media_file_ref' AND COLUMN_NAME = 'field') = 0, 'ALTER TABLE `media_file_ref` ADD COLUMN `field` varchar(32) NOT NULL DEFAULT '''' COMMENT ''引用位置：contentMd、intro、answer 或 analysis''', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'media_file_ref' AND COLUMN_NAME = 'owner_title') = 0, 'ALTER TABLE `media_file_ref` ADD COLUMN `owner_title` varchar(128) NOT NULL DEFAULT '''' COMMENT ''引用方标题''', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'media_file_ref' AND COLUMN_NAME = 'create_time') = 0, 'ALTER TABLE `media_file_ref` ADD COLUMN `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT ''创建时间''', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'media_file_ref' AND COLUMN_NAME = 'update_time') = 0, 'ALTER TABLE `media_file_ref` ADD COLUMN `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT ''更新时间''', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
 SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'thesis_project' AND COLUMN_NAME = 'id') = 0, 'ALTER TABLE `thesis_project` ADD COLUMN `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT ''主键ID''', 'SELECT 1');
 PREPARE fc_stmt FROM @fc_ddl;
 EXECUTE fc_stmt;
@@ -3187,6 +3234,18 @@ SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABL
 PREPARE fc_stmt FROM @fc_ddl;
 EXECUTE fc_stmt;
 DEALLOCATE PREPARE fc_stmt;
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'media_file_ref' AND INDEX_NAME = 'uk_media_owner_field') = 0, 'ALTER TABLE `media_file_ref` ADD UNIQUE KEY `uk_media_owner_field` (`media_file_id`, `owner_type`, `owner_id`, `field`)', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'media_file_ref' AND INDEX_NAME = 'idx_owner') = 0, 'ALTER TABLE `media_file_ref` ADD KEY `idx_owner` (`owner_type`, `owner_id`)', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'media_file_ref' AND INDEX_NAME = 'idx_media') = 0, 'ALTER TABLE `media_file_ref` ADD KEY `idx_media` (`media_file_id`)', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
 SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'thesis_project' AND INDEX_NAME = 'idx_user') = 0, 'ALTER TABLE `thesis_project` ADD KEY `idx_user` (`user_id`, `edit_time`)', 'SELECT 1');
 PREPARE fc_stmt FROM @fc_ddl;
 EXECUTE fc_stmt;
@@ -3414,7 +3473,7 @@ FROM (
     UNION ALL
     SELECT '修改通用配置' AS name, 3 AS menu_type, 55 AS order_num, '/admin/site-config' AS route_key, 'siteConfig:edit' AS menu_key
     UNION ALL
-    SELECT '媒体文件管理' AS name, 2 AS menu_type, 56 AS order_num, '/admin/media' AS route_key, 'media:page' AS menu_key
+    SELECT '文件和视频管理' AS name, 2 AS menu_type, 56 AS order_num, '/admin/media' AS route_key, 'media:page' AS menu_key
     UNION ALL
     SELECT '上传媒体文件' AS name, 3 AS menu_type, 57 AS order_num, '/admin/media' AS route_key, 'media:add' AS menu_key
     UNION ALL
@@ -3437,6 +3496,9 @@ SELECT 1, m.id, 1 FROM menu m
 WHERE m.is_uk_deleted = 0
   AND (m.menu_key LIKE 'comment:%' OR m.menu_key LIKE 'siteConfig:%' OR m.menu_key LIKE 'media:%' OR m.menu_key LIKE 'knowledgeCate:%')
   AND NOT EXISTS (SELECT 1 FROM role_menu rm WHERE rm.role_id = 1 AND rm.menu_id = m.id AND rm.is_deleted = 0);
+
+UPDATE menu SET name = '文件和视频管理'
+WHERE menu_key = 'media:page' AND is_uk_deleted = 0 AND name <> '文件和视频管理';
 
 -- -------------------------------------------------------------
 -- 论文与 AI 模块权限（可重复执行），授予超级管理员

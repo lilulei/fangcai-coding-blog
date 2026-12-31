@@ -3,6 +3,7 @@
   <el-dialog v-model="showMdEditDialog" title="编辑题目内容" class="md-editor-dialog-class">
     <!-- 显式声明 default 插槽（element-ui 默认已包含，此处为强调结构） -->
     <!-- 关键：添加具有明确高度的容器 -->
+    <MdInsertBar v-model="questionMdEditor.contentMd"/>
     <MdEditor
         v-model="questionMdEditor.contentMd"
         :theme="mdDto.theme"
@@ -25,6 +26,7 @@ import paperAdminApi from "@/api/paperAdminApi.js";
 import {practiceAdminApi} from "@/api/practiceApi.js";
 import {MdEditor} from "md-editor-v3";
 import {mdFooters, uploadMarkdownImages} from '@/components/vue/mdUpload.js'
+import MdInsertBar from '@/components/vue/MdInsertBar.vue'
 import 'md-editor-v3/lib/style.css';
 
 const mdDto = ref({

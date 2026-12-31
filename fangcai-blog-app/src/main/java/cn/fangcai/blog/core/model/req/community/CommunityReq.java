@@ -59,7 +59,7 @@ public final class CommunityReq {
         private String keyword;
         private Integer status;
         private Integer targetType;
-        /** 媒体文件筛选：image / pdf */
+        /** 媒体文件筛选：image / pdf / video */
         private String kind;
     }
 

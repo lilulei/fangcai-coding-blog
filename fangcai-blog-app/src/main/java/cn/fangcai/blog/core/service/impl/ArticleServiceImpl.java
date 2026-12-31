@@ -55,6 +55,8 @@ public class ArticleServiceImpl implements IArticleService {
     @Autowired
     @Lazy
     private ICourseService courseService;
+    @Autowired
+    private MediaRefService mediaRefs;
 
     @Override
     public Integer addArticle(ArticleSaveReq saveReq) {
@@ -63,6 +65,7 @@ public class ArticleServiceImpl implements IArticleService {
         article.setId(null);
         articleRepository.save(article);
         articleDetailRepository.save(ArticleConverter.INSTANCE.toArticleDetail(article, saveReq));
+        mediaRefs.syncArticle(article.getId(), article.getTitle(), saveReq.getContentMd());
         return article.getId();
     }
 
@@ -78,6 +81,10 @@ public class ArticleServiceImpl implements IArticleService {
         articleRepository.updateById(article);
         if (editReq.getEditContent()) {
             articleDetailRepository.updateById(ArticleConverter.INSTANCE.toArticleDetail(article, editReq));
+            mediaRefs.syncArticle(article.getId(), article.getTitle(), editReq.getContentMd());
+        } else {
+            ArticleDetail detail = articleDetailRepository.getById(article.getId());
+            mediaRefs.syncArticle(article.getId(), article.getTitle(), detail == null ? "" : detail.getContentMd());
         }
         return article.getId();
     }
@@ -152,6 +159,7 @@ public class ArticleServiceImpl implements IArticleService {
     @Override
     public Boolean delArticle(Integer id) {
         articleRepository.removeById(id);
+        mediaRefs.clearOwner(MediaRefService.OWNER_ARTICLE, id);
         return articleDetailRepository.removeById(id);
     }
 

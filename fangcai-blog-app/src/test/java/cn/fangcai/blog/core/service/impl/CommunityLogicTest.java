@@ -3,7 +3,9 @@ package cn.fangcai.blog.core.service.impl;
 import cn.fangcai.blog.controller.CommunityController;
 import cn.fangcai.blog.controller.admin.CommunityAdminController;
 import cn.fangcai.blog.core.model.req.community.CommunityReq;
+import cn.fangcai.blog.uitls.MediaMarkdown;
 import cn.fangcai.blog.uitls.MediaStorage;
+import cn.fangcai.blog.uitls.MediaUploadLimits;
 import cn.fangcai.blog.uitls.MindMapTree;
 import cn.fangcai.blog.uitls.MindMapTree.Node;
 import cn.fangcai.blog.uitls.PlainText;
@@ -106,22 +108,29 @@ class CommunityLogicTest {
         byte[] png = out.toByteArray();
         byte[] html = "<html><script>alert(1)</script></html>".getBytes(StandardCharsets.UTF_8);
 
-        assertThat(MediaStorage.detect("a.PNG", "image/png", png)).isEqualTo(MediaStorage.Kind.PNG);
+        long fileMax = 5L * 1024 * 1024;
+        long videoMax = 20L * 1024 * 1024;
+        assertThat(MediaStorage.detect("a.PNG", "image/png", png, fileMax, videoMax)).isEqualTo(MediaStorage.Kind.PNG);
         assertThat(MediaStorage.displayName("../../etc/a.png")).isEqualTo("a.png");
         assertThat(MediaStorage.displayName("C:\\tmp\\b.png")).isEqualTo("b.png");
-        assertThatThrownBy(() -> MediaStorage.detect("a.svg", "image/svg+xml", html)).isInstanceOf(FcBusinessException.class);
-        assertThatThrownBy(() -> MediaStorage.detect("a.png", "image/png", html)).isInstanceOf(FcBusinessException.class);
-        assertThatThrownBy(() -> MediaStorage.detect("a.jpg", "image/jpeg", png)).isInstanceOf(FcBusinessException.class);
-        assertThatThrownBy(() -> MediaStorage.detect("a.png", "text/html", png)).isInstanceOf(FcBusinessException.class);
-        assertThatThrownBy(() -> MediaStorage.detect("a.png", "image/png", Arrays.copyOf(png, 12))).isInstanceOf(FcBusinessException.class);
-        assertThatThrownBy(() -> MediaStorage.checkSize(MediaStorage.MAX_VIDEO_SIZE + 1)).isInstanceOf(FcBusinessException.class);
+        assertThatThrownBy(() -> MediaStorage.detect("a.svg", "image/svg+xml", html, fileMax, videoMax)).isInstanceOf(FcBusinessException.class);
+        assertThatThrownBy(() -> MediaStorage.detect("a.png", "image/png", html, fileMax, videoMax)).isInstanceOf(FcBusinessException.class);
+        assertThatThrownBy(() -> MediaStorage.detect("a.jpg", "image/jpeg", png, fileMax, videoMax)).isInstanceOf(FcBusinessException.class);
+        assertThatThrownBy(() -> MediaStorage.detect("a.png", "text/html", png, fileMax, videoMax)).isInstanceOf(FcBusinessException.class);
+        assertThatThrownBy(() -> MediaStorage.detect("a.png", "image/png", Arrays.copyOf(png, 12), fileMax, videoMax)).isInstanceOf(FcBusinessException.class);
+        assertThatThrownBy(() -> MediaStorage.checkSize(videoMax + 1, videoMax, "文件不能超过 " + MediaUploadLimits.label(videoMax)))
+                .isInstanceOf(FcBusinessException.class);
+        assertThatThrownBy(() -> MediaStorage.detect("a.PNG", "image/png", png, png.length - 1L, videoMax))
+                .isInstanceOf(FcBusinessException.class)
+                .hasMessageContaining(MediaUploadLimits.label(png.length - 1L));
         byte[] mp4 = new byte[16];
         mp4[4] = 'f';
         mp4[5] = 't';
         mp4[6] = 'y';
         mp4[7] = 'p';
-        assertThat(MediaStorage.detect("clip.mp4", "video/mp4", mp4)).isEqualTo(MediaStorage.Kind.MP4);
-        assertThatThrownBy(() -> MediaStorage.checkSize(0)).isInstanceOf(FcBusinessException.class);
+        assertThat(MediaStorage.detect("clip.mp4", "video/mp4", mp4, fileMax, videoMax)).isEqualTo(MediaStorage.Kind.MP4);
+        assertThatThrownBy(() -> MediaStorage.checkSize(0, videoMax, "文件不能超过 " + MediaUploadLimits.label(videoMax)))
+                .isInstanceOf(FcBusinessException.class);
 
         MediaStorage storage = new MediaStorage(dir.resolve("store").toString());
         String name = storage.save(MediaStorage.Kind.PNG, png);
@@ -133,6 +142,19 @@ class CommunityLogicTest {
         assertThat(storage.find(outside.getFileName().toString())).isNull();
         storage.delete(name);
         assertThat(storage.find(name)).isNull();
+    }
+
+    @Test
+    void markdownKeepsUploadedFileNames() {
+        String md = "![图](/api/community/public/media/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png)\n"
+                + "[附件](http://127.0.0.1/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.pdf)\n"
+                + "![视频](/cccccccccccccccccccccccccccccccc.mp4)\n"
+                + "![外部](/sample-reader.mp4)";
+        assertThat(MediaMarkdown.storedNames(md)).containsExactly(
+                "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+                "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.pdf",
+                "cccccccccccccccccccccccccccccccc.mp4");
+        assertThat(MediaMarkdown.storedNames("")).isEmpty();
     }
 
     @Test

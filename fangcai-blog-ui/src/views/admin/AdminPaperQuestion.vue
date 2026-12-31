@@ -109,6 +109,7 @@
         <el-input v-model="form.name" maxlength="128" data-test="question-name"/>
       </el-form-item>
       <el-form-item label="问题">
+        <MdInsertBar v-model="form.intro"/>
         <MdEditor v-model="form.intro" :theme="mdTheme" :preview="true"
                   :footers="mdFooters" @onUploadImg="uploadMarkdownImages" style="height: 280px"/>
       </el-form-item>
@@ -130,10 +131,12 @@
         </div>
       </el-form-item>
       <el-form-item v-else label="参考答案">
+        <MdInsertBar v-model="form.answer"/>
         <MdEditor v-model="form.answer" :theme="mdTheme" :preview="true"
                   :footers="mdFooters" @onUploadImg="uploadMarkdownImages" style="height: 220px"/>
       </el-form-item>
       <el-form-item label="解析">
+        <MdInsertBar v-model="form.analysis"/>
         <MdEditor v-model="form.analysis" :theme="mdTheme" :preview="true"
                   :footers="mdFooters" @onUploadImg="uploadMarkdownImages" style="height: 220px"/>
       </el-form-item>
@@ -196,6 +199,7 @@ import {isChoice, optionKey, PAPER_TYPES, splitKeys, TYPE_NAMES} from "@/views/p
 import {practiceAdminApi} from "@/api/practiceApi.js";
 import {userContextStore} from "@/stores/UserContextStore.js";
 import {mdFooters, uploadMarkdownImages} from '@/components/vue/mdUpload.js'
+import MdInsertBar from '@/components/vue/MdInsertBar.vue'
 import {EXAM_SUBJECTS} from '@/constants/examSubjects.js'
 
 const userCtx = userContextStore();

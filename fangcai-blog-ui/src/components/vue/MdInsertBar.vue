@@ -1,9 +1,11 @@
 <template>
   <div class="md-insert" data-test="md-insert">
+    <el-button size="small" data-test="insert-file" @click="pickFile">插入文件</el-button>
     <el-button size="small" data-test="insert-video" @click="pickVideo">插入视频</el-button>
     <el-button size="small" data-test="insert-mindmap" @click="insertMind">插入脑图</el-button>
-    <span class="hint">视频写成图片链接，脑图用 mindmap 代码块。阅读页会显示播放器和脑图。</span>
-    <input ref="file" type="file" accept="video/mp4,video/webm,.mp4,.webm" hidden @change="onFile"/>
+    <span class="hint">文件和视频上传后写入 Markdown 链接。保存文章或试题时会记下引用。脑图用 mindmap 代码块，阅读页会显示播放器和脑图。</span>
+    <input ref="file" type="file" accept="video/mp4,video/webm,.mp4,.webm" hidden @change="onVideo"/>
+    <input ref="doc" type="file" accept=".png,.jpg,.jpeg,.gif,.webp,.pdf" hidden @change="onDoc"/>
   </div>
 </template>
 
@@ -11,16 +13,27 @@
 import {ref} from 'vue'
 import {ElMessage, ElMessageBox} from 'element-plus'
 import {adminMediaApi, mediaUrl} from '@/api/communityApi.js'
+import {loadMediaLimits, overLimitMessage} from '@/components/vue/mediaLimits.js'
 
 const props = defineProps({modelValue: {type: String, default: ''}})
 const emit = defineEmits(['update:modelValue'])
 const file = ref()
+const doc = ref()
 
 const append = (chunk) => {
   const cur = props.modelValue || ''
   const gap = cur && !cur.endsWith('\n') ? '\n\n' : (cur ? '\n' : '')
   emit('update:modelValue', cur + gap + chunk + '\n')
 }
+
+const insertUploaded = (picked, saved) => {
+  const url = mediaUrl(saved.url)
+  const name = picked.name.replace(/\.[^.]+$/, '')
+  if (/\.pdf$/i.test(picked.name)) append(`[${picked.name}](${url})`)
+  else append(`![${name}](${url})`)
+}
+
+const pickFile = () => doc.value?.click()
 
 const pickVideo = async () => {
   try {
@@ -40,16 +53,39 @@ const pickVideo = async () => {
   }
 }
 
-const onFile = async (e) => {
+const onVideo = async (e) => {
   const picked = e.target.files?.[0]
   e.target.value = ''
   if (!picked) return
   try {
+    const over = overLimitMessage(picked, await loadMediaLimits())
+    if (over) {
+      ElMessage.error(over)
+      return
+    }
     const saved = await adminMediaApi.upload(picked)
-    append(`![${picked.name.replace(/\.[^.]+$/, '')}](${mediaUrl(saved.url)})`)
+    insertUploaded(picked, saved)
     ElMessage.success('视频已插入')
   } catch (err) {
     ElMessage.error(err.message || '视频上传失败')
+  }
+}
+
+const onDoc = async (e) => {
+  const picked = e.target.files?.[0]
+  e.target.value = ''
+  if (!picked) return
+  try {
+    const over = overLimitMessage(picked, await loadMediaLimits())
+    if (over) {
+      ElMessage.error(over)
+      return
+    }
+    const saved = await adminMediaApi.upload(picked)
+    insertUploaded(picked, saved)
+    ElMessage.success('文件已插入')
+  } catch (err) {
+    ElMessage.error(err.message || '文件上传失败')
   }
 }
 

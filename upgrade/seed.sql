@@ -8414,3 +8414,22 @@ UPDATE bootcamp SET subject_tag = '系统规划与管理师', picture = '/bootca
 WHERE title = '系统规划与管理师' AND is_deleted = 0;
 
 COMMIT;
+
+-- 文件引用核对用的自编文章和试题。重复执行不增加行，不改已有学习卡片、题目或 Anki。
+START TRANSACTION;
+
+SET @uid = (SELECT id FROM `user` WHERE wx_open_id = 'dev-wx-mock-tester');
+
+INSERT INTO article (user_id, title, picture, summary, status, order_num)
+SELECT @uid, '【示例】文件引用核对', '', '本地自编，用于核对 Markdown 插入文件后的引用记录。', 0, 90 FROM DUAL
+WHERE @uid IS NOT NULL AND NOT EXISTS (SELECT 1 FROM article WHERE title = '【示例】文件引用核对' AND is_deleted = 0);
+SET @refArt = (SELECT id FROM article WHERE title = '【示例】文件引用核对' AND is_deleted = 0 LIMIT 1);
+INSERT INTO article_detail (article_id, content_md, content)
+SELECT @refArt, '## 文件引用核对\n\n这篇是本地自编示例，保存时再插入上传文件。', '' FROM DUAL
+WHERE @refArt IS NOT NULL AND NOT EXISTS (SELECT 1 FROM article_detail WHERE article_id = @refArt);
+
+INSERT INTO question (name, intro, answer, analysis, question_type, exam_subject)
+SELECT '【示例】文件引用核对题', '## 题目\n\n这是本地自编示例，保存时再插入上传文件。', '参考答案稍后填写。', '解析稍后填写。', 0, ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM question WHERE name = '【示例】文件引用核对题' AND is_deleted = 0);
+
+COMMIT;
