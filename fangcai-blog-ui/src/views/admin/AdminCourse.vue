@@ -1,7 +1,6 @@
 <template>
   <AdminBasePage>
     <template v-slot:main-content>
-      <!-- 顶部工具栏 -->
       <div class="toolbar">
         <el-input
             style="width: 300px"
@@ -13,7 +12,7 @@
             @input="loadCourses(1)"
         />
         <div class="button-group">
-          <el-button type="primary" icon="Plus" @click="editCourse(null)">新增教程</el-button>
+          <el-button type="primary" icon="Plus" data-test="course-add" @click="openEditor(null)">新增教程</el-button>
         </div>
       </div>
 
@@ -58,9 +57,8 @@
         </el-table-column>
         <el-table-column align="center" fixed="right" label="操作" min-width="130">
           <template #default="scope">
-            <el-button link type="primary" @click="editCourse(scope.row)">编辑</el-button>
-            <el-button link type="success" @click="getCourseDetail(scope.row.id)">文章管理</el-button>
-            <el-button link type="danger" @click="deleteCourse(scope.row.id)">删除</el-button>
+            <el-button link type="primary" data-test="course-edit" @click="openEditor(scope.row)">编辑</el-button>
+            <el-button link type="danger" data-test="course-delete" @click="deleteCourse(scope.row.id)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -76,18 +74,21 @@
     </template>
   </AdminBasePage>
 
-  <!-- 基础信息-抽屉组件 -->
   <el-drawer
-      :title="course.id == null? '新增教程' : '编辑教程'"
+      :title="course.id == null ? '新增教程' : '编辑教程'"
       :model-value="courseDrawerVisible"
       direction="rtl"
       :show-close="false"
       :destroy-on-close="true"
-      @close="courseDrawerVisible = false;course={}"
-      size="40%">
+      data-test="course-editor"
+      @close="closeEditor"
+      size="72%">
     <el-form :model="course" ref="editForm" label-width="70px">
+      <el-form-item v-if="course.id != null" label="主键">
+        <el-input :model-value="String(course.id)" disabled data-test="course-id"/>
+      </el-form-item>
       <el-form-item label="封面">
-        <el-input v-model="course.picture"></el-input>
+        <el-input v-model="course.picture" data-test="course-picture"></el-input>
         <el-image
             :src="course.picture"
             alt="封面预览"
@@ -98,98 +99,79 @@
         />
       </el-form-item>
       <el-form-item label="教程名">
-        <el-input v-model="course.title"></el-input>
+        <el-input v-model="course.title" data-test="course-title"></el-input>
       </el-form-item>
       <el-form-item label="视频地址">
         <el-input v-model="course.videoUrl"></el-input>
       </el-form-item>
       <el-form-item label="摘要">
-        <el-input type="textarea" v-model="course.summary" :rows="6"></el-input>
+        <el-input type="textarea" v-model="course.summary" :rows="4"></el-input>
       </el-form-item>
       <el-form-item label="状态">
-        <el-select v-model="course.status" placeholder="请选择状态">
+        <el-select v-model="course.status" placeholder="请选择状态" data-test="course-status">
           <el-option label="未发布" :value="0"></el-option>
           <el-option label="已发布" :value="1"></el-option>
         </el-select>
       </el-form-item>
       <el-form-item label="顺序号">
-        <el-input-number v-model="course.orderNum" :min="1"></el-input-number>
+        <el-input-number v-model="course.orderNum" :min="1" data-test="course-order"/>
       </el-form-item>
-      <el-form-item label="创建时间">
+      <el-form-item v-if="course.id != null" label="创建时间">
         <el-date-picker v-model="course.createTime" type="datetime" disabled></el-date-picker>
       </el-form-item>
       <el-form-item label="阅读数">
-        <el-input-number v-model="course.readCt" :min="0" disabled></el-input-number>
+        <el-input-number v-model="course.readCt" :min="0" data-test="course-read-ct"/>
       </el-form-item>
     </el-form>
-    <div style="text-align: center; margin-top: 20px;">
-      <el-button @click="courseDrawerVisible = false">取消</el-button>
-      <el-button type="primary" @click="saveCourse">保存</el-button>
+    <div class="editor-actions">
+      <el-button @click="closeEditor">取消</el-button>
+      <el-button type="primary" data-test="course-save" @click="saveCourse">保存</el-button>
     </div>
-  </el-drawer>
 
-
-  <!-- 维护教程文章详情 抽屉组件 -->
-  <el-drawer
-      :title="'《'+course.title+'》的文章详情'"
-      :model-value="detailDrawerVisible"
-      size="80%"
-      :show-close="false"
-      :destroy-on-close="true"
-      @close="detailDrawerVisible = false;course={};selectedDataList=[];isEditCourseArticleMap=new Map"
-  >
-    <!-- 工具栏：新增文章、保存排序 -->
-    <div class="toolbar">
-      <p>教程文章总数：{{ detailTotal }}</p>
-      <div class="button-group">
-        <el-badge :value="selectedDataList.length" :show-zero="false" :max="999">
-          <el-button type="danger" icon="delete" @click="delCourseArticle" :disabled="selectedDataList.length ===0">
-            移除文章
-          </el-button>
-        </el-badge>
-        <el-button type="primary" icon="Plus" @click="toAddCourseArticle">添加文章</el-button>
+    <div v-if="course.id != null" class="article-panel" data-test="course-articles">
+      <div class="toolbar">
+        <p>关联文章 {{ detailTotal }} 篇</p>
+        <div class="button-group">
+          <el-badge :value="selectedDataList.length" :show-zero="false" :max="999">
+            <el-button type="danger" icon="delete" @click="delCourseArticle" :disabled="selectedDataList.length === 0">
+              移除文章
+            </el-button>
+          </el-badge>
+          <el-button type="primary" icon="Plus" data-test="course-add-article" @click="toAddCourseArticle">添加文章</el-button>
+        </div>
       </div>
+      <el-table
+          :data="courseDetails"
+          style="width: 100%"
+          size="large"
+          :border="true"
+          @selection-change="handleSelectChange"
+      >
+        <el-table-column type="selection" width="55" align="center"/>
+        <el-table-column fixed align="center" prop="articleTitle" label="文章标题" min-width="220">
+          <template #default="scope">
+            <el-link type="primary" :underline="false" @click="viewArticle(scope.row.articleId)" target="_blank">
+              {{ scope.row.articleTitle }}
+            </el-link>
+          </template>
+        </el-table-column>
+        <el-table-column prop="articleId" label="文章ID" width="80" align="center"/>
+        <el-table-column prop="articleAlias" label="文章别名" align="center">
+          <template #default="scope">
+            <el-input v-model="scope.row.articleAlias" placeholder="编辑别名" @change="editCourseArticle(scope.row)"/>
+          </template>
+        </el-table-column>
+        <el-table-column prop="orderNum" label="顺序号" width="100" align="center">
+          <template #default="scope">
+            <el-input v-model="scope.row.orderNum" @change="editCourseArticle(scope.row)"/>
+          </template>
+        </el-table-column>
+        <el-table-column prop="createTime" label="添加时间" width="180" align="center"/>
+      </el-table>
     </div>
-    <!-- 教程文章列表 -->
-    <el-table
-        :data="courseDetails"
-        style="width: 100%"
-        size="large"
-        :border="true"
-        @selection-change="handleSelectChange"
-    >
-      <!-- 多选框 -->
-      <el-table-column type="selection" width="55" align="center"/>
-      <el-table-column fixed align="center" prop="articleTitle" label="文章标题" width="250">
-        <template #default="scope">
-          <el-link type="primary" :underline="false" @click="viewArticle(scope.row.articleId)" target="_blank">
-            {{ scope.row.articleTitle }}
-          </el-link>
-        </template>
-      </el-table-column>
-      <!-- 文章ID -->
-      <el-table-column prop="articleId" label="文章ID" width="70" align="center"/>
-
-      <!-- 文章别名 -->
-      <el-table-column prop="articleAlias" label="文章别名" align="center">
-        <template #default="scope">
-          <el-input v-model="scope.row.articleAlias" placeholder="编辑别名" @change="editCourseArticle(scope.row)"/>
-        </template>
-      </el-table-column>
-      <!-- 排序 -->
-      <el-table-column prop="orderNum" label="顺序号" width="100" align="center">
-        <template #default="scope">
-          <el-input v-model="scope.row.orderNum" @change="editCourseArticle(scope.row)"/>
-        </template>
-      </el-table-column>
-      <!-- 创建时间 -->
-      <el-table-column prop="createTime" label="添加时间" width="180" align="center"/>
-
-    </el-table>
+    <p v-else class="article-hint">保存教程后，可在这里关联文章。</p>
   </el-drawer>
 
-
-  <!-- 嵌套抽屉：添加文章 -->
   <el-drawer
       title="选择你需要添加到教程的文章列表"
       :model-value="addCourseArticleDrawerVisible"
@@ -211,13 +193,12 @@
             @input="loadArticlesByQuery(titleQueryStr)"
         />
         <el-badge :value="selectedDataList.length" :show-zero="false">
-          <el-button type="primary" @click="addSelectedArticles" :disabled="selectedDataList.length ===0">确定添加
+          <el-button type="primary" data-test="course-confirm-articles" @click="addSelectedArticles" :disabled="selectedDataList.length ===0">确定添加
           </el-button>
         </el-badge>
         <el-button @click="addCourseArticleDrawerVisible = false">取消</el-button>
       </div>
     </div>
-    <!-- 文章列表 -->
     <el-table
         :data="allArticles"
         style="width: 100%"
@@ -225,13 +206,9 @@
         :border="true"
         @selection-change="handleSelectChange"
     >
-      <!-- 多选框 -->
       <el-table-column type="selection" width="55" align="center"/>
-      <!-- 文章ID -->
       <el-table-column prop="id" label="文章ID" width="100" align="center"/>
-      <!-- 文章标题 -->
       <el-table-column prop="title" label="标题" align="center"/>
-      <!-- 发布状态 -->
       <el-table-column prop="status" label="发布状态" width="100" align="center">
         <template #default="scope">
           <el-tag v-if="scope.row.status === 1" type="success">已发布</el-tag>
@@ -250,28 +227,29 @@ import {ElMessage, ElMessageBox} from "element-plus";
 import {Hide, Search, View} from "@element-plus/icons-vue";
 import articleApi from "@/api/articleApi.js";
 
-
-const currentPage = ref(1);  // 当前加载的页码
+const currentPage = ref(1);
 const totalArticles = ref(0);
-const pageSize = 10;  // 每页加载的教程数量
+const pageSize = 10;
 const courseSearchStr = ref('');
 
 const router = useRouter();
-// 定义响应式数据
 const courses = ref([]);
 const courseDrawerVisible = ref(false)
-const course = ref({
+const blankCourse = () => ({
   id: null,
   title: '',
   picture: '',
+  videoUrl: '',
   summary: '',
   status: 0,
   orderNum: 999,
   createTime: '',
   readCt: 0
 })
+const course = ref(blankCourse())
+const courseDetails = ref([]);
+const detailTotal = ref(0);
 
-// 加载教程数据
 const loadCourses = async (page = 1) => {
   currentPage.value = page;
   const trimmedQuery = courseSearchStr.value.trim();
@@ -286,17 +264,39 @@ const loadCourses = async (page = 1) => {
 }
 
 const viewCourse = (id) => {
-  // 使用 vue-router 生成url，在新标签页打开教程详情页
   const routeUrl = router.resolve({name: 'course', params: {id: id}}).href;
   window.open(routeUrl, '_blank');
 }
 
+const closeEditor = () => {
+  courseDrawerVisible.value = false
+  course.value = blankCourse()
+  courseDetails.value = []
+  detailTotal.value = 0
+  selectedDataList.value = []
+}
 
-// 编辑教程基础信息
-const editCourse = (row) => {
-  // 将选中行的数据复制到表单模型中
-  Object.assign(course.value, row)
-  courseDrawerVisible.value = true // 打开抽屉
+const openEditor = async (row) => {
+  selectedDataList.value = []
+  if (!row) {
+    course.value = blankCourse()
+    courseDetails.value = []
+    detailTotal.value = 0
+    courseDrawerVisible.value = true
+    return
+  }
+  const courseDetail = await apiService.getCourse(row.id)
+  course.value = {...blankCourse(), ...courseDetail}
+  courseDetails.value = courseDetail.details || []
+  detailTotal.value = courseDetails.value.length
+  courseDrawerVisible.value = true
+}
+
+const loadCourseArticles = async (courseId) => {
+  const courseDetail = await apiService.getCourse(courseId)
+  course.value = {...course.value, ...courseDetail}
+  courseDetails.value = courseDetail.details || []
+  detailTotal.value = courseDetails.value.length
 }
 
 const saveCourse = async () => {
@@ -308,30 +308,16 @@ const saveCourse = async () => {
   }
   if (courseId > 0) {
     ElMessage.success('教程保存成功！');
-    courseDrawerVisible.value = false;
-    await loadCourses();
+    await loadCourses(currentPage.value);
+    await loadCourseArticles(courseId);
   }
 }
 
-const uptStatus = async (course) => {
-  await apiService.editCourse(course);
+const uptStatus = async (row) => {
+  await apiService.editCourse(row);
   ElMessage.success('发布状态更新成功！');
 }
 
-// 获取教程详情内容
-const getCourseDetail = async (courseId) => {
-  // 清空选择器的内容
-  selectedDataList.value = [];
-
-  detailDrawerVisible.value = true;
-  const courseDetail = await apiService.getCourse(courseId);
-  course.value = courseDetail;
-  courseDetails.value = courseDetail.details;
-  detailTotal.value = courseDetail.details.length;
-};
-
-
-// 删除教程
 const deleteCourse = async (id) => {
   ElMessageBox.confirm(
       '确定要删除该教程吗？',
@@ -343,7 +329,6 @@ const deleteCourse = async (id) => {
         center: true,
       }
   ).then(() => {
-    // 用户确认删除，调用 API 删除教程
     apiService.deleteCourse(id).then((isSuccess) => {
       if (isSuccess) {
         ElMessage({
@@ -361,25 +346,17 @@ const deleteCourse = async (id) => {
   })
 }
 
-// 教程文章详情维护内容
-const detailDrawerVisible = ref(false);
-const courseDetails = ref([]);
-const detailTotal = ref(0);
-
 const viewArticle = (id) => {
-  // 使用 vue-router 生成url，在新标签页打开文章详情页
   const routeUrl = router.resolve({name: 'article', params: {id}}).href;
   window.open(routeUrl, '_blank');
 }
 
-// 更新教程文章信息
 const editCourseArticle = async (row) => {
-  console.log(row)
   const courseDetailId = await apiService.editCourseDetail(row);
   if (courseDetailId > 0) {
     ElMessage.success('教程文章信息更新成功！');
   }
-  await getCourseDetail(row.courseId);
+  await loadCourseArticles(row.courseId);
 }
 
 const delCourseArticle = async () => {
@@ -400,7 +377,7 @@ const delCourseArticle = async () => {
           type: 'success',
           message: '文章移除成功!',
         });
-        getCourseDetail(course.value.id);
+        loadCourseArticles(course.value.id);
       } else {
         ElMessage({
           type: 'error',
@@ -409,17 +386,13 @@ const delCourseArticle = async () => {
       }
     })
   })
-
 }
 
-// 添加教程文章相关
 const addCourseArticleDrawerVisible = ref(false);
-// 已选中的数据
 const selectedDataList = ref([]);
 const allArticles = ref([]);
 const titleQueryStr = ref("")
 
-// 加载所有可选文章
 const loadArticlesByQuery = async (titleQueryStr) => {
   allArticles.value = [];
   const pagePublicArticle = await articleApi.pageArticle({
@@ -431,16 +404,13 @@ const loadArticlesByQuery = async (titleQueryStr) => {
   allArticles.value.push(...pagePublicArticle.records);
 };
 
-// 监听多选文章选择变化
 const handleSelectChange = (selected) => {
   selectedDataList.value = selected;
 };
 
-// 确认添加文章到教程中
 const addSelectedArticles = async () => {
   try {
     let addCourseDetails = [];
-    // 将 selectedArticles 中的文章添加到 courseDetails 中
     selectedDataList.value.forEach(article => {
       addCourseDetails.push({
         courseId: course.value.id,
@@ -450,16 +420,14 @@ const addSelectedArticles = async () => {
       });
     });
     await apiService.addCourseDetail(addCourseDetails);
-    await getCourseDetail(course.value.id);
+    await loadCourseArticles(course.value.id);
   } finally {
     selectedDataList.value = [];
     addCourseArticleDrawerVisible.value = false;
   }
 };
 
-// 新增文章
 const toAddCourseArticle = () => {
-  // 加载所有文章列表
   loadArticlesByQuery("");
   selectedDataList.value = []
   addCourseArticleDrawerVisible.value = true;
@@ -469,15 +437,13 @@ onMounted(() => {
   loadCourses();
 });
 
-
 const headerRowStyle = {
-  color: '#606266', // 设置表头文字颜色
-  fontWeight: 'bold' // 设置表头文字加粗
+  color: '#606266',
+  fontWeight: 'bold'
 }
 const rowStyle = {
   height: '70px'
 }
-
 </script>
 
 <style>
@@ -487,15 +453,15 @@ const rowStyle = {
 }
 
 .button-group {
-  margin-left: auto; /* 将按钮推到最右侧 */
+  margin-left: auto;
   display: flex;
-  gap: 10px; /* 按钮之间的间距 */
+  gap: 10px;
 }
 
 .pagination-right {
   display: flex;
-  justify-content: flex-end; /* 右对齐 */
-  width: 100%; /* 确保占满宽度 */
+  justify-content: flex-end;
+  width: 100%;
   background-color: white;
 }
 
@@ -504,7 +470,21 @@ const rowStyle = {
   display: block;
   width: 120px;
   height: 100px;
-  object-fit: scale-down; /*保持原有尺寸比例。 */
+  object-fit: scale-down;
 }
 
+.editor-actions {
+  text-align: center;
+  margin: 12px 0 24px;
+}
+
+.article-panel {
+  border-top: 1px solid #ebeef5;
+  padding-top: 16px;
+}
+
+.article-hint {
+  color: #909399;
+  margin-top: 8px;
+}
 </style>
