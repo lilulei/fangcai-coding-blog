@@ -1,7 +1,6 @@
 <template>
-  <button type="button" class="ai-float" data-test="ai-float" @click="open">
-    <span>AI</span>
-    <small>学习智能体</small>
+  <button type="button" class="ai-float" data-test="ai-float" aria-label="打开学习智能体" @click="open">
+    <AiAgentMark kind="learn" label="学习智能体" compact/>
   </button>
 </template>
 
@@ -9,6 +8,7 @@
 import {useRouter} from 'vue-router'
 import {ElMessage} from 'element-plus'
 import {aiApi} from '@/api/studioApi.js'
+import AiAgentMark from '@/components/vue/AiAgentMark.vue'
 
 const props = defineProps({
   prompt: {type: String, default: ''},
@@ -37,34 +37,24 @@ const open = async () => {
 <style scoped>
 .ai-float {
   position: fixed;
-  right: 24px;
-  bottom: 28px;
+  right: 20px;
+  bottom: 82px;
   z-index: 20;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  width: 76px;
-  padding: 10px 8px 8px;
-  border: 0;
-  border-radius: 18px;
-  background: #fff;
-  color: #409eff;
-  box-shadow: 0 8px 18px rgba(64, 158, 255, .22);
-  cursor: pointer;
-}
-.ai-float span {
-  display: inline-flex;
-  width: 36px;
-  height: 36px;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
-  background: #ecf5ff;
-  font-weight: 700;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transition: transform .24s ease;
 }
-.ai-float small { font-size: 11px; color: #606266; }
+.ai-float:hover { transform: translateY(-4px); }
+.ai-float:active { transform: scale(.97); }
 @media (max-width: 768px) {
-  .ai-float { right: 12px; bottom: 16px; }
+  .ai-float { right: 16px; bottom: 70px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-float { transition: none; }
 }
 </style>

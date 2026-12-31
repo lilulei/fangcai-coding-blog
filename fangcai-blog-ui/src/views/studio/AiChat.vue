@@ -46,6 +46,7 @@
           <div class="scene-grid">
             <button v-for="s in scenes" :key="s.id ?? 'general'" type="button" data-test="skill"
                     :class="{disabled: blockedReason(s)}" @click="choose(s)">
+              <AiAgentMark :kind="sceneKind(s)" :label="s.title"/>
               <div class="tags">
                 <el-tag size="small" :type="s.accessLevel === 2 ? 'danger' : s.accessLevel === 1 ? 'warning' : 'info'">
                   {{ ACCESS[s.accessLevel] || '登录' }}
@@ -54,7 +55,6 @@
                   {{ s.needContext ? '需上下文' : '可直接新建' }}
                 </el-tag>
               </div>
-              <b>{{ s.title }}</b>
               <small>{{ s.description }}</small>
               <small v-if="s.exampleQuery" class="example">{{ s.exampleQuery }}</small>
               <small v-if="cardHint(s)" class="entry" data-test="scene-entry">{{ cardHint(s) }}</small>
@@ -139,6 +139,7 @@ import {useRoute, useRouter} from 'vue-router'
 import {ElMessage} from 'element-plus'
 import {aiApi} from '@/api/studioApi.js'
 import MarkdownView from '@/views/bootcamp/MarkdownView.vue'
+import AiAgentMark from '@/components/vue/AiAgentMark.vue'
 import StudioShell from './StudioShell.vue'
 import {attempt, confirmAction, isValidId, shortTime, useAuthReload, useLoader} from './useStudio.js'
 
@@ -146,7 +147,16 @@ const GENERAL = {id: null, title: '通用聊天', description: '适合自由问�
   accessLevel: 2, needContext: false, exampleQuery: '你好，我是你的通用聊天助手，你可以随意提问。',
   entryHint: '当前场景需SVIP才可使用', contextKind: 'none', available: true}
 const SCENE_ORDER = ['学习智能体', '项目素材智能体', '解题智能体', '论文写作智能体', '论文批注智能体', '通用聊天']
+const SCENE_KIND = {
+  '学习智能体': 'learn',
+  '项目素材智能体': 'project',
+  '解题智能体': 'question',
+  '论文写作智能体': 'write',
+  '论文批注智能体': 'review',
+  '通用聊天': 'chat',
+}
 const ACCESS = {0: '登录', 1: 'VIP', 2: 'SVIP'}
+const sceneKind = (s) => SCENE_KIND[s.title] || 'learn'
 const USAGE_SIZE = 8
 const route = useRoute()
 const router = useRouter()
@@ -486,17 +496,20 @@ const goUsage = (p) => {
 }
 
 .wall h2 { margin: 0 0 8px; font-size: 18px; }
-.scene-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+.scene-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
 .scene-grid button {
-  display: flex; flex-direction: column; gap: 8px; min-height: 210px; padding: 16px;
-  border: 1px solid #e8eaee; border-radius: 12px; background: #fff; text-align: left; cursor: pointer; color: inherit;
+  display: flex; flex-direction: column; align-items: stretch; gap: 10px; min-height: 280px; padding: 20px 18px 16px;
+  border: 1px solid #e5e7eb; border-radius: 22px; background: #fff; text-align: left; cursor: pointer; color: inherit;
+  transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
 }
-.scene-grid button.disabled { opacity: .55; }
-.scene-grid .entry { color: #909399; }
+.scene-grid button:hover { border-color: #c7d2fe; box-shadow: 0 16px 32px #6366f11a; transform: translateY(-2px); }
+.scene-grid button.disabled { background: #f8fafc; border-color: #e5e7eb; }
+.scene-grid button.disabled:hover { transform: none; box-shadow: none; border-color: #e5e7eb; }
+.scene-grid .entry { color: #6b7280; }
 .scene-hint { margin: 8px 0 0; color: #e6a23c; font-size: 13px; }
-.scene-grid .tags { display: flex; gap: 6px; }
-.scene-grid small, .scene-grid em { color: #8492a6; font-size: 12px; font-style: normal; line-height: 1.6; }
-.scene-grid .example { color: #a8abb2; }
+.scene-grid .tags { display: flex; justify-content: center; gap: 6px; }
+.scene-grid small, .scene-grid em { color: #4b5563; font-size: 13px; font-style: normal; line-height: 1.65; }
+.scene-grid .example { color: #6b7280; }
 .landing {
   padding: 22vh 0 80px;
   text-align: center;
