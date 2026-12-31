@@ -26,7 +26,7 @@ public class BootcampStudyController {
         return FcAuthContext.getUserIdAsInt();
     }
 
-    @Operation(summary = "加入训练营")
+    @Operation(summary = "加入训练营（已关闭，绑定只能由管理员操作）")
     @PostMapping("/{id}/join")
     public FcResult<Boolean> join(@PathVariable Integer id) {
         bootcampService.join(id, me());

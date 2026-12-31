@@ -16,8 +16,7 @@
           <small>{{ dateText(b) }}</small>
           <button v-if="b.joined" type="button" class="go" data-test="camp-study"
                   @click="$router.push(`/bootcamp/${b.id}`)">立即学习</button>
-          <button v-else type="button" class="join" data-test="camp-join"
-                  :disabled="joining === b.id" @click="join(b)">绑定训练营</button>
+          <span v-else class="locked" data-test="camp-locked">未开通</span>
         </div>
       </article>
     </div>
@@ -25,9 +24,8 @@
 </template>
 
 <script setup>
-import {computed, ref} from 'vue'
+import {computed} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
-import {ElMessage} from 'element-plus'
 import bootcampApi from '@/api/bootcampApi.js'
 import BootcampShell from './BootcampShell.vue'
 import {useLoader, useReload} from './useBootcamp.js'
@@ -35,7 +33,6 @@ import {useLoader, useReload} from './useBootcamp.js'
 const fallback = ['/bootcamp-cover-1.png', '/bootcamp-cover-2.png', '/bootcamp-cover-3.png']
 const route = useRoute()
 const router = useRouter()
-const joining = ref(null)
 const {data, loading, error, load} = useLoader(async () => {
   const list = await bootcampApi.list()
   if (route.query.resume && !route.query.forceList) {
@@ -47,23 +44,10 @@ const {data, loading, error, load} = useLoader(async () => {
   }
   return list
 })
-const userStore = useReload(load)
+useReload(load)
 const dateText = (b) => b.startDate && b.endDate ? `${b.startDate} ~ ${b.endDate}` : (b.examDate || '日期待定')
 const coverOf = (b, i) => b.picture || fallback[i % fallback.length]
 const list = computed(() => data.value || [])
-const join = async (b) => {
-  if (!userStore.isLogin()) return userStore.openLoginDialog()
-  joining.value = b.id
-  try {
-    await bootcampApi.join(b.id)
-    ElMessage.success('已绑定训练营')
-    router.push(`/bootcamp/${b.id}`)
-  } catch (e) {
-    // 拦截器已提示
-  } finally {
-    joining.value = null
-  }
-}
 </script>
 
 <style scoped>
@@ -103,16 +87,16 @@ const join = async (b) => {
   padding: 12px;
 }
 .row small { color: #909399; font-size: 12px; }
-.go, .join {
+.go {
   border: 0;
   border-radius: 4px;
   padding: 5px 10px;
   color: #fff;
   font-size: 12px;
   cursor: pointer;
+  background: #67c23a;
 }
-.go { background: #67c23a; }
-.join { background: #409eff; }
+.locked { color: #909399; font-size: 12px; }
 .empty { padding: 40px 0; background: #fff; border-radius: 10px; }
 @media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .grid { grid-template-columns: minmax(0, 1fr); } }

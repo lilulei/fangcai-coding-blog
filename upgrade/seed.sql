@@ -3,6 +3,9 @@
 -- 用法：
 --   mysql -uroot -p --default-character-set=utf8mb4 fangcai_blog < upgrade/seed.sql
 -- 测试账号 tester、peer 通过本地微信登录测试进入，没有可用密码。
+-- 正式训练营绑定（可重复执行，缺的补上，不插入重复行）：
+--   tester（登录标识 tester，账号 dev-wx-mock-tester）绑定：信息系统项目管理师、系统分析师
+--   peer（登录标识 peer，账号 dev-wx-mock-peer）不绑定正式训练营，便于核对未开通状态
 
 SET NAMES utf8mb4;
 
@@ -8684,5 +8687,26 @@ UPDATE ai_skill SET status = 0 WHERE is_deleted = 0 AND name LIKE '%视频%';
 
 UPDATE ai_model SET points_cost = 1 WHERE model_code = 'demo-chat-lite' AND is_deleted = 0;
 UPDATE ai_model SET points_cost = 10 WHERE model_code = 'demo-chat-precise' AND is_deleted = 0;
+
+COMMIT;
+
+-- 本地调试账号的正式训练营绑定。可重复执行：已有绑定跳过，缺少的补上。
+-- tester（dev-wx-mock-tester）绑定信息系统项目管理师、系统分析师。
+-- peer（dev-wx-mock-peer）不写入正式营绑定。
+START TRANSACTION;
+
+SET @now = UTC_TIMESTAMP() + INTERVAL 8 HOUR;
+SET @uid = (SELECT id FROM `user` WHERE wx_open_id = 'dev-wx-mock-tester');
+SET @pmBc = (SELECT id FROM bootcamp WHERE title = '信息系统项目管理师' AND is_deleted = 0 LIMIT 1);
+SET @analystBc = (SELECT id FROM bootcamp WHERE title = '系统分析师' AND is_deleted = 0 LIMIT 1);
+
+INSERT INTO bootcamp_user (user_id, bootcamp_id, last_active_time)
+SELECT @uid, @pmBc, @now FROM DUAL
+WHERE @uid IS NOT NULL AND @pmBc IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM bootcamp_user WHERE user_id = @uid AND bootcamp_id = @pmBc);
+INSERT INTO bootcamp_user (user_id, bootcamp_id, last_active_time)
+SELECT @uid, @analystBc, @now FROM DUAL
+WHERE @uid IS NOT NULL AND @analystBc IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM bootcamp_user WHERE user_id = @uid AND bootcamp_id = @analystBc);
 
 COMMIT;

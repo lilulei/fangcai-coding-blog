@@ -10,7 +10,7 @@
             <template v-else>{{ countdownText(camp.examDaysLeft) }}</template>
           </span>
           <div class="extra-actions">
-            <el-button v-if="!camp.joined" type="primary" size="small" :loading="joining" @click="join">绑定训练营</el-button>
+            <span v-if="!camp.joined" class="locked" data-test="camp-locked">该训练营尚未开通</span>
             <el-button size="small" text @click="router.push({path: '/poster', query: {type: 'bootcamp', id: camp.id}})">生成海报</el-button>
           </div>
         </div>
@@ -145,7 +145,6 @@ const router = useRouter()
 const filter = ref('unlearned')
 const view = ref('card')
 const keyword = ref('')
-const joining = ref(false)
 const ankiDenied = ref(false)
 
 const {data, loading, error, load} = useLoader(async () => {
@@ -228,30 +227,20 @@ const ankiRows = computed(() => {
   ]
 })
 
-const join = async () => {
-  if (!userStore.isLogin()) return userStore.openLoginDialog()
-  joining.value = true
-  try {
-    await bootcampApi.join(camp.value.id)
-    ElMessage.success('已绑定训练营')
-    await load({keep: true})
-  } catch (e) {
-    // 拦截器已提示
-  } finally {
-    joining.value = false
-  }
-}
-
 const goCard = (c) => {
   if (!userStore.isLogin()) return userStore.openLoginDialog()
   if (!camp.value.joined) {
-    ElMessage.warning('请先绑定训练营')
+    ElMessage.warning('该训练营尚未开通，无法学习')
     return
   }
   router.push(`/learn-card/${c.id}?campId=${camp.value.id}`)
 }
 const openAnki = () => {
   if (!userStore.isLogin()) return userStore.openLoginDialog()
+  if (!camp.value.joined) {
+    ElMessage.warning('该训练营尚未开通，无法学习')
+    return
+  }
   if (camp.value.ankiAllowed === false) {
     ankiDenied.value = true
     return
@@ -260,6 +249,10 @@ const openAnki = () => {
 }
 const openPunch = () => {
   if (!userStore.isLogin()) return userStore.openLoginDialog()
+  if (!camp.value.joined) {
+    ElMessage.warning('该训练营尚未开通，无法学习')
+    return
+  }
   router.push({path: '/learn-community', query: {campId: camp.value.id}})
 }
 </script>
@@ -272,7 +265,8 @@ const openPunch = () => {
   align-items: start;
 }
 h1 { margin: 0; font-size: 18px; }
-.extra-actions { margin-left: auto; }
+.extra-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.locked { color: #909399; font-size: 12px; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 20px; }
 .search { width: 180px; max-width: 100%; }
 .views { margin-left: auto; }

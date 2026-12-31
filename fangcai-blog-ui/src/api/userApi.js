@@ -42,6 +42,18 @@ const resetPassword = (userId, password) => {
     return axiosInst.put(`/user/${userId}/password`, {password})
 }
 
+const bootcampOptions = () => {
+    return axiosInst.get('/user/bootcamp-options')
+}
+
+const listBootcamps = (userId) => {
+    return axiosInst.get(`/user/${userId}/bootcamps`)
+}
+
+const saveBootcamps = (userId, bootcampIds) => {
+    return axiosInst.put(`/user/${userId}/bootcamps`, {bootcampIds})
+}
+
 export default {
     loginByName,
     loginByWxCode,
@@ -53,5 +65,8 @@ export default {
     uptUserStatus,
     listRoles,
     saveRoles,
-    resetPassword
+    resetPassword,
+    bootcampOptions,
+    listBootcamps,
+    saveBootcamps
 }

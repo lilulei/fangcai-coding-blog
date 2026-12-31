@@ -1,9 +1,13 @@
 package cn.fangcai.blog.core.service.impl;
 
+import cn.fangcai.blog.consts.BlogErrorCodeEnum;
+import cn.fangcai.blog.consts.ExamSubjects;
+import cn.fangcai.blog.core.mapper.UserMapper;
 import cn.fangcai.blog.core.model.entity.*;
 import cn.fangcai.blog.core.model.req.bootcamp.BootcampReq;
 import cn.fangcai.blog.core.model.res.bootcamp.BootcampRes;
 import cn.fangcai.common.model.dto.FcPageRes;
+import cn.fangcai.common.model.exception.FcBusinessException;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +28,7 @@ import static cn.fangcai.blog.core.service.impl.BootcampSupport.*;
 public class BootcampAdminService {
 
     private final BootcampSupport db;
+    private final UserMapper userMapper;
 
     // ---------- 训练营 ----------
 
@@ -109,6 +114,70 @@ public class BootcampAdminService {
                 .stream().map(c -> new BootcampRes.Option(c.getId(),
                         c.getStatus() != null && c.getStatus() == PUBLISHED ? c.getTitle() : c.getTitle() + "（未发布）"))
                 .toList();
+    }
+
+    /** 五个正式训练营，供管理员给用户绑定 */
+    public List<BootcampRes.Option> officialCampOptions() {
+        return officialCamps().stream().map(b -> new BootcampRes.Option(b.getId(), b.getTitle())).toList();
+    }
+
+    public List<Integer> listUserOfficialCamps(Integer userId) {
+        requireUser(userId);
+        Set<Integer> officialIds = officialCamps().stream().map(Bootcamp::getId).collect(Collectors.toSet());
+        if (officialIds.isEmpty()) {
+            return List.of();
+        }
+        return db.bootcampUserMapper.selectList(Wrappers.<BootcampUser>lambdaQuery()
+                        .select(BootcampUser::getBootcampId)
+                        .eq(BootcampUser::getUserId, userId)
+                        .in(BootcampUser::getBootcampId, officialIds))
+                .stream().map(BootcampUser::getBootcampId).toList();
+    }
+
+    /** 按勾选结果绑定或取消绑定五个正式训练营，一次保存完成 */
+    @Transactional
+    public Boolean saveUserOfficialCamps(Integer userId, List<Integer> bootcampIds) {
+        requireUser(userId);
+        List<Bootcamp> official = officialCamps();
+        Set<Integer> officialIds = official.stream().map(Bootcamp::getId).collect(Collectors.toCollection(LinkedHashSet::new));
+        Set<Integer> wanted = new LinkedHashSet<>();
+        if (bootcampIds != null) {
+            for (Integer id : bootcampIds) {
+                if (id == null) {
+                    continue;
+                }
+                if (!officialIds.contains(id)) {
+                    throw badRequest("只能绑定五个正式训练营");
+                }
+                wanted.add(id);
+            }
+        }
+        Set<Integer> current = new HashSet<>(listUserOfficialCamps(userId));
+        for (Integer id : current) {
+            if (!wanted.contains(id)) {
+                db.bootcampUserMapper.delete(Wrappers.<BootcampUser>lambdaQuery()
+                        .eq(BootcampUser::getUserId, userId).eq(BootcampUser::getBootcampId, id));
+            }
+        }
+        for (Integer id : wanted) {
+            if (!current.contains(id)) {
+                db.bootcampUserMapper.touch(userId, id, now());
+            }
+        }
+        return true;
+    }
+
+    private List<Bootcamp> officialCamps() {
+        return db.bootcampMapper.selectList(Wrappers.<Bootcamp>lambdaQuery()
+                .eq(Bootcamp::getStatus, PUBLISHED)
+                .in(Bootcamp::getSubjectTag, ExamSubjects.ALL)
+                .orderByAsc(Bootcamp::getOrderNum, Bootcamp::getId));
+    }
+
+    private void requireUser(Integer userId) {
+        if (userId == null || userMapper.selectById(userId) == null) {
+            throw new FcBusinessException(BlogErrorCodeEnum.USER_NOT_FOUND);
+        }
     }
 
     // ---------- 知识卡片 ----------

@@ -63,9 +63,11 @@
             />
           </template>
         </el-table-column>
-        <el-table-column align="center" fixed="right" label="操作" min-width="260">
+        <el-table-column align="center" fixed="right" label="操作" min-width="340">
           <template #default="scope">
             <el-button link type="primary" @click="viewUserDetail(scope.row.id)">查看详情</el-button>
+            <el-button v-if="userCtx.hasAuthCode('user:bindBootcamp')" link type="success"
+                       data-test="user-bind-bootcamp" @click="openBootcamps(scope.row)">绑定训练营</el-button>
             <el-button v-if="userCtx.hasAuthCode('user:assignRole')" link type="warning"
                        data-test="user-assign-role" @click="openRoles(scope.row)">分配角色</el-button>
             <el-button v-if="userCtx.hasAuthCode('user:resetPassword')" link type="danger"
@@ -112,6 +114,19 @@
       </el-descriptions-item>
       <el-descriptions-item label="角色">{{ (selectedUser.roleNames || []).join('、') || '未分配' }}</el-descriptions-item>
     </el-descriptions>
+  </el-dialog>
+
+  <el-dialog v-model="bootcampVisible" title="绑定训练营" width="460px" :close-on-click-modal="false" data-test="user-bootcamp-dialog">
+    <p class="bind-hint">给 {{ bootcampUser?.loginName }} 开通训练营。勾选后保存即可绑定，取消勾选即取消绑定。</p>
+    <el-checkbox-group v-model="selectedBootcampIds">
+      <el-checkbox v-for="camp in bootcampOptions" :key="camp.id" :label="camp.id" :value="camp.id">
+        {{ camp.title }}
+      </el-checkbox>
+    </el-checkbox-group>
+    <template #footer>
+      <el-button @click="bootcampVisible = false">取消</el-button>
+      <el-button type="primary" :loading="saving" data-test="user-bootcamp-save" @click="saveBootcamps">保存</el-button>
+    </template>
   </el-dialog>
 
   <el-dialog v-model="roleVisible" title="分配角色" width="420px" :close-on-click-modal="false" data-test="user-role-dialog">
@@ -168,11 +183,15 @@ const users = ref([]);
 const dialogVisible = ref(false);
 const selectedUser = ref({});
 const roleVisible = ref(false);
+const bootcampVisible = ref(false);
 const passwordVisible = ref(false);
 const saving = ref(false);
 const roleOptions = ref([]);
 const selectedRoleIds = ref([]);
 const roleUser = ref(null);
+const bootcampOptions = ref([]);
+const selectedBootcampIds = ref([]);
+const bootcampUser = ref(null);
 const passwordUser = ref(null);
 const newPassword = ref('');
 const confirmPassword = ref('');
@@ -215,6 +234,24 @@ const updateUserStatus = async (userId, status) => {
     if (user) {
       user.enabled = !user.enabled;
     }
+  }
+}
+
+const openBootcamps = async (row) => {
+  bootcampUser.value = row;
+  bootcampOptions.value = await userApi.bootcampOptions() || [];
+  selectedBootcampIds.value = await userApi.listBootcamps(row.id) || [];
+  bootcampVisible.value = true;
+}
+
+const saveBootcamps = async () => {
+  saving.value = true;
+  try {
+    await userApi.saveBootcamps(bootcampUser.value.id, selectedBootcampIds.value);
+    ElMessage.success('训练营绑定已保存');
+    bootcampVisible.value = false;
+  } finally {
+    saving.value = false;
   }
 }
 
@@ -305,5 +342,11 @@ const rowStyle = {
   width: 100%;
   background-color: white;
   margin-top: 20px;
+}
+
+.bind-hint {
+  margin: 0 0 12px;
+  color: #606266;
+  line-height: 1.5;
 }
 </style>

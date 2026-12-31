@@ -276,17 +276,20 @@ public class BootcampService {
 
     // ---------- 个人学习 ----------
 
+    /** 客户不能自行绑定训练营 */
     public void join(Integer bootcampId, Integer userId) {
+        requireUser(userId);
         db.requirePublished(bootcampId);
-        db.bootcampUserMapper.touch(requireUser(userId), bootcampId, now());
+        throw badRequest("训练营绑定只能由管理员在后台操作");
     }
 
-    /** 打开卡片即进入“学习中”，并自动加入训练营 */
+    /** 打开卡片即进入“学习中”，须已由管理员绑定该训练营 */
     @Transactional
     public void startCard(Integer cardId, Integer userId) {
         requireUser(userId);
         LearnCard card = db.requirePublishedCard(cardId);
-        db.bootcampUserMapper.touch(userId, card.getBootcampId(), now());
+        requireJoined(userId, card.getBootcampId());
+        db.bootcampUserMapper.touchActive(userId, card.getBootcampId(), now());
         db.learnRecordMapper.start(userId, card.getBootcampId(), cardId);
     }
 
@@ -294,6 +297,7 @@ public class BootcampService {
     public void addStudyTime(Integer bootcampId, Integer userId, int seconds) {
         requireUser(userId);
         db.requirePublished(bootcampId);
+        requireJoined(userId, bootcampId);
         db.bootcampUserMapper.addStudyTime(userId, bootcampId, Math.min(60, Math.max(0, seconds)), now());
     }
 
@@ -312,8 +316,9 @@ public class BootcampService {
     public void markLearned(Integer cardId, Integer userId, boolean learned) {
         requireUser(userId);
         LearnCard card = db.requirePublishedCard(cardId);
+        requireJoined(userId, card.getBootcampId());
         LocalDateTime now = now();
-        db.bootcampUserMapper.touch(userId, card.getBootcampId(), now);
+        db.bootcampUserMapper.touchActive(userId, card.getBootcampId(), now);
         List<Integer> articleIds = linkedArticleIds(card);
         for (Integer articleId : articleIds) {
             db.learnArticleRecordMapper.upsert(userId, card.getBootcampId(), cardId, articleId, learned ? 1 : 0, learned ? now : null);
@@ -333,8 +338,9 @@ public class BootcampService {
         if (!articleIds.contains(articleId)) {
             throw badRequest("这篇文章不属于该学习卡片");
         }
+        requireJoined(userId, card.getBootcampId());
         LocalDateTime now = now();
-        db.bootcampUserMapper.touch(userId, card.getBootcampId(), now);
+        db.bootcampUserMapper.touchActive(userId, card.getBootcampId(), now);
         db.learnArticleRecordMapper.upsert(userId, card.getBootcampId(), cardId, articleId, learned ? 1 : 0, learned ? now : null);
         syncCardProgress(card, userId, articleIds, now);
     }
@@ -384,8 +390,9 @@ public class BootcampService {
     public BootcampRes.PunchStats punch(Integer bootcampId, Integer userId, String note) {
         requireUser(userId);
         Bootcamp bootcamp = db.requirePublished(bootcampId);
+        requireJoined(userId, bootcampId);
         LocalDateTime now = now();
-        db.bootcampUserMapper.touch(userId, bootcampId, now);
+        db.bootcampUserMapper.touchActive(userId, bootcampId, now);
         db.punchRecordMapper.upsert(userId, bootcampId, now.toLocalDate(), trim(note));
         db.punchRecordMapper.update(null, Wrappers.<PunchRecord>lambdaUpdate()
                 .eq(PunchRecord::getUserId, userId).eq(PunchRecord::getBootcampId, bootcampId)
@@ -496,6 +503,7 @@ public class BootcampService {
     public BootcampRes.AnkiQueue ankiQueue(Integer bootcampId, Integer userId, Integer learnCardId, String examSubject) {
         requireUser(userId);
         Bootcamp bootcamp = db.requirePublished(bootcampId);
+        requireJoined(userId, bootcampId);
         requireAnkiAccess(bootcamp, userId);
         String subject = cn.fangcai.blog.consts.ExamSubjects.filter(examSubject);
         List<AnkiCard> cards = availableAnkiCards(bootcampId);
@@ -575,6 +583,7 @@ public class BootcampService {
         AnkiCard card = requireAnkiCard(ankiCardId);
         Integer bootcampId = card.getBootcampId();
         Bootcamp bootcamp = db.requirePublished(bootcampId);
+        requireJoined(userId, bootcampId);
         requireAnkiAccess(bootcamp, userId);
         if (card.getLearnCardId() != null) {
             LearnCard linked = db.learnCardMapper.selectById(card.getLearnCardId());
@@ -621,7 +630,7 @@ public class BootcampService {
                 throw new FcBusinessException(BlogErrorCodeEnum.ANKI_CARD_NOT_DUE);
             }
         }
-        db.bootcampUserMapper.touch(userId, bootcampId, now);
+        db.bootcampUserMapper.touchActive(userId, bootcampId, now);
         return new BootcampRes.AnkiResult(ankiCardId, next.intervalDays(), p.getDueDate(),
                 next.intervalDays() == 0 ? toAnkiItem(card, p) : null);
     }
@@ -725,6 +734,14 @@ public class BootcampService {
             throw new IllegalStateException("userId is required");
         }
         return userId;
+    }
+
+    private void requireJoined(Integer userId, Integer bootcampId) {
+        Long count = db.bootcampUserMapper.selectCount(Wrappers.<BootcampUser>lambdaQuery()
+                .eq(BootcampUser::getUserId, userId).eq(BootcampUser::getBootcampId, bootcampId));
+        if (count == null || count == 0) {
+            throw badRequest("该训练营尚未开通，无法学习");
+        }
     }
 
     private Set<Integer> articleIds(Bootcamp bootcamp) {

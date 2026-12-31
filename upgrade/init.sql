@@ -3606,13 +3606,15 @@ FROM (
     SELECT '分配用户角色' AS name, 3 AS menu_type, 35 AS order_num, '/admin/user' AS route_key, 'user:assignRole' AS menu_key
     UNION ALL
     SELECT '重置用户密码' AS name, 3 AS menu_type, 36 AS order_num, '/admin/user' AS route_key, 'user:resetPassword' AS menu_key
+    UNION ALL
+    SELECT '绑定用户训练营' AS name, 3 AS menu_type, 37 AS order_num, '/admin/user' AS route_key, 'user:bindBootcamp' AS menu_key
 ) t
 WHERE NOT EXISTS (SELECT 1 FROM menu m WHERE m.menu_key = t.menu_key COLLATE utf8mb4_bin AND m.is_uk_deleted = 0);
 
 INSERT INTO role_menu (role_id, menu_id, operator)
 SELECT 1, m.id, 1 FROM menu m
 WHERE m.is_uk_deleted = 0
-  AND m.menu_key IN ('role:page', 'role:add', 'role:edit', 'role:del', 'user:assignRole', 'user:resetPassword')
+  AND m.menu_key IN ('role:page', 'role:add', 'role:edit', 'role:del', 'user:assignRole', 'user:resetPassword', 'user:bindBootcamp')
   AND NOT EXISTS (SELECT 1 FROM role_menu rm WHERE rm.role_id = 1 AND rm.menu_id = m.id AND rm.is_deleted = 0);
 
 -- 解题助手初始模板和触发规则。已有同编码或同名记录时跳过，不覆盖后台已改内容。

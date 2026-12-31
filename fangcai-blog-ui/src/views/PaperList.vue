@@ -31,7 +31,6 @@
 
         <el-empty v-if="!loading && !allPaperList.length" :description="emptyHint">
           <el-button v-if="!userStore.isLogin()" type="primary" @click="userStore.openLoginDialog()">登录</el-button>
-          <el-button v-else type="primary" @click="router.push('/bootcamps?forceList=1')">去绑定训练营</el-button>
         </el-empty>
         <template v-else-if="allPaperList.length">
           <div class="ua-filters types" role="group" aria-label="试卷类型">
@@ -113,8 +112,8 @@ const pendingPaper = ref(null);
 
 const typeOf = (p) => PAPER_TYPES[p.paperType] ? p.paperType : 1;
 const emptyHint = computed(() => userStore.isLogin()
-    ? '请先绑定训练营。真题页只显示已绑定的科目。'
-    : '登录并绑定训练营后，这里只显示已绑定的科目。');
+    ? '当前账号还没有开通训练营。真题页只显示已开通的科目。'
+    : '登录后，这里只显示已开通训练营对应的科目。');
 const activeCate = computed(() => cateList.value.find(c => c.id === activeCategory.value));
 const hasExam = computed(() => activeCate.value?.examDaysLeft !== null && activeCate.value?.examDaysLeft !== undefined);
 const catePapers = computed(() => allPaperList.value.find(i => i.cateId === activeCategory.value)?.paperList || []);

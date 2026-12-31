@@ -36,7 +36,6 @@ export default {
     // 正文沿用文章公开接口，阅读限制由后端统一处理
     article: (id) => axiosInst.get(`/article/public/${id}`, {}, quiet),
 
-    join: (id) => axiosInst.post(`${study}/${id}/join`),
     markLearned: (cardId, learned) => axiosInst.put(`${study}/card/${cardId}/learned/${learned}`),
     markArticleLearned: (cardId, articleId, learned) => axiosInst.put(`${study}/card/${cardId}/article/${articleId}/learned/${learned}`),
     startCard: (cardId) => axiosInst.post(`${study}/card/${cardId}/start`, {}, quiet),

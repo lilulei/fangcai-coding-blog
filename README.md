@@ -163,7 +163,7 @@ mysql -uroot -p --default-character-set=utf8mb4 fangcai_blog < upgrade/init.sql
 mysql -uroot -p --default-character-set=utf8mb4 fangcai_blog < upgrade/seed.sql   # 可选，本地测试数据
 ```
 
-`init.sql` 和 `seed.sql` 都可重复执行。测试数据里的学习、复习、打卡、刷题、积分和站内信样例属于本地测试用户 `tester`，需开启本地微信登录测试后查看。另一位测试用户是 `peer`。
+`init.sql` 和 `seed.sql` 都可重复执行。测试数据里的学习、复习、打卡、刷题、积分和站内信样例属于本地测试用户 `tester`，需开启本地微信登录测试后查看。另一位测试用户是 `peer`。`tester`（`dev-wx-mock-tester`）已绑定信息系统项目管理师、系统分析师；`peer`（`dev-wx-mock-peer`）未绑定正式训练营。
 
 ### 3. 启动后端
 

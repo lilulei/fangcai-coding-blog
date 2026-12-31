@@ -3,6 +3,7 @@ package cn.fangcai.blog.core.service.impl;
 import cn.fangcai.blog.controller.BootcampStudyController;
 import cn.fangcai.blog.controller.admin.BootcampAdminController;
 import cn.fangcai.blog.controller.admin.LearnCardAdminController;
+import cn.fangcai.blog.controller.rbac.UserController;
 import cn.fangcai.blog.core.model.entity.AnkiCard;
 import cn.fangcai.blog.core.model.entity.AnkiProgress;
 import cn.fangcai.blog.core.model.entity.PunchRecord;
@@ -93,7 +94,22 @@ class BootcampLogicTest {
                     }
                 }
             }
+            assertThat(sql).contains("'user:bindBootcamp'");
         }
+        for (String name : List.of("bootcampOptions", "listBootcamps", "saveBootcamps")) {
+            Method m = Arrays.stream(UserController.class.getDeclaredMethods())
+                    .filter(x -> x.getName().equals(name)).findFirst().orElseThrow();
+            FcCheckAuth auth = m.getAnnotation(FcCheckAuth.class);
+            assertThat(auth).as(name).isNotNull();
+            assertThat(auth.values()).contains("user:bindBootcamp");
+        }
+    }
+
+    @Test
+    void seedBindsTesterToOfficialCamps() throws Exception {
+        String sql = Files.readString(Path.of("../upgrade/seed.sql"));
+        assertThat(sql).contains("dev-wx-mock-tester", "信息系统项目管理师", "系统分析师");
+        assertThat(sql).contains("peer（dev-wx-mock-peer）不写入正式营绑定");
     }
 
     @Test
