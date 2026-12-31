@@ -14,6 +14,7 @@ import cn.fangcai.blog.core.model.entity.Thesis;
 import cn.fangcai.blog.core.model.entity.ThesisProject;
 import cn.fangcai.blog.core.model.req.studio.StudioReq;
 import cn.fangcai.blog.uitls.PlainText;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -74,7 +75,7 @@ class AiSceneContext {
             return "";
         }
         return switch (kind) {
-            case "article" -> articleText(ids);
+            case "article" -> articleText(ids, userId);
             case "project" -> projectText(ids, userId);
             case "question" -> questionText(ids, userId);
             case "thesis" -> thesisText(ids, userId);
@@ -94,7 +95,24 @@ class AiSceneContext {
         return "该场景需要先选择上下文，请从对应页面进入";
     }
 
-    private String articleText(Map<String, Integer> ids) {
+    boolean materialsReady(Integer userId) {
+        return latestReadyProject(userId) != null;
+    }
+
+    private ThesisProject latestReadyProject(Integer userId) {
+        if (userId == null) {
+            return null;
+        }
+        return projectMapper.selectList(Wrappers.<ThesisProject>lambdaQuery()
+                        .eq(ThesisProject::getUserId, userId)
+                        .orderByDesc(ThesisProject::getEditTime, ThesisProject::getId))
+                .stream()
+                .filter(p -> ProjectMaterialSkill.materialsReady(p.getSummary()))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private String articleText(Map<String, Integer> ids, Integer userId) {
         Integer articleId = ids.get("articleId");
         Integer cardId = ids.get("learnCardId");
         StringBuilder out = new StringBuilder();
@@ -129,6 +147,11 @@ class AiSceneContext {
         if (detail != null && detail.getContentMd() != null) {
             out.append(clip(detail.getContentMd()));
         }
+        ThesisProject project = latestReadyProject(userId);
+        if (project != null) {
+            out.append("\n当前项目：").append(project.getName()).append('\n');
+            out.append("项目素材：\n").append(clipProject(nvl(project.getSummary())));
+        }
         return out.toString().strip();
     }
 
@@ -144,7 +167,7 @@ class AiSceneContext {
         return ("当前项目：" + p.getName()
                 + "\n担任角色：" + nvl(p.getRoleName())
                 + "\n项目周期：" + nvl(p.getPeriod())
-                + "\n项目内容：\n" + clip(nvl(p.getSummary()))).strip();
+                + "\n项目内容：\n" + clipProject(nvl(p.getSummary()))).strip();
     }
 
     private String questionText(Map<String, Integer> ids, Integer userId) {
@@ -203,6 +226,11 @@ class AiSceneContext {
     private static String clip(String text) {
         String clean = PlainText.clean(text);
         return clean.length() <= 4000 ? clean : clean.substring(0, 4000);
+    }
+
+    private static String clipProject(String text) {
+        String clean = PlainText.clean(text);
+        return clean.length() <= 16000 ? clean : clean.substring(0, 16000);
     }
 
     private static String nvl(String s) {

@@ -25,7 +25,7 @@ public final class StudioReq {
         private String roleName;
         @Size(max = 64, message = "项目周期不能超过 64 字")
         private String period;
-        @Size(max = 3000, message = "项目背景不能超过 3000 字")
+        @Size(max = 65000, message = "项目背景不能超过 65000 字")
         private String summary;
     }
 

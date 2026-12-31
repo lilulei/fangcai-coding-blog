@@ -80,7 +80,7 @@ public final class StudioRes {
     /** @param template 本次套用的模板编码；未套用或只是读取对话时为 null
      *  @param templateName 本次套用的模板名称，供面板显示 */
     public record ChatDetail(Integer id, String title, Integer skillId, Integer modelId, List<ChatMessage> messages,
-                             String template, String templateName) {
+                             String template, String templateName, String contextPayload) {
     }
 
     // ---------- AI 管理 ----------

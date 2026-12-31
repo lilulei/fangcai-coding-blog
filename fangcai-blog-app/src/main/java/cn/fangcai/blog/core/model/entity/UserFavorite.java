@@ -29,4 +29,7 @@ public class UserFavorite extends BaseEntity {
 
     /** 收藏时间 */
     private LocalDateTime favoriteTime;
+
+    /** 收藏备注，选填，最多 200 字 */
+    private String remark;
 }

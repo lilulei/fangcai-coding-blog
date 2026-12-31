@@ -65,7 +65,8 @@ export default {
     addComment: (req) => axiosInst.post(`${base}/comments`, req),
     deleteComment: (id) => axiosInst.del(`${base}/comments/${id}`),
     myComments: (params) => axiosInst.get(`${base}/comments`, params, quiet),
-    favorite: (type, id, on) => axiosInst.put(`${base}/favorites/${type}/${id}/${on}`),
+    favorite: (type, id, on, remark) => axiosInst.put(`${base}/favorites/${type}/${id}/${on}`, {},
+        remark == null || remark === '' ? {} : {params: {remark}}),
     myFavorites: (params) => axiosInst.get(`${base}/favorites`, params, quiet),
 
     messages: (params) => axiosInst.get(`${base}/messages`, params, quiet),

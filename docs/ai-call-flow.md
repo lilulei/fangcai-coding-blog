@@ -12,7 +12,8 @@
 | --- | --- | --- | --- |
 | 秋雨 AI | `AiChat.vue`，路由 `/ai-chat/:id?` | `aiApi.sendStream` | 地址里的会话编号。刷新或从左侧历史再打开，先 `GET /api/ai/chats/{id}` 拉回消息，再带着 `chatId` 发送 |
 | 解题助手 | `DailyAgentPanel.vue`，出现在试卷作答、每日一练、错题重练 | 同一条 `sendStream`，并带上 `recordId` / `paperId` / `questionId` | 面板记住 `chatId`。刷新后用 `sessionStorage` 里的编号再 `GET /api/ai/chats/{id}` |
-| 阅读页浮标 | `AiFloat.vue` | 只跳到 `/ai-chat`，可带 `?q=` | 真正发送仍在主对话页 |
+| 阅读页浮标 | `AiFloat.vue` | 素材齐全时在右侧打开学习智能体面板 | 面板内 `sendStream`，并带上当前文章 |
+| 我的项目侧栏 | `StudyDock.vue` | 去生成后进入项目素材智能体 | 生成结果可填回侧栏并保存 |
 
 同一用户同时只能有一条进行中的请求。上一条还没结束时，再发会返回「上一条请求还在处理中」。
 
@@ -26,7 +27,8 @@ flowchart TD
     Float["阅读页 AiFloat"]
   end
 
-  Float -->|"跳转，可带提问"| Main
+  Float -->|"素材齐全时打开学习面板"| LearnDock["阅读页学习智能体"]
+  LearnDock -->|"fetch 读 SSE"| StreamApi
   Main -->|"fetch 读 SSE"| StreamApi["POST /api/ai/chats/send-stream"]
   Agent -->|"fetch 读 SSE"| StreamApi
   Main -->|"停止生成"| StopApi["POST /api/ai/chats/stop"]

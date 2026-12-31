@@ -97,7 +97,7 @@ public class AiChatService {
         return new StudioRes.ChatDetail(c.getId(), c.getTitle(), c.getSkillId(), c.getModelId(),
                 messageMapper.selectList(messagesOf(c).orderByAsc(AiChatMessage::getId)).stream()
                         .map(m -> new StudioRes.ChatMessage(m.getId(), m.getRole(), m.getContent(), m.getSendTime(), m.getThinkSeconds()))
-                        .toList(), template, templateName);
+                        .toList(), template, templateName, c.getContextPayload() == null ? "" : c.getContextPayload());
     }
 
     public void delete(Integer id, Integer userId) {
@@ -113,13 +113,17 @@ public class AiChatService {
     /** 调用模型期间不占用数据库连接；成功后才保存这一轮问答 */
     public StudioRes.ChatDetail send(StudioReq.ChatSend req, Integer userId) {
         requireUser(userId);
+        StudioRes.ChatDetail refused = refuseKnowledge(req, userId);
+        if (refused != null) {
+            return refused;
+        }
         client.requireConfigured();
         if (!running.add(userId)) {
             throw new FcBusinessException(BlogErrorCodeEnum.AI_BUSY);
         }
         try {
-            SolverSkill.Hit hit = replies.resolve(PlainText.clean(req.getContent()));
-            return detail(doSend(req, userId), userId, hit == null ? null : hit.code(), hit == null ? null : hit.name());
+            SkillHit hit = skillHit(req, userId);
+            return detail(doSend(req, userId), userId, hit.code(), hit.name());
         } finally {
             running.remove(userId);
         }
@@ -144,6 +148,7 @@ public class AiChatService {
         if (skillId != null && skill == null) {
             throw badRequest("该技能已下线，请新建一个对话");
         }
+        requireProjectMaterials(skill, userId);
         requireSkillAccess(skill, userId);
         Integer modelId = skill != null && skill.getModelId() != null ? skill.getModelId() : req.getModelId();
         if (modelId == null && chat != null && models.containsKey(chat.getModelId())) {
@@ -164,7 +169,15 @@ public class AiChatService {
         if (hit != null) {
             context.add(new AiClient.Message("system", hit.content()));
         }
-        if (chat != null) {
+        ProjectMaterialSkill.Hit material = ProjectMaterialSkill.resolve(skill, content, sceneText);
+        if (material != null) {
+            context.add(new AiClient.Message("system", material.content()));
+        }
+        StudyAgentSkill.Hit study = StudyAgentSkill.resolve(skill, content, sceneText);
+        if (study != null) {
+            context.add(new AiClient.Message("system", study.content()));
+        }
+        if (chat != null && !singleTurn(skill)) {
             List<AiChatMessage> recent = messageMapper.selectList(messagesOf(chat)
                     .orderByDesc(AiChatMessage::getId).last("LIMIT " + CONTEXT_MESSAGES));
             Collections.reverse(recent);
@@ -182,6 +195,13 @@ public class AiChatService {
     public StudioRes.ChatDetail sendStream(StudioReq.ChatSend req, Integer userId,
                                            java.util.function.Consumer<String> onDelta) {
         requireUser(userId);
+        StudioRes.ChatDetail refused = refuseKnowledge(req, userId);
+        if (refused != null) {
+            if (onDelta != null) {
+                onDelta.accept(StudyAgentSkill.REFUSE);
+            }
+            return refused;
+        }
         client.requireConfigured();
         if (!running.add(userId)) {
             throw new FcBusinessException(BlogErrorCodeEnum.AI_BUSY);
@@ -190,7 +210,7 @@ public class AiChatService {
         handles.put(userId, handle);
         StringBuilder partial = new StringBuilder();
         try {
-            SolverSkill.Hit hit = replies.resolve(PlainText.clean(req.getContent()));
+            SkillHit hit = skillHit(req, userId);
             java.util.function.Consumer<String> tap = delta -> {
                 if (delta != null && !delta.isEmpty()) {
                     partial.append(delta);
@@ -199,7 +219,7 @@ public class AiChatService {
                     onDelta.accept(delta);
                 }
             };
-            return detail(doSendStream(req, userId, tap, handle), userId, hit == null ? null : hit.code(), hit == null ? null : hit.name());
+            return detail(doSendStream(req, userId, tap, handle), userId, hit.code(), hit.name());
         } catch (FcBusinessException e) {
             if (handle.cancelled()) {
                 throw new StoppedException(partial.toString());
@@ -272,6 +292,65 @@ public class AiChatService {
                             List<AiClient.Message> context, String payload) {
     }
 
+    private SkillHit skillHit(StudioReq.ChatSend req, Integer userId) {
+        String content = PlainText.clean(req.getContent());
+        SolverSkill.Hit solver = replies.resolve(content);
+        if (solver != null) {
+            return new SkillHit(solver.code(), solver.name());
+        }
+        AiChat chat = req.getChatId() == null ? null : mapper.selectOne(mine(userId).eq(AiChat::getId, req.getChatId()));
+        Integer skillId = chat == null ? req.getSkillId() : chat.getSkillId();
+        Map<Integer, AiModel> models = config.models();
+        Map<Integer, AiPrompt> prompts = config.prompts(AiConfigService.CHAT);
+        AiSkill skill = skillId == null ? null : config.skills(prompts, models).get(skillId);
+        String payload = scenes.payload(req, chat);
+        String sceneText = "";
+        try {
+            sceneText = scenes.text(skill, payload, userId);
+        } catch (RuntimeException ignored) {
+            sceneText = "";
+        }
+        ProjectMaterialSkill.Hit material = ProjectMaterialSkill.resolve(skill, content, sceneText);
+        if (material != null) {
+            return new SkillHit(material.code(), material.name());
+        }
+        StudyAgentSkill.Hit study = StudyAgentSkill.resolve(skill, content, sceneText);
+        return study == null ? new SkillHit(null, null) : new SkillHit(study.code(), study.name());
+    }
+
+    private static boolean singleTurn(AiSkill skill) {
+        return StudyAgentSkill.isLearnSkill(skill) || ProjectMaterialSkill.isProjectSkill(skill);
+    }
+
+    private StudioRes.ChatDetail refuseKnowledge(StudioReq.ChatSend req, Integer userId) {
+        String content = ThesisService.required(PlainText.clean(req.getContent()), "请输入内容");
+        AiChat chat = req.getChatId() == null ? null : require(req.getChatId(), userId);
+        Integer skillId = chat == null ? req.getSkillId() : chat.getSkillId();
+        Map<Integer, AiModel> models = config.models();
+        Map<Integer, AiPrompt> prompts = config.prompts(AiConfigService.CHAT);
+        AiSkill skill = skillId == null ? null : config.skills(prompts, models).get(skillId);
+        if (!StudyAgentSkill.refuseKnowledge(skill, content)) {
+            return null;
+        }
+        requireProjectMaterials(skill, userId);
+        requireSkillAccess(skill, userId);
+        String payload = scenes.payload(req, chat);
+        scenes.text(skill, payload, userId);
+        Integer modelId = skill != null && skill.getModelId() != null ? skill.getModelId() : req.getModelId();
+        if (modelId == null && chat != null && models.containsKey(chat.getModelId())) {
+            modelId = chat.getModelId();
+        }
+        AiModel model = models.isEmpty() ? null : AiConfigService.pickModel(models, modelId);
+        if (model == null) {
+            throw badRequest("暂无可用的 AI 模型");
+        }
+        Integer id = persist(userId, chat, skillId, skill, model, 0, content, StudyAgentSkill.REFUSE, 1, payload);
+        return detail(id, userId, "study_knowledge_refuse", "拒绝回答");
+    }
+
+    private record SkillHit(String code, String name) {
+    }
+
     private void requireSkillAccess(AiSkill skill, Integer userId) {
         if (skill == null) {
             return;
@@ -279,6 +358,12 @@ public class AiChatService {
         int level = skill.getAccessLevel() == null ? 0 : skill.getAccessLevel();
         if (level > 0 && !CommunitySupport.isVip(userMapper.selectById(userId))) {
             throw badRequest(level >= 2 ? "当前场景需SVIP才可使用" : "当前场景需VIP才可使用");
+        }
+    }
+
+    private void requireProjectMaterials(AiSkill skill, Integer userId) {
+        if (ProjectMaterialSkill.isLearnSkill(skill) && !scenes.materialsReady(userId)) {
+            throw badRequest(ProjectMaterialSkill.MATERIALS_HINT);
         }
     }
 
@@ -301,6 +386,7 @@ public class AiChatService {
         if (skillId != null && skill == null) {
             throw badRequest("该技能已下线，请新建一个对话");
         }
+        requireProjectMaterials(skill, userId);
         requireSkillAccess(skill, userId);
         Integer modelId = skill != null && skill.getModelId() != null ? skill.getModelId() : req.getModelId();
         if (modelId == null && chat != null && models.containsKey(chat.getModelId())) {
@@ -320,7 +406,15 @@ public class AiChatService {
         if (hit != null) {
             context.add(new AiClient.Message("system", hit.content()));
         }
-        if (chat != null) {
+        ProjectMaterialSkill.Hit material = ProjectMaterialSkill.resolve(skill, content, sceneText);
+        if (material != null) {
+            context.add(new AiClient.Message("system", material.content()));
+        }
+        StudyAgentSkill.Hit study = StudyAgentSkill.resolve(skill, content, sceneText);
+        if (study != null) {
+            context.add(new AiClient.Message("system", study.content()));
+        }
+        if (chat != null && !singleTurn(skill)) {
             List<AiChatMessage> recent = messageMapper.selectList(messagesOf(chat)
                     .orderByDesc(AiChatMessage::getId).last("LIMIT " + CONTEXT_MESSAGES));
             Collections.reverse(recent);

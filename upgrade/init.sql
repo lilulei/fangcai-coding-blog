@@ -629,6 +629,7 @@ CREATE TABLE IF NOT EXISTS `user_favorite` (
     `target_type` tinyint(4) NOT NULL DEFAULT '1' COMMENT '对象类型：1-文章 2-知识卡片 3-题目 4-AI会话 5-AI回复',
     `target_id` int(11) unsigned NOT NULL COMMENT '对象ID',
     `favorite_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '收藏时间',
+    `remark` varchar(200) NOT NULL DEFAULT '' COMMENT '收藏备注，选填，最多 200 字',
     `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     PRIMARY KEY (`id`),
@@ -759,7 +760,7 @@ CREATE TABLE IF NOT EXISTS `thesis_project` (
     `name` varchar(100) NOT NULL COMMENT '项目名称',
     `role_name` varchar(64) NOT NULL DEFAULT '' COMMENT '担任角色',
     `period` varchar(64) NOT NULL DEFAULT '' COMMENT '项目周期',
-    `summary` varchar(3000) NOT NULL DEFAULT '' COMMENT '项目背景与职责',
+    `summary` mediumtext NOT NULL COMMENT '项目背景与职责',
     `edit_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '最近编辑时间',
     `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
@@ -2366,6 +2367,10 @@ SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_S
 PREPARE fc_stmt FROM @fc_ddl;
 EXECUTE fc_stmt;
 DEALLOCATE PREPARE fc_stmt;
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'user_favorite' AND COLUMN_NAME = 'remark') = 0, 'ALTER TABLE `user_favorite` ADD COLUMN `remark` varchar(200) NOT NULL DEFAULT '''' COMMENT ''收藏备注，选填，最多 200 字''', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
 SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'user_message' AND COLUMN_NAME = 'id') = 0, 'ALTER TABLE `user_message` ADD COLUMN `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT ''主键ID''', 'SELECT 1');
 PREPARE fc_stmt FROM @fc_ddl;
 EXECUTE fc_stmt;
@@ -2674,7 +2679,11 @@ SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_S
 PREPARE fc_stmt FROM @fc_ddl;
 EXECUTE fc_stmt;
 DEALLOCATE PREPARE fc_stmt;
-SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'thesis_project' AND COLUMN_NAME = 'summary') = 0, 'ALTER TABLE `thesis_project` ADD COLUMN `summary` varchar(3000) NOT NULL DEFAULT '''' COMMENT ''项目背景与职责''', 'SELECT 1');
+SET @fc_ddl := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'thesis_project' AND COLUMN_NAME = 'summary') = 0, 'ALTER TABLE `thesis_project` ADD COLUMN `summary` mediumtext NOT NULL COMMENT ''项目背景与职责''', 'SELECT 1');
+PREPARE fc_stmt FROM @fc_ddl;
+EXECUTE fc_stmt;
+DEALLOCATE PREPARE fc_stmt;
+SET @fc_ddl := IF((SELECT DATA_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'thesis_project' AND COLUMN_NAME = 'summary') IN ('varchar', 'char', 'tinytext', 'text'), 'ALTER TABLE `thesis_project` MODIFY COLUMN `summary` mediumtext NOT NULL COMMENT ''项目背景与职责''', 'SELECT 1');
 PREPARE fc_stmt FROM @fc_ddl;
 EXECUTE fc_stmt;
 DEALLOCATE PREPARE fc_stmt;

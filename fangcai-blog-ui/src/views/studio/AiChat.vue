@@ -78,13 +78,42 @@
           </div>
 
           <div ref="scroller" class="stream">
-            <div v-if="!chat && !pending" class="welcome">
-              <p>{{ skill?.description || GENERAL.description }}</p>
-              <p v-if="model" class="bc-muted">{{ cost ? `本场景每轮扣减 ${cost} 积分，回复成功后才扣减` : '本场景对话免费' }}</p>
+            <div v-if="!chat && !pending" class="welcome" :class="{'project-welcome': projectScene}">
+              <template v-if="projectScene">
+                <span class="welcome-tag">秋雨 AI-项目素材智能体</span>
+                <h3>没有自己的项目？秋雨AI-助你轻松构建</h3>
+                <p>小伙伴，你好呀！</p>
+                <p>我是秋雨AI-项目素材智能体，我会根据你已有的项目素材或者给定的项目主题创建高质量的项目素材，便于你后续持续学习！</p>
+                <p>在这个场景下，我是单轮对话模式，不记忆历史对话-综合效果更佳！</p>
+                <p>我很便宜，每次对话仅消耗5积分，请放心使用~</p>
+                <p>输入框底部有秋雨推荐的2个高质量问题哟，可供快捷使用~</p>
+                <p>你可以直接将我输出结果复制到你的项目中，保存即可~</p>
+              </template>
+              <template v-else-if="learnScene">
+                <span class="welcome-tag">秋雨 AI-学习智能体</span>
+                <h3>技术+业务，秋雨AI 助你高效学习</h3>
+                <p>小伙伴，你好呀！</p>
+                <p>我是秋雨AI-学习智能体，我会结合你的项目素材和当前文章，讲解技术知识在业务场景中的应用方案与实现细节。</p>
+                <p>在这个场景下，我是单轮对话模式，不记忆历史对话-综合效果更佳！</p>
+                <p>我很便宜，每次对话仅消耗1积分，请放心使用~</p>
+                <p>输入框底部有秋雨推荐的3个高质量问题哟，可供快捷使用~</p>
+              </template>
+              <template v-else>
+                <p>{{ skill?.description || GENERAL.description }}</p>
+                <p v-if="model" class="bc-muted">{{ cost ? `本场景每轮扣减 ${cost} 积分，回复成功后才扣减` : '本场景对话免费' }}</p>
+              </template>
             </div>
             <div v-for="m in chat?.messages || []" :key="m.id" :class="['msg', m.role]" data-test="chat-msg">
+              <div v-if="projectScene" class="msg-meta">
+                <b>{{ m.role === 'user' ? '我' : '秋雨 AI 智能体' }}</b>
+                <small>{{ shortTime(m.time) }}</small>
+              </div>
               <MarkdownView v-if="m.role === 'assistant'" :id="'chat-md-' + m.id" :content="m.content"/>
               <p v-else class="cm-text">{{ m.content }}</p>
+              <div v-if="projectScene" class="msg-acts">
+                <button type="button" @click="copyText(m.content, false)">复制</button>
+                <button type="button" @click="copyText(m.content, true)">复制MD</button>
+              </div>
             </div>
             <template v-if="pending">
               <div class="msg user"><p class="cm-text">{{ pending }}</p></div>
@@ -99,13 +128,62 @@
           <p v-if="short && !sending" class="bc-muted">
             积分不够了。<router-link to="/normal-points" class="link">去赚取积分</router-link>
           </p>
-          <div class="composer">
-            <el-input v-model="input" type="textarea" :autosize="{minRows: 2, maxRows: 6}" maxlength="4000"
-                      aria-label="消息内容" :disabled="!!blocked || sending"
-                      :placeholder="blocked || skill?.placeholder || '输入你的问题，Enter 发送，Shift+Enter 换行'"
-                      @keydown.enter.exact="onEnter"/>
-            <el-button v-if="sending" data-test="chat-stop" @click="stop">停止生成</el-button>
-            <el-button v-else type="primary" :disabled="!!blocked || !input.trim()" @click="send">发送</el-button>
+          <div v-if="projectScene && latestReply" class="result-bar" data-test="project-result-bar">
+            <p class="context" data-test="project-context">
+              <b>项目素材智能体</b>
+              <span>关联信息</span>
+              <span>项目：{{ projectName || '未选择' }}</span>
+            </p>
+            <div class="result-acts">
+              <button type="button" data-test="copy-result" @click="copyText(latestReply, false)">复制</button>
+              <button type="button" data-test="copy-result-md" @click="copyText(latestReply, true)">复制MD</button>
+              <button type="button" data-test="fav-chat" :class="{on: favorited}" @click="onFavorite">
+                {{ favorited ? '★ 已收藏' : '☆ 收藏' }}
+              </button>
+              <button type="button" data-test="fill-project" @click="fillProject">填入我的项目</button>
+            </div>
+          </div>
+          <div v-if="learnScene" class="result-bar" data-test="learn-result-bar">
+            <p class="context" data-test="learn-context">
+              <b>学习智能体</b>
+              <span>关联信息</span>
+              <span>文章：{{ articleTitle || '未选择' }}</span>
+            </p>
+          </div>
+          <div class="composer" :class="{'project-composer': projectScene || learnScene}">
+            <el-input v-model="input" type="textarea" :autosize="{minRows: 2, maxRows: 6}" maxlength="5000"
+                      data-test="chat-input" aria-label="消息内容" :disabled="!!blocked || sending"
+                      :placeholder="blocked || ((projectScene || learnScene) ? '给 秋雨 AI 发送消息（最多5000字输入）' : (skill?.placeholder || '输入你的问题，Enter 发送，Shift+Enter 换行'))"
+                      @keydown.enter.exact="onEnter" @keydown.ctrl.enter.prevent="send" @keydown.meta.enter.prevent="send"/>
+            <div v-if="learnScene" class="project-bar">
+              <div class="quick">
+                <button type="button" data-test="fill-study-apply" @click="fill(STUDY_APPLY_FILL)">技术在项目中的应用</button>
+                <button type="button" data-test="fill-study-knowledge" @click="fill(STUDY_KNOWLEDGE_FILL)">讲解指定的知识点</button>
+                <button type="button" data-test="fill-study-case" @click="fill(STUDY_CASE_FILL)">案例模拟题</button>
+              </div>
+              <div class="send-side">
+                <small>{{ input.length }}/5000</small>
+                <small>Ctrl+Enter</small>
+                <el-button v-if="sending" data-test="chat-stop" @click="stop">停止生成</el-button>
+                <button v-else type="button" class="go" data-test="chat-send" :disabled="!!blocked || !input.trim()" @click="send">发送</button>
+              </div>
+            </div>
+            <div v-else-if="projectScene" class="project-bar">
+              <div class="quick">
+                <button type="button" data-test="fill-no-project" @click="fill(NO_PROJECT_FILL)">我没有项目</button>
+                <button type="button" data-test="fill-optimize" @click="fill(OPTIMIZE_FILL)">优化我的项目</button>
+              </div>
+              <div class="send-side">
+                <small>{{ input.length }}/5000</small>
+                <small>Ctrl+Enter</small>
+                <el-button v-if="sending" data-test="chat-stop" @click="stop">停止生成</el-button>
+                <button v-else type="button" class="go" data-test="chat-send" :disabled="!!blocked || !input.trim()" @click="send">发送</button>
+              </div>
+            </div>
+            <template v-else>
+              <el-button v-if="sending" data-test="chat-stop" @click="stop">停止生成</el-button>
+              <el-button v-else type="primary" :disabled="!!blocked || !input.trim()" @click="send">发送</el-button>
+            </template>
           </div>
         </section>
       </div>
@@ -129,6 +207,8 @@
           </template>
         </div>
       </el-dialog>
+      <ProjectMaterialGate v-model="gate"/>
+      <AiFavoriteDialog v-model="favOpen" :saving="favSaving" @confirm="confirmFavorite"/>
     </template>
   </StudioShell>
 </template>
@@ -137,11 +217,17 @@
 import {computed, nextTick, ref} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import {ElMessage} from 'element-plus'
-import {aiApi} from '@/api/studioApi.js'
+import {aiApi, thesisApi} from '@/api/studioApi.js'
+import communityApi from '@/api/communityApi.js'
 import MarkdownView from '@/views/bootcamp/MarkdownView.vue'
 import AiAgentMark from '@/components/vue/AiAgentMark.vue'
+import ProjectMaterialGate from '@/components/vue/ProjectMaterialGate.vue'
+import AiFavoriteDialog from '@/components/vue/AiFavoriteDialog.vue'
 import StudioShell from './StudioShell.vue'
 import {attempt, confirmAction, isValidId, shortTime, useAuthReload, useLoader} from './useStudio.js'
+import {NO_PROJECT_FILL, OPTIMIZE_FILL, STUDY_APPLY_FILL, STUDY_CASE_FILL, STUDY_KNOWLEDGE_FILL, articleIdOf, loadMaterialsReady, projectIdOf} from './projectMaterials.js'
+import {openProjectDock} from './studyDock.js'
+import articleApi from '@/api/articleApi.js'
 
 const GENERAL = {id: null, title: '通用聊天', description: '适合自由问答、思路讨论和通用问题咨询。', modelId: null,
   accessLevel: 2, needContext: false, exampleQuery: '你好，我是你的通用聊天助手，你可以随意提问。',
@@ -183,6 +269,21 @@ const scenes = computed(() => {
 const skill = computed(() => status.value?.skills.find(s => s.id === (chat.value ? chat.value.skillId : skillId.value)))
 const sceneHint = ref('')
 const sceneContext = ref({})
+const gate = ref(false)
+const projectName = ref('')
+const favorited = ref(false)
+const favOpen = ref(false)
+const favSaving = ref(false)
+const projectScene = computed(() => (skill.value?.title || '') === '项目素材智能体')
+const learnScene = computed(() => (skill.value?.title || '') === '学习智能体')
+const articleTitle = ref('')
+const latestReply = computed(() => {
+  const list = chat.value?.messages || []
+  for (let i = list.length - 1; i >= 0; i--) {
+    if (list[i].role === 'assistant') return list[i].content
+  }
+  return ''
+})
 const memberOk = (s) => !s.accessLevel || !!status.value?.vip
 const blockedReason = (s) => {
   if (s.needContext && !hasContext(s)) return s.entryHint || '请从对应页面进入'
@@ -252,11 +353,21 @@ const {loading, error, load} = useLoader(async () => {
   sendError.value = ''
   apply(c)
   sceneContext.value = readContext(route.query)
+  if (c?.contextPayload) {
+    const fromChat = projectIdOf(c.contextPayload)
+    const fromArticle = articleIdOf(c.contextPayload)
+    sceneContext.value = {
+      ...sceneContext.value,
+      ...(fromChat ? {projectId: fromChat} : {}),
+      ...(fromArticle ? {articleId: fromArticle} : {}),
+    }
+  }
   sceneHint.value = ''
+  await refreshProjectMeta()
   if (!id && typeof route.query.q === 'string' && route.query.q.trim()) input.value = route.query.q.trim()
   if (!id && typeof route.query.scene === 'string') {
     const pickedScene = scenes.value.find(s => s.title === route.query.scene)
-    if (pickedScene) choose(pickedScene, true)
+    if (pickedScene) await choose(pickedScene, true)
   }
   return true
 })
@@ -272,7 +383,83 @@ const open = (id) => {
   input.value = ''
   router.push(id ? `/ai-chat/${id}` : '/ai-chat')
 }
-const choose = (s, fromEntry = false) => {
+const refreshProjectMeta = async () => {
+  const id = sceneContext.value.projectId
+  if (!id) {
+    projectName.value = ''
+  } else {
+    const list = await thesisApi.projects().catch(() => [])
+    projectName.value = list.find(p => p.id === id)?.name || ''
+  }
+  if (sceneContext.value.articleId) {
+    const article = await articleApi.getPublicArticle(sceneContext.value.articleId).catch(() => null)
+    articleTitle.value = article?.title || ''
+  } else {
+    articleTitle.value = ''
+  }
+  if (chat.value?.id) {
+    const info = await communityApi.interaction(4, chat.value.id).catch(() => null)
+    favorited.value = !!info?.favorited
+  } else {
+    favorited.value = false
+  }
+}
+const fill = (text) => {
+  input.value = text
+}
+const copyText = async (text, markdown) => {
+  try {
+    await navigator.clipboard.writeText(text || '')
+    ElMessage.success(markdown ? '已复制 Markdown' : '已复制')
+  } catch {
+    ElMessage.warning('复制失败，请手动选择文本')
+  }
+}
+const onFavorite = () => {
+  if (!chat.value?.id) {
+    ElMessage.warning('生成完成后才能收藏')
+    return
+  }
+  if (favorited.value) {
+    communityApi.favorite(4, chat.value.id, false).then(() => {
+      favorited.value = false
+      ElMessage.success('已取消收藏')
+    }).catch(e => ElMessage.warning(e.message || '取消收藏失败'))
+    return
+  }
+  favOpen.value = true
+}
+const fillProject = async () => {
+  if (!latestReply.value) return
+  openProjectDock({projectId: sceneContext.value.projectId, draft: latestReply.value})
+}
+const confirmFavorite = async (remark) => {
+  if (!chat.value?.id) return
+  favSaving.value = true
+  try {
+    await communityApi.favorite(4, chat.value.id, true, remark)
+    favorited.value = true
+    favOpen.value = false
+    ElMessage.success('已收藏')
+  } catch (e) {
+    ElMessage.warning(e.message || '收藏失败')
+  } finally {
+    favSaving.value = false
+  }
+}
+const choose = async (s, fromEntry = false) => {
+  if (s.title === '学习智能体') {
+    try {
+      const {ready} = await loadMaterialsReady()
+      if (!ready) {
+        gate.value = true
+        return
+      }
+    } catch (e) {
+      ElMessage.warning(e.message || '暂时无法确认项目素材')
+      return
+    }
+  }
   const reason = blockedReason(s)
   if (reason) {
     picking.value = true
@@ -290,6 +477,7 @@ const choose = (s, fromEntry = false) => {
     apply(null)
     router.push('/ai-chat')
   }
+  await refreshProjectMeta()
 }
 const onEnter = (e) => {
   if (e.isComposing) return
@@ -327,10 +515,20 @@ const send = async () => {
     pending.value = ''
     streamText.value = ''
     status.value.usedToday++
-    status.value.balance -= spent
+    if (c.template !== 'study_knowledge_refuse') status.value.balance -= spent
     started.value = false
     apply(c)
     chats.value = [{id: c.id, title: c.title, lastTime: c.messages.at(-1)?.time}, ...chats.value.filter(x => x.id !== c.id)]
+    if (c.contextPayload) {
+      const fromChat = projectIdOf(c.contextPayload)
+      const fromArticle = articleIdOf(c.contextPayload)
+      sceneContext.value = {
+        ...sceneContext.value,
+        ...(fromChat ? {projectId: fromChat} : {}),
+        ...(fromArticle ? {articleId: fromArticle} : {}),
+      }
+    }
+    await refreshProjectMeta()
     if (route.name === 'aiChat' && route.params.id !== String(c.id)) router.replace(`/ai-chat/${c.id}`)
   } catch (e) {
     const stopped = e.stopped || e.name === 'AbortError'
@@ -612,6 +810,21 @@ const goUsage = (p) => {
   align-items: flex-end;
   gap: 10px;
 }
+.project-composer { display: block; }
+.welcome-tag { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #ecf5ff; color: #409eff; font-size: 12px; }
+.project-welcome, .welcome { text-align: left; }
+.project-welcome h3, .welcome h3 { margin: 10px 0; }
+.msg-meta, .msg-acts, .result-bar, .project-bar, .result-acts { display: flex; gap: 8px; align-items: center; }
+.msg-acts, .result-acts { justify-content: flex-end; }
+.msg-acts button, .result-acts button, .quick button { border: 0; background: none; color: #409eff; cursor: pointer; }
+.quick button { border: 1px solid #f3d19e; background: #fdf6ec; color: #e6a23c; border-radius: 999px; padding: 4px 10px; }
+.result-bar { justify-content: space-between; padding: 8px 0; border-top: 1px solid #ebeef5; }
+.context { margin: 0; color: #606266; font-size: 12px; }
+.context b { color: #409eff; margin-right: 8px; }
+.project-bar { justify-content: space-between; margin-top: 8px; }
+.send-side { display: flex; align-items: center; gap: 8px; color: #c0c4cc; font-size: 12px; }
+.go { width: 36px; height: 36px; border: 0; border-radius: 50%; background: #e6a23c; color: #fff; cursor: pointer; }
+.result-acts button.on { color: #e6a23c; font-weight: 700; }
 
 @media (max-width: 768px) {
   .layout {

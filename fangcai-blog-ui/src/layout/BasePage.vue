@@ -280,6 +280,7 @@
     </div>
   </el-dialog>
 
+  <StudyDock/>
 </template>
 
 <script setup>
@@ -294,6 +295,7 @@ import {useMobile} from "@/components/js/UseMobile.js";
 import {navItems, userEntries} from "@/router/navigation.js";
 import {refreshUnread, unreadCount} from "@/stores/unreadStore.js";
 import {firstAdminPath, needsLogin} from "@/router/registry.js";
+import StudyDock from "@/components/vue/StudyDock.vue";
 
 // 本地微信登录测试面板只在开发环境加载，生产构建中不包含
 const DevWxLoginPanel = import.meta.env.DEV

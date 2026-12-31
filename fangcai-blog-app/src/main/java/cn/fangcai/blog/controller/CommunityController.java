@@ -55,8 +55,9 @@ public class CommunityController {
 
     @Operation(summary = "收藏或取消收藏")
     @PutMapping("/favorites/{type}/{id}/{on}")
-    public FcResult<Boolean> favorite(@PathVariable Integer type, @PathVariable Integer id, @PathVariable Boolean on) {
-        return FcResult.SUCCESS(community.setFavorite(type, id, on, me()));
+    public FcResult<Boolean> favorite(@PathVariable Integer type, @PathVariable Integer id, @PathVariable Boolean on,
+                                      @RequestParam(required = false) String remark) {
+        return FcResult.SUCCESS(community.setFavorite(type, id, on, me(), remark));
     }
 
     @Operation(summary = "我的收藏")

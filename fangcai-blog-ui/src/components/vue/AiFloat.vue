@@ -2,35 +2,42 @@
   <button type="button" class="ai-float" data-test="ai-float" aria-label="打开学习智能体" @click="open">
     <AiAgentMark kind="learn" label="学习智能体" compact/>
   </button>
+  <ProjectMaterialGate v-model="gate"/>
 </template>
 
 <script setup>
-import {useRouter} from 'vue-router'
+import {ref} from 'vue'
 import {ElMessage} from 'element-plus'
-import {aiApi} from '@/api/studioApi.js'
 import AiAgentMark from '@/components/vue/AiAgentMark.vue'
+import ProjectMaterialGate from '@/components/vue/ProjectMaterialGate.vue'
+import {loadMaterialsReady} from '@/views/studio/projectMaterials.js'
+import {openLearnDock} from '@/views/studio/studyDock.js'
+import articleApi from '@/api/articleApi.js'
 
 const props = defineProps({
   prompt: {type: String, default: ''},
   articleId: {type: Number, default: null},
   learnCardId: {type: Number, default: null},
 })
-const router = useRouter()
+const gate = ref(false)
 
 const open = async () => {
   try {
-    const status = await aiApi.status()
-    if (!status.ready) {
-      ElMessage.warning(status.configured ? '暂无可用的 AI 模型，暂时不能对话' : 'AI 服务尚未配置，暂时不能对话')
+    const {ready} = await loadMaterialsReady()
+    if (!ready) {
+      gate.value = true
+      return
     }
   } catch (e) {
-    ElMessage.warning(e.message || '暂时无法确认 AI 服务状态')
+    ElMessage.warning(e.message || '暂时无法确认项目素材')
+    return
   }
-  const query = {scene: '学习智能体'}
-  if (props.articleId) query.articleId = String(props.articleId)
-  if (props.learnCardId) query.learnCardId = String(props.learnCardId)
-  if (props.prompt) query.q = props.prompt
-  router.push({path: '/ai-chat', query})
+  let articleTitle = ''
+  if (props.articleId) {
+    const article = await articleApi.getPublicArticle(props.articleId).catch(() => null)
+    articleTitle = article?.title || ''
+  }
+  openLearnDock({articleId: props.articleId, learnCardId: props.learnCardId, articleTitle})
 }
 </script>
 
