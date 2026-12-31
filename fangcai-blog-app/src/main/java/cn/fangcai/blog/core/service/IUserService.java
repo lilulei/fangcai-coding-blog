@@ -29,6 +29,11 @@ public interface IUserService {
 
     UserRes register(String loginName, String wxOpenId, String password);
 
+    /**
+     * 给默认账号补上超级管理员和未过期会员。已有角色不重复插入，已有更长的会员期不改短。
+     */
+    void ensureDefaultAdminAccess(String loginName);
+
     Boolean editUser(UserEditReq uptReq);
 
     // 新增分页查询用户方法

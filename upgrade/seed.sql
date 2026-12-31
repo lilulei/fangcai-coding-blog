@@ -8710,3 +8710,24 @@ WHERE @uid IS NOT NULL AND @analystBc IS NOT NULL
   AND NOT EXISTS (SELECT 1 FROM bootcamp_user WHERE user_id = @uid AND bootcamp_id = @analystBc);
 
 COMMIT;
+
+-- 默认账号 ToHeroAdmin：若启动已创建，补上超级管理员和未过期会员。
+-- tester、peer 不在这里改角色。peer 继续保持普通用户。
+-- 可重复执行：不插入重复角色，会员仍有效时不改到期时间，不把更长的会员期改短。
+START TRANSACTION;
+
+SET @now = UTC_TIMESTAMP() + INTERVAL 8 HOUR;
+SET @admin_id = (SELECT id FROM `user` WHERE login_name = 'ToHeroAdmin' AND is_deleted = 0 LIMIT 1);
+INSERT INTO user_role (user_id, role_id, operator)
+SELECT @admin_id, 1, @admin_id FROM DUAL
+WHERE @admin_id IS NOT NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM user_role
+    WHERE user_id = @admin_id AND role_id = 1 AND is_deleted = 0
+  );
+UPDATE `user`
+SET vip_end_time = @now + INTERVAL 100 YEAR
+WHERE @admin_id IS NOT NULL AND id = @admin_id
+  AND (vip_end_time IS NULL OR vip_end_time < @now);
+
+COMMIT;

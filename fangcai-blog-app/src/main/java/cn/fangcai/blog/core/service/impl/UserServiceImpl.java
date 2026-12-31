@@ -37,6 +37,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -184,6 +185,37 @@ public class UserServiceImpl implements IUserService, IAuthService {
         userRole.setOperator(newUser.getId());
         userRoleRepository.save(userRole);
         return this.getById(newUser.getId());
+    }
+
+    @Override
+    @Transactional
+    public void ensureDefaultAdminAccess(String loginName) {
+        if (StrUtil.isBlank(loginName)) {
+            return;
+        }
+        User user = userRepository.lambdaQuery().eq(User::getLoginName, loginName).one();
+        if (user == null) {
+            return;
+        }
+        boolean hasSuperAdmin = userRoleRepository.lambdaQuery()
+                .eq(UserRole::getUserId, user.getId())
+                .eq(UserRole::getRoleId, SUPER_ADMIN_ROLE_ID)
+                .exists();
+        if (!hasSuperAdmin) {
+            UserRole userRole = new UserRole();
+            userRole.setUserId(user.getId());
+            userRole.setRoleId(SUPER_ADMIN_ROLE_ID);
+            userRole.setOperator(user.getId());
+            userRoleRepository.save(userRole);
+        }
+        LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Shanghai"));
+        // 会员到期时间为空或已过期时补上；仍有效则保持原到期时间，避免把更长的会员期改短。
+        if (user.getVipEndTime() == null || !user.getVipEndTime().isAfter(now)) {
+            userRepository.lambdaUpdate()
+                    .eq(User::getId, user.getId())
+                    .set(User::getVipEndTime, now.plusYears(100))
+                    .update();
+        }
     }
 
     @Override

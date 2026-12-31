@@ -10,7 +10,7 @@
 | 文章阅读、搜索 | `/article/:id` | `Article.vue`、`BasePage.vue` | `/article/public/{id}`、`/article/public/page` | `article`、`article_detail` | `/admin/article` | 部分。搜索弹窗有关键词和语义两种；关键词只匹配标题，语义匹配标题和摘要。正文里的视频铺满内容区播放。有 PDF 时阅读页只按原页展示，识别文字稿不出现在前台 |
 | 教程 | `/courses`、`/course/:id/:articleId?` | `CourseList.vue`、`Course.vue` | `/article/public/course/*` | `course`、`course_detail` | `/admin/course` | 已上线。列表每条只有「编辑」和「删除」。点「编辑」后可改教程名称、封面、阅读数、顺序和发布状态，并管理该教程关联的文章。封面上传图片，大小上限走 `blog-app-config.media-max-file-size`，上传成功后把地址写入封面。课程阅读页布局见训练营教程阅读页 |
 | 资源友链 | `/website` | `FcWebsite.vue` | `/website/public/*` | `website`、`website_cate` | `/admin/website` | 已上线。站点图片上传文件，大小上限走 `blog-app-config.media-max-file-size`，上传成功后把地址写入站点图片 |
-| 登录、VIP | 登录弹窗 | `BasePage.vue` | `/login/*`、`/user/exchangeVip/{token}`、`/user/{id}/bootcamps` | `user`、`vip_token`、`bootcamp_user` | `/admin/user` | 已上线。用户列表可查看角色，分配角色，绑定或取消绑定正式训练营，并由管理员重置密码。绑定训练营只能由管理员操作 |
+| 登录、VIP | 登录弹窗 | `BasePage.vue` | `/login/*`、`/user/exchangeVip/{token}`、`/user/{id}/bootcamps` | `user`、`vip_token`、`bootcamp_user` | `/admin/user` | 已上线。默认账号 `ToHeroAdmin` 在启动或再次执行 `upgrade/init.sql`、`upgrade/seed.sql` 后拥有超级管理员，并且会员未过期，可进后台，也可使用前台需 VIP 和标了 SVIP 的功能。用户列表可查看角色，分配角色，绑定或取消绑定正式训练营，并由管理员重置密码。绑定训练营只能由管理员操作 |
 | 角色、菜单权限 | — | `admin/AdminRole.vue` | `/role/*`、`/menu/list`、`/user/{id}/roles` | `role`、`menu`、`role_menu`、`user_role` | `/admin/role` | 已上线。点「编辑」可同时改角色名、顺序和菜单权限。超级管理员固定拥有全部菜单，默认角色不能删除 |
 | 权限、日志、微信 | — | 后台菜单 | `/menu`、`/role`、`/log/page`、`/wechat` | `menu`、`role`、`log_record`、`config_wechat` | `/admin/logs` | 已上线 |
 

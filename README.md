@@ -111,13 +111,7 @@ fangcai-coding-blog
    | `fangcai.db.pwd` | 密码 | `123456` |
    | `wx.token` | 微信 Token，`BlogAppProperties` 有 `@NotBlank` 校验，**缺失会启动失败** | dev 默认 `test` |
 
-2. **首次启动会自动创建超管账号**：`AppStartListener` 检测 `login_name = ToHeroAdmin`，不存在则注册并**随机生成 16 位密码打印在启动日志里**（`ERROR` 级别，注意去日志里捞），但**不会自动授权**，需要手工执行一次授权 SQL：
-
-   ```sql
-   INSERT INTO user_role (user_id, role_id, operator)
-   VALUES ((SELECT id FROM user WHERE login_name = 'ToHeroAdmin'),
-           (SELECT id FROM role WHERE name = '超级管理员'), 1);
-   ```
+2. **首次启动会自动创建默认账号**：`AppStartListener` 检测 `login_name = ToHeroAdmin`，不存在则注册并**随机生成 16 位密码打印在启动日志里**（`ERROR` 级别，注意去日志里捞）。启动后会给该账号补上超级管理员，并在会员为空或已过期时开通未过期会员。已存在的账号也会补上。重复启动不插入重复角色，也不把已有更长的会员期改短。`upgrade/init.sql` 和 `upgrade/seed.sql` 在账号已存在时做同样的补齐。
 
 3. **角色 ID 约定**：`role.id = 1` 是「超级管理员」，`role.id = 2` 是「默认角色」（`blog-app-config.default-role-id: 2`，注册用户自动绑定）。后台「用户管理 → 角色管理」可新增角色并勾选菜单权限，「用户列表」可给用户分配角色和重置密码。
 
@@ -163,7 +157,7 @@ mysql -uroot -p --default-character-set=utf8mb4 fangcai_blog < upgrade/init.sql
 mysql -uroot -p --default-character-set=utf8mb4 fangcai_blog < upgrade/seed.sql   # 可选，本地测试数据
 ```
 
-`init.sql` 和 `seed.sql` 都可重复执行。测试数据里的学习、复习、打卡、刷题、积分和站内信样例属于本地测试用户 `tester`，需开启本地微信登录测试后查看。另一位测试用户是 `peer`。`tester`（`dev-wx-mock-tester`）已绑定信息系统项目管理师、系统分析师；`peer`（`dev-wx-mock-peer`）未绑定正式训练营。
+`init.sql` 和 `seed.sql` 都可重复执行。若库里已有 `ToHeroAdmin`，这两份脚本会给它补上超级管理员和未过期会员，不改 `tester`、`peer` 的角色。测试数据里的学习、复习、打卡、刷题、积分和站内信样例属于本地测试用户 `tester`，需开启本地微信登录测试后查看。另一位测试用户是 `peer`。`tester`（`dev-wx-mock-tester`）已绑定信息系统项目管理师、系统分析师；`peer`（`dev-wx-mock-peer`）未绑定正式训练营，并保持普通用户。
 
 ### 3. 启动后端
 
@@ -192,7 +186,7 @@ java -Dfangcai.db.url=localhost:3306 \
      -jar fangcai-blog-app/target/fangcai-blog-app-1.2.20250408.jar
 ```
 
-启动成功日志会打印访问地址，并给出超管账号信息：
+启动成功日志会打印访问地址，并给出默认账号信息：
 
 ```
 Application 'fangcai-blog-app' is running! Access URLs:
@@ -202,19 +196,13 @@ Local:  http://localhost:7000
 初始化账号成功
 账号:  ToHeroAdmin
 密码:  <16 位随机串，复制保存>
+已授予超级管理员，并开通未过期会员。
 ```
 
-> 忘记密码或想重置：先从 `user` 表删除 `ToHeroAdmin` 记录，再重启应用会重新生成。
-> 想用固定密码：改成先在前端注册普通账号，再手动把 `user_role` 指向 `role_id = 1`。
+启动后该账号可以进入后台，也可以使用前台需 VIP、以及场景上标了 SVIP 的功能。账号上没有单独的 SVIP 会员，这些功能都看 `user.vip_end_time` 是否未过期。
 
-**给超管授权（必须手工执行一次）**
-
-```sql
-INSERT INTO user_role (user_id, role_id, operator)
-VALUES ((SELECT id FROM `user` WHERE login_name = 'ToHeroAdmin'),
-        (SELECT id FROM `role` WHERE name = '超级管理员'),
-        1);
-```
+> 忘记密码或想重置：先从 `user` 表删除 `ToHeroAdmin` 记录，再重启应用会重新生成，并再次授予最高权限。
+> 已有库若账号已存在：重启应用，或再执行一次 `upgrade/init.sql` / `upgrade/seed.sql`，即可补上权限。
 
 **配置 AI 模型服务（可选）**
 

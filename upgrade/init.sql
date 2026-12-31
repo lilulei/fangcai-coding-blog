@@ -5,6 +5,7 @@
 -- 用法：先建库，再执行
 --   mysql -uroot -p --default-character-set=utf8mb4 fangcai_blog < upgrade/init.sql
 -- 超级管理员账号由后端首次启动时创建，不写在本脚本里。
+-- 若该账号已存在，本脚本给它补上超级管理员和未过期会员。可重复执行：不插入重复角色，不把已有更长的会员期改短。
 
 SET NAMES utf8mb4;
 
@@ -3710,5 +3711,22 @@ WHERE a.is_deleted = 0 AND m.is_deleted = 0 AND a.picture <> ''
     SELECT 1 FROM media_file_ref r
     WHERE r.media_file_id = m.id AND r.owner_type = 'article' AND r.owner_id = a.id AND r.field = 'picture'
   );
+
+-- 默认账号 ToHeroAdmin：账号仍由后端启动创建。账号已存在时补上最高权限。
+-- 超级管理员 role_id = 1；会员到期为空或已过期时写成当前北京时间加 100 年。
+-- 仍有效的会员期保持原值。重复执行不插入重复角色。
+SET @now = UTC_TIMESTAMP() + INTERVAL 8 HOUR;
+SET @admin_id = (SELECT id FROM `user` WHERE login_name = 'ToHeroAdmin' AND is_deleted = 0 LIMIT 1);
+INSERT INTO user_role (user_id, role_id, operator)
+SELECT @admin_id, 1, @admin_id FROM DUAL
+WHERE @admin_id IS NOT NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM user_role
+    WHERE user_id = @admin_id AND role_id = 1 AND is_deleted = 0
+  );
+UPDATE `user`
+SET vip_end_time = @now + INTERVAL 100 YEAR
+WHERE @admin_id IS NOT NULL AND id = @admin_id
+  AND (vip_end_time IS NULL OR vip_end_time < @now);
 
 SET FOREIGN_KEY_CHECKS = 1;
