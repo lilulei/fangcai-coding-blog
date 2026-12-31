@@ -69,8 +69,9 @@
           <div class="send">
             <small data-test="agent-count">{{ input.length }}/5000</small>
             <small>Ctrl+Enter</small>
-            <button type="button" class="go" data-test="agent-send" aria-label="发送消息，快捷键 Ctrl+Enter"
-                    :disabled="sending || !input.trim()" @click="send">发送</button>
+            <button v-if="sending" type="button" class="go stop" data-test="agent-stop" aria-label="停止生成" @click="stop">停</button>
+            <button v-else type="button" class="go" data-test="agent-send" aria-label="发送消息，快捷键 Ctrl+Enter"
+                    :disabled="!input.trim()" @click="send">发送</button>
           </div>
         </div>
       </div>
@@ -108,6 +109,8 @@ const tocOpen = ref(false)
 const usedSkill = ref('')
 const skillLabel = computed(() => !usedSkill.value ? '尚未发送'
   : usedSkill.value === 'none' ? '未套用模板' : usedSkill.value)
+let abort = null
+const chatKey = () => `fc-ai-agent:${props.recordId || 0}:${props.paperId || 0}:${props.questionId}`
 
 const turns = computed(() => messages.value.filter(m => m.role === 'user').map(m => ({
   id: m.id,
@@ -153,9 +156,35 @@ const markFavorites = async (list) => {
   }))
 }
 
-onMounted(loadStatus)
-watch(() => props.questionId, () => scrollDown())
-watch(() => props.open, (open) => { if (open) loadStatus() })
+const restoreChat = async () => {
+  const saved = sessionStorage.getItem(chatKey())
+  if (!saved) return
+  try {
+    await applyChat(await aiApi.chat(saved))
+  } catch {
+    sessionStorage.removeItem(chatKey())
+    chatId.value = null
+    messages.value = []
+  }
+}
+
+onMounted(async () => {
+  await loadStatus()
+  await restoreChat()
+})
+watch(() => props.questionId, async () => {
+  chatId.value = null
+  messages.value = []
+  pending.value = ''
+  streamText.value = ''
+  await restoreChat()
+  scrollDown()
+})
+watch(() => props.open, async (open) => {
+  if (!open) return
+  await loadStatus()
+  if (!chatId.value) await restoreChat()
+})
 
 const fill = (text) => {
   input.value = text
@@ -163,6 +192,7 @@ const fill = (text) => {
 
 const applyChat = async (chat) => {
   chatId.value = chat.id
+  sessionStorage.setItem(chatKey(), String(chat.id))
   const list = (chat.messages || []).map(m => ({...m, favorited: false, folded: false}))
   await markFavorites(list)
   messages.value = list
@@ -180,6 +210,7 @@ const send = async () => {
   pending.value = content
   streamText.value = ''
   input.value = ''
+  abort = new AbortController()
   scrollDown()
   const payload = {
     chatId: chatId.value,
@@ -193,22 +224,34 @@ const send = async () => {
     const chat = await aiApi.sendStream(payload, (text) => {
       streamText.value += text
       scrollDown()
-    })
+    }, abort.signal)
     await applyChat(chat)
     usedSkill.value = chat.templateName || chat.template || 'none'
     pending.value = ''
     streamText.value = ''
     hint.value = ''
   } catch (e) {
+    const stopped = e.stopped || e.name === 'AbortError'
     pending.value = ''
     streamText.value = ''
-    input.value = content
-    hint.value = e.message || '发送失败，请稍后重试'
+    if (stopped) {
+      hint.value = '已停止生成，本轮未保存。可继续提问，前文仍会带上。'
+    } else {
+      input.value = content
+      hint.value = e.message || '发送失败，请稍后重试'
+    }
     ElMessage.warning(hint.value)
   } finally {
+    abort = null
     sending.value = false
     scrollDown()
   }
+}
+
+const stop = async () => {
+  if (!sending.value) return
+  abort?.abort()
+  await aiApi.stop().catch(() => {})
 }
 
 const copy = async (text, markdown) => {
@@ -264,4 +307,5 @@ header { display: flex; justify-content: space-between; align-items: center; gap
 .send { display: flex; align-items: center; gap: 8px; color: #c0c4cc; font-size: 12px; }
 .go { width: 36px; height: 36px; border: 0; border-radius: 50%; background: #e6a23c; color: #fff; cursor: pointer; }
 .go:disabled { opacity: .5; cursor: not-allowed; }
+.go.stop { background: #909399; font-size: 12px; }
 </style>

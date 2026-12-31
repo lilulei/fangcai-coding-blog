@@ -134,20 +134,78 @@ public class AiClient {
     /** 能流式就逐段回调；上游不支持流式时退回整段结果，并回调一次 */
     public String completeStream(String model, BigDecimal temperature, int maxTokens, List<Message> messages,
                                  Consumer<String> onDelta) {
+        return completeStream(model, temperature, maxTokens, messages, onDelta, null);
+    }
+
+    /**
+     * 可中断的流式调用。调用方取消 {@code handle} 后关闭上游连接，并抛出调用失败。
+     */
+    public String completeStream(String model, BigDecimal temperature, int maxTokens, List<Message> messages,
+                                 Consumer<String> onDelta, StreamHandle handle) {
         requireConfigured();
-        Future<String> task = reader.submit(() -> callStream(model, temperature, maxTokens, messages, onDelta));
+        StreamHandle session = handle == null ? new StreamHandle() : handle;
+        Future<String> task = reader.submit(() -> callStream(model, temperature, maxTokens, messages, onDelta, session));
+        session.attach(task);
         try {
-            return task.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+            String reply = task.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+            if (session.cancelled()) {
+                throw new FcBusinessException(BlogErrorCodeEnum.AI_CALL_FAILED);
+            }
+            return reply;
         } catch (InterruptedException e) {
-            task.cancel(true);
+            session.cancel();
             Thread.currentThread().interrupt();
         } catch (TimeoutException e) {
-            task.cancel(true);
+            session.cancel();
             log.warn("AI 调用超时");
         } catch (ExecutionException e) {
-            log.warn("AI 调用失败：{}", e.getCause() == null ? "unknown" : e.getCause().getClass().getSimpleName());
+            if (!session.cancelled()) {
+                log.warn("AI 调用失败：{}", e.getCause() == null ? "unknown" : e.getCause().getClass().getSimpleName());
+            }
         }
         throw new FcBusinessException(BlogErrorCodeEnum.AI_CALL_FAILED);
+    }
+
+    /** 一次流式调用的取消开关。关闭响应流并中断读取线程。 */
+    public static final class StreamHandle {
+        private final java.util.concurrent.atomic.AtomicBoolean cancelled = new java.util.concurrent.atomic.AtomicBoolean();
+        private volatile Future<?> task;
+        private volatile InputStream body;
+
+        public void cancel() {
+            cancelled.set(true);
+            Future<?> running = task;
+            if (running != null) {
+                running.cancel(true);
+            }
+            InputStream in = body;
+            if (in != null) {
+                try {
+                    in.close();
+                } catch (IOException ignored) {
+                    // 关闭失败也视为已取消
+                }
+            }
+        }
+
+        public boolean cancelled() {
+            return cancelled.get();
+        }
+
+        private void attach(Future<?> task) {
+            this.task = task;
+            if (cancelled.get()) {
+                cancel();
+            }
+        }
+
+        private void attach(InputStream body) throws IOException {
+            this.body = body;
+            if (cancelled.get()) {
+                body.close();
+                throw new IOException("cancelled");
+            }
+        }
     }
 
     private String call(String model, BigDecimal temperature, int maxTokens, List<Message> messages)
@@ -178,7 +236,7 @@ public class AiClient {
     }
 
     private String callStream(String model, BigDecimal temperature, int maxTokens, List<Message> messages,
-                              Consumer<String> onDelta) throws IOException, InterruptedException {
+                              Consumer<String> onDelta, StreamHandle handle) throws IOException, InterruptedException {
         byte[] body = MAPPER.writeValueAsBytes(Map.of("model", model, "messages", messages,
                 "temperature", temperature, "max_tokens", maxTokens, "stream", true));
         HttpRequest req = HttpRequest.newBuilder(endpoint).timeout(timeout)
@@ -188,6 +246,7 @@ public class AiClient {
                 .POST(HttpRequest.BodyPublishers.ofByteArray(body)).build();
         HttpResponse<InputStream> res = http.send(req, HttpResponse.BodyHandlers.ofInputStream());
         try (InputStream in = res.body()) {
+            handle.attach(in);
             if (res.statusCode() != 200) {
                 log.warn("AI 服务返回状态码 {}", res.statusCode());
                 throw new IOException("upstream status");
@@ -195,6 +254,9 @@ public class AiClient {
             String type = res.headers().firstValue("Content-Type").orElse("");
             if (!type.contains("text/event-stream")) {
                 byte[] raw = in.readNBytes(MAX_RESPONSE + 1);
+                if (handle.cancelled()) {
+                    throw new IOException("cancelled");
+                }
                 if (raw.length > MAX_RESPONSE) {
                     throw new IOException("response too large");
                 }
@@ -210,11 +272,22 @@ public class AiClient {
                     new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8))) {
                 String line;
                 while ((line = reader.readLine()) != null) {
+                    if (handle.cancelled() || Thread.currentThread().isInterrupted()) {
+                        throw new IOException("cancelled");
+                    }
                     consumeSse(line, reply, onDelta);
                     if (reply.length() > MAX_REPLY * 2) {
                         throw new IOException("response too large");
                     }
                 }
+            } catch (IOException e) {
+                if (handle.cancelled() || Thread.currentThread().isInterrupted()) {
+                    throw new IOException("cancelled", e);
+                }
+                throw e;
+            }
+            if (handle.cancelled()) {
+                throw new IOException("cancelled");
             }
             return cleanReply(reply.toString());
         }

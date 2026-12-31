@@ -68,28 +68,42 @@ export const aiApi = {
     chats: () => axiosInst.get('/ai/chats', {}, quiet),
     chat: (id) => axiosInst.get(`/ai/chats/${id}`, {}, quiet),
     send: (req) => axiosInst.post('/ai/chats/send', req, {...slow, ...quiet}),
-    async sendStream(req, onDelta) {
+    stop: () => axiosInst.post('/ai/chats/stop', {}, quiet),
+    async sendStream(req, onDelta, signal) {
         const api = import.meta.env.VITE_API_PATH || '/api'
         const base = import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL + api : api
         const token = localStorage.getItem('token')
         const res = await fetch(`${base}/ai/chats/send-stream`, {
             method: 'POST',
             credentials: 'include',
-            headers: {'Content-Type': 'application/json', ...(token ? {Authorization: `Bearer ${token}`} : {})},
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'text/event-stream',
+                ...(token ? {Authorization: `Bearer ${token}`} : {}),
+            },
             body: JSON.stringify(req),
+            signal,
         })
+        if (res.status === 401) throw new Error('请先登录')
         if (!res.ok || !res.body) throw new Error('发送失败，请稍后重试')
         const reader = res.body.getReader()
         const decoder = new TextDecoder()
         let buf = ''
         let chat = null
+        let stopped = null
         const take = (block) => {
             const event = (block.match(/^event:\s*(.*)$/m) || [])[1]
             const data = (block.match(/^data:\s*(.*)$/m) || [])[1]
             if (!event || data == null) return
-            const payload = JSON.parse(data)
+            let payload
+            try {
+                payload = JSON.parse(data)
+            } catch {
+                return
+            }
             if (event === 'delta' && payload.text) onDelta?.(payload.text)
             if (event === 'done') chat = payload
+            if (event === 'stopped') stopped = payload
             if (event === 'error') throw new Error(payload.message || '发送失败，请稍后重试')
         }
         while (true) {
@@ -101,6 +115,12 @@ export const aiApi = {
             if (done) break
         }
         if (buf.trim()) take(buf)
+        if (stopped) {
+            const err = new Error(stopped.message || '已停止生成')
+            err.stopped = true
+            err.partial = stopped.text || ''
+            throw err
+        }
         if (!chat) throw new Error('发送失败，请稍后重试')
         return chat
     },

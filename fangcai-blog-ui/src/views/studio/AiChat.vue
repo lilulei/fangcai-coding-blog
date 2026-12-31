@@ -81,11 +81,15 @@
               <p v-if="model" class="bc-muted">{{ cost ? `本场景每轮扣减 ${cost} 积分，回复成功后才扣减` : '本场景对话免费' }}</p>
             </div>
             <div v-for="m in chat?.messages || []" :key="m.id" :class="['msg', m.role]" data-test="chat-msg">
-              <p class="cm-text">{{ m.content }}</p>
+              <MarkdownView v-if="m.role === 'assistant'" :id="'chat-md-' + m.id" :content="m.content"/>
+              <p v-else class="cm-text">{{ m.content }}</p>
             </div>
             <template v-if="pending">
               <div class="msg user"><p class="cm-text">{{ pending }}</p></div>
-              <div class="msg assistant"><p class="cm-text bc-muted">正在思考…</p></div>
+              <div class="msg assistant" data-test="chat-stream">
+                <p v-if="!streamText" class="cm-text bc-muted">正在思考…</p>
+                <MarkdownView v-else id="chat-md-stream" :content="streamText"/>
+              </div>
             </template>
           </div>
 
@@ -98,7 +102,8 @@
                       aria-label="消息内容" :disabled="!!blocked || sending"
                       :placeholder="blocked || skill?.placeholder || '输入你的问题，Enter 发送，Shift+Enter 换行'"
                       @keydown.enter.exact="onEnter"/>
-            <el-button type="primary" :disabled="!!blocked || !input.trim()" :loading="sending" @click="send">发送</el-button>
+            <el-button v-if="sending" data-test="chat-stop" @click="stop">停止生成</el-button>
+            <el-button v-else type="primary" :disabled="!!blocked || !input.trim()" @click="send">发送</el-button>
           </div>
         </section>
       </div>
@@ -131,6 +136,7 @@ import {computed, nextTick, ref} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import {ElMessage} from 'element-plus'
 import {aiApi} from '@/api/studioApi.js'
+import MarkdownView from '@/views/bootcamp/MarkdownView.vue'
 import StudioShell from './StudioShell.vue'
 import {attempt, confirmAction, isValidId, shortTime, useAuthReload, useLoader} from './useStudio.js'
 
@@ -149,9 +155,11 @@ const skillId = ref(null)
 const modelId = ref(null)
 const input = ref('')
 const pending = ref('')
+const streamText = ref('')
 const sending = ref(false)
 const sendError = ref('')
 const scroller = ref()
+let abort = null
 
 const scenes = computed(() => [...status.value.skills, GENERAL])
 const skill = computed(() => status.value?.skills.find(s => s.id === (chat.value ? chat.value.skillId : skillId.value)))
@@ -236,13 +244,23 @@ const send = async () => {
   sending.value = true
   sendError.value = ''
   pending.value = content
+  streamText.value = ''
   input.value = ''
+  abort = new AbortController()
   scrollDown()
   const spent = cost.value
   try {
-    const c = await aiApi.send({chatId: chat.value?.id ?? null, skillId: chat.value ? null : skillId.value,
-      modelId: modelId.value, content})
+    const c = await aiApi.sendStream({
+      chatId: chat.value?.id ?? null,
+      skillId: chat.value ? null : skillId.value,
+      modelId: modelId.value,
+      content,
+    }, (text) => {
+      streamText.value += text
+      scrollDown()
+    }, abort.signal)
     pending.value = ''
+    streamText.value = ''
     status.value.usedToday++
     status.value.balance -= spent
     started.value = false
@@ -250,13 +268,25 @@ const send = async () => {
     chats.value = [{id: c.id, title: c.title, lastTime: c.messages.at(-1)?.time}, ...chats.value.filter(x => x.id !== c.id)]
     if (route.name === 'aiChat' && route.params.id !== String(c.id)) router.replace(`/ai-chat/${c.id}`)
   } catch (e) {
+    const stopped = e.stopped || e.name === 'AbortError'
     pending.value = ''
-    input.value = content
-    sendError.value = e.message || '发送失败，请稍后重试'
+    streamText.value = ''
+    if (stopped) {
+      sendError.value = '已停止生成，本轮未保存。可继续在当前会话提问。'
+    } else {
+      input.value = content
+      sendError.value = e.message || '发送失败，请稍后重试'
+    }
   } finally {
+    abort = null
     sending.value = false
     aiApi.status().then(s => status.value = s).catch(() => {})
   }
+}
+const stop = async () => {
+  if (!sending.value) return
+  abort?.abort()
+  await aiApi.stop().catch(() => {})
 }
 const remove = async (c) => {
   if (!await confirmAction(`确定删除会话「${c.title}」吗？`)) return
@@ -501,6 +531,10 @@ const goUsage = (p) => {
 .msg.user {
   align-self: flex-end;
   background: #fde8d4;
+}
+
+.msg.assistant :deep(.md-editor-preview) {
+  font-size: 14px;
 }
 
 .composer {

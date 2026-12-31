@@ -4,6 +4,7 @@
 
 ## 2026-12-31
 
+- 方才 AI 主对话改为与解题页相同的 SSE 流式发送。同一会话继续使用现有 `ai_chat` 和最近 12 条消息，刷新或再次打开可以接着聊。回复按 Markdown 逐步显示，生成中可以停止。积分仍在回复成功后扣减。解题页保持流式，并在同一题上恢复上次会话。调用顺序见 [AI 调用链路](ai-call-flow.md)。
 - 文章编辑页正文按 Markdown 保存和预览，可放大到接近全屏后继续编辑。可导入 PDF、Word（`.doc`、`.docx`）、TXT 或 Markdown，转换后写入正文，并保留原文件链接。保存文章时从 Markdown 写入 `media_file_ref`。
 - 文档转换：PDF 用 PDFBox 抽取文本；`.doc` 用 POI HWPF；`.docx` 用 POI XWPF 保留标题、列表和表格；TXT 按段落；Markdown 保持原文。上传大小走 `blog-app-config.media-max-file-size`，默认 5MB。`media_file.content_type` 加长到 128，以便保存 Word 的完整类型名。
 - 知识卡片只关联文章，后台不再维护卡片正文。阅读页只显示关联文章。原先写在卡片上、尚未挂文章的课件正文，已补成教程文章并关联到对应卡片。

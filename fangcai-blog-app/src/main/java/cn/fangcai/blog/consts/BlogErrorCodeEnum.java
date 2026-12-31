@@ -110,6 +110,7 @@ public enum BlogErrorCodeEnum implements IError {
     AI_CHAT_NOT_FOUND(HttpStatus.NOT_FOUND.value(), "904", "对话不存在"),
     AI_CALL_FAILED(HttpStatus.BAD_REQUEST.value(), "905", "AI 服务暂时不可用，请稍后重试"),
     AI_BUSY(HttpStatus.BAD_REQUEST.value(), "906", "上一条请求还在处理中，请稍候"),
+    AI_STOPPED(HttpStatus.BAD_REQUEST.value(), "907", "已停止生成"),
 
   ;
 

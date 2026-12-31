@@ -77,13 +77,30 @@ public class AiController {
             try {
                 StudioRes.ChatDetail chat = chats.sendStream(req, userId, delta -> writeEvent(out, "delta", Map.of("text", delta)));
                 writeEvent(out, "done", chat);
+            } catch (AiChatService.StoppedException e) {
+                writeEventQuietly(out, "stopped", Map.of("text", e.partial(), "message", "已停止生成"));
             } catch (FcBusinessException e) {
-                writeEvent(out, "error", Map.of("message", e.getMessage() == null ? "发送失败" : e.getMessage()));
+                writeEventQuietly(out, "error", Map.of("message", e.getMessage() == null ? "发送失败" : e.getMessage()));
             } catch (Exception e) {
-                writeEvent(out, "error", Map.of("message", "发送失败，请稍后重试"));
+                if (disconnected(e)) {
+                    chats.stop(userId);
+                    return;
+                }
+                writeEventQuietly(out, "error", Map.of("message", "发送失败，请稍后重试"));
             }
         };
-        return ResponseEntity.ok().contentType(MediaType.TEXT_EVENT_STREAM).body(body);
+        return ResponseEntity.ok()
+                .contentType(MediaType.TEXT_EVENT_STREAM)
+                .header("Cache-Control", "no-cache")
+                .header("X-Accel-Buffering", "no")
+                .body(body);
+    }
+
+    @Operation(summary = "停止当前生成")
+    @PostMapping("/chats/stop")
+    public FcResult<Boolean> chatsStop() {
+        chats.stop(me());
+        return FcResult.SUCCESS(true);
     }
 
     private void writeEvent(java.io.OutputStream out, String event, Object data) {
@@ -93,6 +110,27 @@ public class AiController {
         } catch (java.io.IOException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    private void writeEventQuietly(java.io.OutputStream out, String event, Object data) {
+        try {
+            writeEvent(out, event, data);
+        } catch (RuntimeException ignored) {
+            // 客户端已断开时不再抛出
+        }
+    }
+
+    private static boolean disconnected(Throwable error) {
+        for (Throwable t = error; t != null; t = t.getCause()) {
+            if (t instanceof java.io.IOException) {
+                return true;
+            }
+            String message = t.getMessage();
+            if (message != null && (message.contains("Broken pipe") || message.contains("Connection reset"))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Operation(summary = "删除对话")

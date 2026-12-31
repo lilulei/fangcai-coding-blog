@@ -46,6 +46,7 @@ public class AiChatService {
     private final PracticeService practice;
     private final AiReplyService replies;
     private final Set<Integer> running = ConcurrentHashMap.newKeySet();
+    private final Map<Integer, AiClient.StreamHandle> handles = new ConcurrentHashMap<>();
 
     public StudioRes.AiStatus status(Integer userId) {
         Map<Integer, AiModel> models = config.models();
@@ -190,19 +191,83 @@ public class AiChatService {
         if (!running.add(userId)) {
             throw new FcBusinessException(BlogErrorCodeEnum.AI_BUSY);
         }
+        AiClient.StreamHandle handle = new AiClient.StreamHandle();
+        handles.put(userId, handle);
+        StringBuilder partial = new StringBuilder();
         try {
             SolverSkill.Hit hit = replies.resolve(PlainText.clean(req.getContent()));
-            return detail(doSendStream(req, userId, onDelta), userId, hit == null ? null : hit.code(), hit == null ? null : hit.name());
+            java.util.function.Consumer<String> tap = delta -> {
+                if (delta != null && !delta.isEmpty()) {
+                    partial.append(delta);
+                }
+                if (onDelta != null) {
+                    onDelta.accept(delta);
+                }
+            };
+            return detail(doSendStream(req, userId, tap, handle), userId, hit == null ? null : hit.code(), hit == null ? null : hit.name());
+        } catch (FcBusinessException e) {
+            if (handle.cancelled()) {
+                throw new StoppedException(partial.toString());
+            }
+            throw e;
+        } catch (RuntimeException e) {
+            if (handle.cancelled() || causedByDisconnect(e)) {
+                throw new StoppedException(partial.toString());
+            }
+            throw e;
         } finally {
+            handles.remove(userId, handle);
             running.remove(userId);
         }
     }
 
-    private Integer doSendStream(StudioReq.ChatSend req, Integer userId, java.util.function.Consumer<String> onDelta) {
+    /** 停止当前用户正在进行的流式生成，并中断对应的上游请求 */
+    public void stop(Integer userId) {
+        requireUser(userId);
+        AiClient.StreamHandle handle = handles.get(userId);
+        if (handle != null) {
+            handle.cancel();
+        }
+    }
+
+    /** 用户主动停止或客户端断开。本轮不落库、不扣积分。 */
+    public static final class StoppedException extends RuntimeException {
+        private final String partial;
+
+        public StoppedException(String partial) {
+            super("已停止生成");
+            this.partial = partial == null ? "" : partial;
+        }
+
+        public String partial() {
+            return partial;
+        }
+    }
+
+    private static boolean causedByDisconnect(Throwable error) {
+        for (Throwable t = error; t != null; t = t.getCause()) {
+            if (t instanceof java.io.IOException || t instanceof IllegalStateException) {
+                String message = t.getMessage();
+                if (t instanceof java.io.IOException) {
+                    return true;
+                }
+                if (message != null && message.contains("Broken pipe")) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private Integer doSendStream(StudioReq.ChatSend req, Integer userId, java.util.function.Consumer<String> onDelta,
+                                 AiClient.StreamHandle handle) {
         Prepared prepared = prepare(req, userId);
         long started = System.currentTimeMillis();
         String reply = client.completeStream(prepared.model.getModelCode(), prepared.model.getTemperature(),
-                prepared.model.getMaxTokens(), prepared.context, onDelta);
+                prepared.model.getMaxTokens(), prepared.context, onDelta, handle);
+        if (handle.cancelled()) {
+            throw new StoppedException("");
+        }
         int thinkSeconds = (int) Math.max(1, Math.round((System.currentTimeMillis() - started) / 1000.0));
         return persist(userId, prepared.chat, prepared.skillId, prepared.skill, prepared.model, prepared.cost,
                 prepared.content, reply, thinkSeconds);
